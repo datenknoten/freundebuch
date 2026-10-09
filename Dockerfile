@@ -28,12 +28,16 @@ FROM node:24.24.0-trixie-slim@sha256:fc3d17e5f2086c620cceb5410af6a7b1e44e6e30798
 
 # Install nginx, supervisor, curl, gettext (for envsubst), and PHP-FPM with PostgreSQL extension
 # Combined into single layer for caching
+# php8.4-fpm depends on `systemd | systemd-tmpfiles`, and apt picks the first
+# alternative: full systemd plus its libraries, which nothing here runs.
+# systemd-standalone-tmpfiles satisfies the dependency instead.
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
         nginx=1.26.3-3+deb13u12 supervisor=4.2.5-3 curl=8.14.1-2+deb13u7 \
         ca-certificates=20250419+deb13u1 gettext-base=0.23.1-2 \
         php8.4-fpm=8.4.29-1~deb13u1 php8.4-pgsql=8.4.29-1~deb13u1 php8.4-xml=8.4.29-1~deb13u1 \
-        php8.4-mbstring=8.4.29-1~deb13u1 php8.4-curl=8.4.29-1~deb13u1 && \
+        php8.4-mbstring=8.4.29-1~deb13u1 php8.4-curl=8.4.29-1~deb13u1 \
+        systemd-standalone-tmpfiles=257.13-1~deb13u1 && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* && \
     # Configure PHP-FPM to listen on TCP socket instead of Unix socket
