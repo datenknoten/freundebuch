@@ -6,7 +6,10 @@
 # The one published image: nginx with the built frontend, the backend, the MCP
 # server and PHP-FPM for CalDAV/CardDAV under supervisord.
 #
-# Toolchain: aube + node are installed via mise from mise.toml.
+# Toolchain: node + aube are installed via mise from mise.toml, but only in the
+# builder stages, which start from ghcr.io/jdx/mise. The runtime copies finished
+# trees from them, so it contains no mise and no aube. Its `node` is the one of
+# the base image; keep that tag equal to the node version in mise.toml.
 #
 # Every Node stage is Debian trixie, whose archive ships PHP 8.4: the same PHP
 # as the `php` CI job. The apt pins are the trixie candidates; a Debian point
@@ -17,47 +20,11 @@
 # ============================================
 
 # ============================================
-# Stage: mise binary
-# Downloaded once, copied into runtime-base and base.
-# ============================================
-FROM node:24.24.0-trixie-slim@sha256:fc3d17e5f2086c620cceb5410af6a7b1e44e6e3079865fbd991101784c896fe6 AS mise
-ARG TARGETARCH
-# Pinned mise release. Update the version and both SHA-256 sums together; the
-# sums are in https://mise.jdx.dev/v<version>/SHASUMS256.txt.
-ARG MISE_VERSION=2026.5.15
-# pipefail, so a failing step of a pipe fails the build.
-SHELL ["/bin/bash", "-o", "pipefail", "-c"]
-# Fetch from mise.jdx.dev (Cloudflare), not GitHub Releases: on the GitLab SaaS
-# arm64 runners the TLS handshake with GitHub's release asset host stalls until
-# curl's 300 s default connect timeout. The short connect timeout plus retries
-# turn such a stall into a quick retry.
-RUN apt-get update && apt-get install -y --no-install-recommends \
-      curl=8.14.1-2+deb13u7 ca-certificates=20250419+deb13u1 && \
-    rm -rf /var/lib/apt/lists/* && \
-    case "$TARGETARCH" in \
-      amd64) arch=x64;   sha256=1c47c32a2bf6d40ef48e31272335845cbeeaa5184883fc0222f8ad29a3594d6c ;; \
-      arm64) arch=arm64; sha256=adbf15b370aac0075563c26bf20a868cc64e2d54edfdc9a1b29efffa597cc830 ;; \
-      *) echo "unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
-    esac && \
-    curl -fsSL --connect-timeout 20 --max-time 300 --retry 5 --retry-all-errors \
-      -o /tmp/mise.tar.gz \
-      "https://mise.jdx.dev/v${MISE_VERSION}/mise-v${MISE_VERSION}-linux-${arch}.tar.gz" && \
-    echo "${sha256}  /tmp/mise.tar.gz" | sha256sum -c - && \
-    tar -xzf /tmp/mise.tar.gz -C /tmp && \
-    install -m 0755 /tmp/mise/bin/mise /usr/local/bin/mise
-
-# ============================================
 # Stage: Runtime base with system dependencies
 # This stage is cached and reused across builds
 # Can be pre-built: docker build --target runtime-base -t freundebuch-runtime-base .
 # ============================================
 FROM node:24.24.0-trixie-slim@sha256:fc3d17e5f2086c620cceb5410af6a7b1e44e6e3079865fbd991101784c896fe6 AS runtime-base
-
-ENV MISE_NO_HOOKS=1
-ENV MISE_DATA_DIR=/mise
-ENV PATH="/mise/shims:${PATH}"
-# Trust the copied mise.toml for all users so the mise shims run node/aube.
-ENV MISE_TRUSTED_CONFIG_PATHS=/app
 
 # Install nginx, supervisor, curl, gettext (for envsubst), and PHP-FPM with PostgreSQL extension
 # Combined into single layer for caching
@@ -74,9 +41,6 @@ RUN apt-get update && \
     # Ensure PHP-FPM directory exists
     mkdir -p /run/php
 
-# mise provides node + aube at the versions of mise.toml.
-COPY --from=mise /usr/local/bin/mise /usr/local/bin/mise
-
 # ============================================
 # Stage: SabreDAV PHP dependencies
 # Runs in parallel with Node stages
@@ -89,31 +53,31 @@ RUN --mount=type=cache,id=composer,target=/root/.composer/cache \
     composer install --no-dev --optimize-autoloader --no-interaction --ignore-platform-reqs
 
 # ============================================
-# Stage: Node base with aube (via mise)
+# Stage: Node toolchain (node + aube via mise)
+# Shared by the build stages and prod-deps; never shipped.
 # ============================================
-FROM node:24.24.0-trixie-slim@sha256:fc3d17e5f2086c620cceb5410af6a7b1e44e6e3079865fbd991101784c896fe6 AS base
+FROM ghcr.io/jdx/mise:2026.5.15@sha256:0891efcc77f45dc1d65a0ec0041311f0f0679d8200f684c311aca740ad180cc6 AS toolchain
 ENV MISE_NO_HOOKS=1
 ENV MISE_DATA_DIR=/mise
 ENV PATH="/mise/shims:${PATH}"
 # Trust the copied mise.toml for all users so the mise shims run node/aube.
 ENV MISE_TRUSTED_CONFIG_PATHS=/app
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates=20250419+deb13u1 && \
-    rm -rf /var/lib/apt/lists/*
-COPY --from=mise /usr/local/bin/mise /usr/local/bin/mise
 WORKDIR /app
+COPY mise.toml ./
+# Only node and aube, not the git hooks or linters that the file also lists.
+RUN mise install node github:aubepkg/aube
 
 # ============================================
 # Stage: Install dependencies
 # Uses cache mount for the aube store - major speedup on rebuilds
 # ============================================
-FROM base AS deps
+FROM toolchain AS deps
 
 # Build toolchain for native modules. `aube ci` installs the full tree,
 # including devDependencies, and testcontainers pulls ssh2 -> cpu-features,
 # whose install script compiles a probe and fails with "Unable to detect
-# compiler type" on a slim image. Only this builder stage needs it: the
-# production stage runs `aube install --prod`, which prunes testcontainers
-# away, so the runtime image stays without a compiler.
+# compiler type" on a slim image. Only this builder stage needs it: prod-deps
+# runs `aube install --prod`, which prunes testcontainers away.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     python3=3.13.5-1 \
     make=4.4.1-2 \
@@ -121,7 +85,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy workspace configuration
-COPY mise.toml ./
 COPY aube-workspace.yaml package.json aube-lock.yaml ./
 
 # Copy every workspace package.json: aube 2.x refuses a frozen install when a
@@ -133,9 +96,7 @@ COPY packages/agent-evals/package.json ./packages/agent-evals/
 COPY packages/danger/package.json ./packages/danger/
 COPY packages/shared/package.json ./packages/shared/
 
-# Install node and aube as pinned in mise.toml (not the git hooks or linters
-# that the file also lists), then all JS dependencies.
-RUN mise install node github:aubepkg/aube
+# Install all JS dependencies.
 RUN --mount=type=cache,id=aube,target=/root/.local/share/aube/store \
     aube ci
 
@@ -184,8 +145,34 @@ ENV PUBLIC_API_URL=""
 RUN aube --filter @freundebuch/frontend run build
 
 # ============================================
+# Stage: Production dependencies
+# Resolved on the mise toolchain, copied into the runtime as a finished tree.
+# ============================================
+FROM toolchain AS prod-deps
+
+COPY aube-workspace.yaml package.json aube-lock.yaml ./
+# Every workspace manifest is needed for the frozen install (see deps stage);
+# --filter-prod below keeps the install to backend, mcp-server and shared.
+COPY apps/backend/package.json ./apps/backend/
+COPY apps/frontend/package.json ./apps/frontend/
+COPY apps/mcp-server/package.json ./apps/mcp-server/
+COPY packages/agent-evals/package.json ./packages/agent-evals/
+COPY packages/danger/package.json ./packages/danger/
+COPY packages/shared/package.json ./packages/shared/
+
+# --disable-global-virtual-store is required, not an optimisation: with the
+# global store, node_modules links into ~/.cache/aube, i.e. /root/.cache here.
+# The runtime stage has no such path. The flag materialises the packages inside
+# /app/node_modules/.aube, which the production stage copies with /app.
+RUN --mount=type=cache,id=aube,target=/root/.local/share/aube/store \
+    aube install --prod --frozen-lockfile --disable-global-virtual-store \
+      --filter-prod @freundebuch/backend \
+      --filter-prod @freundebuch/mcp-server \
+      --filter-prod @freundebuch/shared
+
+# ============================================
 # Stage: Production runtime
-# Based on runtime-base with all system deps pre-installed
+# runtime-base plus finished trees from the builder stages
 # ============================================
 FROM runtime-base AS production
 
@@ -201,41 +188,12 @@ COPY docker/php-fpm-pool.conf /etc/php/8.4/fpm/pool.d/zz-logging.conf
 # where supervisord forwards this program's output.
 RUN sed -i 's#^error_log = .*#error_log = /proc/self/fd/2#' /etc/php/8.4/fpm/php-fpm.conf
 
-# Copy workspace configuration for production dependencies
-COPY mise.toml ./
-COPY aube-workspace.yaml package.json aube-lock.yaml ./
-# Every workspace manifest is needed for the frozen install (see deps stage);
-# --filter-prod below keeps the install to backend, mcp-server and shared.
-COPY apps/backend/package.json ./apps/backend/
-COPY apps/frontend/package.json ./apps/frontend/
-COPY apps/mcp-server/package.json ./apps/mcp-server/
-COPY packages/agent-evals/package.json ./packages/agent-evals/
-COPY packages/danger/package.json ./packages/danger/
-COPY packages/shared/package.json ./packages/shared/
-
-# Install node and aube as pinned in mise.toml, then production dependencies only.
-#
-# --disable-global-virtual-store is required, not an optimisation: by default
-# aube symlinks node_modules into the shared store under ~/.cache/aube, i.e.
-# /root/.cache here, and /root is 0700. supervisord runs backend and mcp-server
-# as `node`, which therefore cannot traverse into the store and every import
-# fails with ERR_MODULE_NOT_FOUND at startup. The flag
-# materialises the packages inside /app/node_modules/.aube instead, which the
-# chown below hands to `node` along with the rest of /app.
-RUN mise install node github:aubepkg/aube
-RUN --mount=type=cache,id=aube,target=/root/.local/share/aube/store \
-    aube install --prod --frozen-lockfile --disable-global-virtual-store \
-      --filter-prod @freundebuch/backend \
-      --filter-prod @freundebuch/mcp-server \
-      --filter-prod @freundebuch/shared
-
-# At run time node is called directly: a mise shim writes its state into the
-# home directory, which is read-only in docker-compose.prod.yml.
-RUN ln -sf "$(mise where node)/bin/node" /usr/local/bin/node
-ENV PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+# Production dependencies, resolved in prod-deps. The tree is self-contained
+# under /app (see that stage), so this runtime needs no mise or aube.
+COPY --from=prod-deps /app ./
 
 # The release version, which the backend and the MCP server report at run time.
-# Declared after the dependency install, so a new version reuses the layers above.
+# Declared after the dependencies, so a new version reuses the layers above.
 ARG VERSION=0.0.0-dev
 ENV VERSION=$VERSION
 ENV UPLOAD_DIR=/app/uploads/friends
