@@ -188,9 +188,13 @@ COPY docker/php-fpm-pool.conf /etc/php/8.4/fpm/pool.d/zz-logging.conf
 # where supervisord forwards this program's output.
 RUN sed -i 's#^error_log = .*#error_log = /proc/self/fd/2#' /etc/php/8.4/fpm/php-fpm.conf
 
+# Everything under /app belongs to `node`, which runs backend and mcp-server.
+# Each COPY sets the owner itself: a `chown -R` in a later layer would store a
+# second full copy of /app (about 240 MB) only to change the owner.
+
 # Production dependencies, resolved in prod-deps. The tree is self-contained
 # under /app (see that stage), so this runtime needs no mise or aube.
-COPY --from=prod-deps /app ./
+COPY --chown=node:node --from=prod-deps /app ./
 
 # The release version, which the backend and the MCP server report at run time.
 # Declared after the dependencies, so a new version reuses the layers above.
@@ -199,19 +203,19 @@ ENV VERSION=$VERSION
 ENV UPLOAD_DIR=/app/uploads/friends
 
 # Copy built artifacts from parallel build stages
-COPY --from=shared-builder /app/packages/shared/dist ./packages/shared/dist
-COPY --from=backend-builder /app/apps/backend/dist ./apps/backend/dist
-COPY --from=mcp-server-builder /app/apps/mcp-server/dist ./apps/mcp-server/dist
-COPY --from=frontend-builder /app/apps/frontend/build ./apps/frontend/build
+COPY --chown=node:node --from=shared-builder /app/packages/shared/dist ./packages/shared/dist
+COPY --chown=node:node --from=backend-builder /app/apps/backend/dist ./apps/backend/dist
+COPY --chown=node:node --from=mcp-server-builder /app/apps/mcp-server/dist ./apps/mcp-server/dist
+COPY --chown=node:node --from=frontend-builder /app/apps/frontend/build ./apps/frontend/build
 
 # Copy compiled database migrations
-COPY --from=backend-builder /app/database/dist ./database/dist
+COPY --chown=node:node --from=backend-builder /app/database/dist ./database/dist
 
 # Copy SabreDAV application
-COPY --from=sabredav-deps /app/vendor ./apps/sabredav/vendor
-COPY apps/sabredav/config ./apps/sabredav/config
-COPY apps/sabredav/public ./apps/sabredav/public
-COPY apps/sabredav/src ./apps/sabredav/src
+COPY --chown=node:node --from=sabredav-deps /app/vendor ./apps/sabredav/vendor
+COPY --chown=node:node apps/sabredav/config ./apps/sabredav/config
+COPY --chown=node:node apps/sabredav/public ./apps/sabredav/public
+COPY --chown=node:node apps/sabredav/src ./apps/sabredav/src
 
 # Copy nginx configuration template (the entrypoint renders it to /var/run)
 COPY docker/nginx.conf.template /etc/nginx/nginx.conf.template
@@ -224,7 +228,7 @@ COPY docker/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 # a volume at /app/uploads, which takes this ownership when Docker fills it.
 RUN chmod +x /entrypoint.sh && \
     mkdir -p /var/log/supervisor /app/uploads/friends && \
-    chown -R node:node /app /var/log/supervisor
+    chown node:node /app /app/uploads /app/uploads/friends /var/log/supervisor
 
 # Expose port 80 (nginx)
 EXPOSE 80
