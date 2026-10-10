@@ -19,6 +19,8 @@ The only supported package manager is [aube](https://github.com/aubepkg/aube). T
 
 To regenerate the lockfile from scratch, run `rm aube-lock.yaml && aube install --lockfile-only`.
 
+aube does not install peer dependencies automatically (`autoInstallPeers: false` in [`aube-workspace.yaml`](../aube-workspace.yaml)). A package that needs a peer must declare it in its own `package.json`. [`.pnpmfile.cjs`](../.pnpmfile.cjs) hides the optional peers of better-auth that no package uses, so that SvelteKit, Vite and Vitest stay out of the production image. After a change to one of these two files, run `aube install --lockfile-only --force`: aube applies them only to entries that it resolves again.
+
 ## Database
 
 `aube pgtyped` and `aube pgtyped:watch` read `DATABASE_URL` from `.env` or from the environment, which wins. `pgtyped.config.json` holds no credentials.

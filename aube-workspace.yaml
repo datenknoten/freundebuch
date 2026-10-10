@@ -37,3 +37,9 @@ overrides:
 # optional peer. In the project's own node_modules aube still hoists it. CI
 # installs use that layout anyway, so local and image builds now match them.
 enableGlobalVirtualStore: false
+
+# With auto-installed peers, aube links the frontend's SvelteKit, Svelte and
+# Vitest into better-auth, and `aube install --prod` then ships them, with Vite,
+# esbuild and TypeScript, in the production image. Each package therefore
+# declares the peers that it needs. See also .pnpmfile.cjs.
+autoInstallPeers: false
