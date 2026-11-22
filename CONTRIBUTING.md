@@ -30,6 +30,24 @@ Use the project's domain language in issues and discussions:
 - **Circle** (not "Group")
 - **Collective** (not "Organization")
 
+## Contributor License Agreement
+
+Before your first merge request can be merged, you sign the [Contributor License Agreement](CLA.md) (CLA) once.
+
+**Why:** The CLA keeps the license of Freundebuch open to change. You keep the copyright in your work. You grant Tim Schumacher, the maintainer, a simple right of use (einfaches Nutzungsrecht) that includes the right to grant sublicenses. Without that right, every later license change would need the consent of every contributor. An example of such a change is the additional permission in [LICENSE.md](LICENSE.md). Freundebuch has no paid edition and sells no licenses. The CLA only keeps options open. The CLA follows German law.
+
+**How to sign:**
+
+1. Read [CLA.md](CLA.md).
+2. In your first merge request, append an entry for yourself to [`cla/signatures.yml`](cla/signatures.yml). List every e-mail address that you author or co-author commits with.
+3. Commit the entry. That commit is your signature.
+
+The `danger` job checks the address of every commit author and every `Co-authored-by` trailer against `cla/signatures.yml`. If an address is missing, the job fails and posts an entry that you can copy. Later merge requests need no new entry. If you start to use a new e-mail address, add it to your existing entry.
+
+**Employers:** If your employer has rights to your work, make sure that your employer allows the contribution, or let your employer sign the CLA itself. A company signs with one entry that names the company and lists the addresses of the persons who contribute on its behalf.
+
+**Merge requests from forks:** A pipeline that runs in your fork does not run the `danger` job. Before the merge, a maintainer runs the pipeline in the parent project. That pipeline checks the CLA.
+
 ## Merge Request Workflow
 
 Freundebuch follows a **trunk-based development** model. Keep branches short-lived and changes small.
@@ -98,7 +116,7 @@ Every merge request runs these GitLab CI jobs automatically:
 | `migrations` | Every migration survives a down/up round trip |
 | `composer-audit` | PHP advisories (report-only) |
 | `dependency-audit` | Lockfile advisories via osv-scanner (report-only); [`osv-scanner.toml`](osv-scanner.toml) lists the ignored advisories with a reason and an expiry date |
-| `danger` | Coverage tables, commit conventions, file naming (MR only) |
+| `danger` | Coverage tables, commit conventions, file naming, CLA signatures (MR only) |
 | `docker-smoke` | Production images build and start (MR only) |
 
 All blocking checks must pass before merging.

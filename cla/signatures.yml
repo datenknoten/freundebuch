@@ -1,0 +1,29 @@
+# Signatures of the Freundebuch Contributor License Agreement (CLA.md).
+#
+# Sign once, in your first merge request: append an entry for yourself at the
+# end of this file and commit it. That commit is your signature. The `danger`
+# job checks every commit author and every Co-authored-by address of a merge
+# request against the `emails` lists in this file. See CONTRIBUTING.md.
+#
+# Fields of an entry:
+#   name           Your full name, or the name of the company that signs.
+#   emails         Every e-mail address that you author or co-author commits
+#                  with. A company lists the addresses of the persons who
+#                  contribute on its behalf.
+#   gitlab         Optional. Your GitLab username.
+#   date           The date you signed, as "YYYY-MM-DD".
+#   cla_version    The version of CLA.md that you accept, as a quoted string.
+#   merge_request  Optional. The URL of the merge request that adds the entry.
+#
+# Example:
+#   - name: Jane Doe
+#     emails:
+#       - jane@example.org
+#     gitlab: janedoe
+#     date: "2026-11-22"
+#     cla_version: "1.0"
+#     merge_request: https://gitlab.com/datenknoten/freundebuch/-/merge_requests/1
+#
+# Tim Schumacher (the licensee) and the bots of this repository need no entry.
+# The exempt addresses live in packages/danger/src/rules/cla-signatures.ts.
+signatures:
