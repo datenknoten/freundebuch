@@ -62,4 +62,4 @@ See [SECURITY.md](SECURITY.md) for how to report vulnerabilities.
 
 ## License
 
-[AGPL-3.0-only](LICENSE.md)
+[AGPL-3.0-only](LICENSE.md), with an additional permission under section 7: programs that use Freundebuch only through its interfaces (HTTP API, MCP server, CardDAV/CalDAV, vCard and iCalendar) can use any license, including a proprietary one. Contributors sign the [Contributor License Agreement](CLA.md) once, in their first merge request.

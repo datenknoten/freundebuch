@@ -1,3 +1,27 @@
+# Freundebuch License
+
+Freundebuch is licensed under the GNU Affero General Public License, version 3 only (AGPL-3.0-only). The full license text follows below this head. The copyright holders of Freundebuch grant the following additional permission under section 7 of the AGPLv3.
+
+## Additional Permission under AGPLv3 Section 7 (Freundebuch Client Exception)
+
+As an additional permission under section 7 of the GNU Affero General Public License v3.0, the copyright holders of Freundebuch grant you the following rights:
+
+1. Definitions.
+
+   "Freundebuch" means the software made available in this repository under the AGPLv3.
+
+   "Interfaces" means the interfaces that Freundebuch exposes to other programs: the HTTP API under the path `/api`, served by `apps/backend`; the tools of the Model Context Protocol server in `apps/mcp-server`; the CardDAV and CalDAV endpoints served by `apps/sabredav`; and the vCard and iCalendar formats in which Freundebuch exports data.
+
+   "Client" means a work that interacts with Freundebuch only through the Interfaces and that does not otherwise incorporate or modify the source code of Freundebuch.
+
+2. Permission. Developing a Client, conveying it, or making it available for interaction over a network does not, by itself, cause the Client to be governed by the AGPLv3. You may license your Client under terms of your choice, including proprietary terms.
+
+3. Limits. This additional permission does not apply to Freundebuch itself: if you modify Freundebuch, the AGPLv3, including section 13, applies to your modified version in full. This additional permission grants no rights to the name "Freundebuch" or to its logo.
+
+This is a grant of additional permission, not a restriction: nothing in it limits any rights otherwise granted by the AGPLv3.
+
+---
+
 # GNU AFFERO GENERAL PUBLIC LICENSE
 
 Version 3, 19 November 2007
@@ -658,5 +682,3 @@ You should also get your employer (if you work as a programmer) or
 school, if any, to sign a "copyright disclaimer" for the program, if
 necessary. For more information on this, and how to apply and follow
 the GNU AGPL, see <https://www.gnu.org/licenses/>.
-
-

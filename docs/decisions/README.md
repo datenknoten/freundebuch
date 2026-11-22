@@ -11,6 +11,7 @@ it might be worth revisiting. Format is [MADR](https://adr.github.io/madr/) 4.x.
 | [0004](./0004-single-instance-deployment.md) | Run the backend as a single instance | accepted |
 | [0005](./0005-host-repository-and-ci-on-gitlab.md) | Host the repository and CI on GitLab | accepted |
 | [0006](./0006-bundle-renovate-updates.md) | Bundle Renovate updates into one merge request and hold majors for approval | accepted |
+| [0007](./0007-contributor-license-agreement-and-client-exception.md) | Require a contributor license agreement and add an AGPL section 7 client exception | accepted |
 
 ## Writing a new one
 
