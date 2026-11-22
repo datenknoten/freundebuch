@@ -1,6 +1,12 @@
 {
   "extends": "@datenknoten/tsconfig/tsconfig.json",
   "compilerOptions": {
+    // Danger transpiles the rules with ts.transpileModule and only this file's compilerOptions;
+    // it ignores `extends`. Without a target, TypeScript emits ES5, where spreading a Map or a
+    // matchAll iterator yields an empty array. Danger rewrites `module` to commonjs, but only
+    // when this file sets it; without it, the ES2022 output is ESM with extensionless imports.
+    "target": "ES2022",
+    "module": "ESNext",
     "noEmit": true
   },
   "include": ["../../dangerfile.ts", "src/**/*.ts"]
