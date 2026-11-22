@@ -20,7 +20,8 @@
     "@commitlint/lint": "21.2.3",
     "@commitlint/load": "21.2.3",
     "@datenknoten/kit": "1.1.0",
-    "arktype": "2.2.8"
+    "arktype": "2.2.8",
+    "yaml": "2.9.1"
   },
   "devDependencies": {
     "@datenknoten/tsconfig": "1.1.0",

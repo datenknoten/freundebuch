@@ -450,6 +450,9 @@ importers:
       arktype:
         specifier: 2.2.8
         version: 2.2.8
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
     devDependencies:
       '@datenknoten/tsconfig':
         specifier: 1.1.0
