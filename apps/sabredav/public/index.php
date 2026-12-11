@@ -16,6 +16,7 @@ use Sabre\DAV\Auth;
 use Sabre\CardDAV;
 use Sabre\DAVACL;
 use Freundebuch\DAV\Auth\AppPasswordBackend;
+use Freundebuch\DAV\Auth\OwnPrincipalGuardPlugin;
 use Freundebuch\DAV\Principal\FreundebuchPrincipalBackend;
 use Freundebuch\DAV\CardDAV\FreundebuchCardDAVBackend;
 use Freundebuch\DAV\Logging\Logger;
@@ -98,6 +99,8 @@ $server->setBaseUri($config['base_uri']);
 // Add plugins
 $authPlugin = new Auth\Plugin($authBackend, $config['realm']);
 $server->addPlugin($authPlugin);
+// Other users' collections answer 404: runs after authentication, before the ACL plugin.
+$server->addPlugin(new OwnPrincipalGuardPlugin($authPlugin));
 
 $aclPlugin = new DAVACL\Plugin();
 $aclPlugin->hideNodesFromListings = true;

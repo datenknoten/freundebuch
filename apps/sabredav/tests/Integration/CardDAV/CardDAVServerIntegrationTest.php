@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Freundebuch\DAV\Tests\Integration\CardDAV;
 
 use Freundebuch\DAV\Auth\AppPasswordBackend;
+use Freundebuch\DAV\Auth\OwnPrincipalGuardPlugin;
 use Freundebuch\DAV\CardDAV\FreundebuchCardDAVBackend;
 use Freundebuch\DAV\Principal\FreundebuchPrincipalBackend;
 use Freundebuch\DAV\Tests\Integration\IntegrationTestCase;
@@ -62,6 +63,7 @@ class CardDAVServerIntegrationTest extends IntegrationTestCase
         // Add plugins
         $authPlugin = new Auth\Plugin($authBackend, 'Freundebuch');
         $this->server->addPlugin($authPlugin);
+        $this->server->addPlugin(new OwnPrincipalGuardPlugin($authPlugin));
 
         $aclPlugin = new DAVACL\Plugin();
         $aclPlugin->hideNodesFromListings = true;
@@ -477,19 +479,55 @@ XML;
         $otherUser = $this->createTestUser('other@example.com');
         $this->createTestFriend((int) $otherUser['id'], ['display_name' => 'Other User Friend']);
 
-        // Try to access other user's address book
         $response = $this->request('PROPFIND', '/addressbooks/other@example.com/friends/', null, [
             'Depth' => '1',
         ]);
 
-        // Should get 403 Forbidden or empty results
-        $this->assertContains($response->getStatus(), [403, 207]);
+        // 404, exactly as for an address that has no account.
+        $this->assertEquals(404, $response->getStatus());
+        $this->assertStringNotContainsString('Other User Friend', $response->getBodyAsString());
+    }
 
-        if ($response->getStatus() === 207) {
-            // If 207, should not contain the other user's friend
-            $responseBody = $response->getBodyAsString();
-            $this->assertStringNotContainsString('Other User Friend', $responseBody);
-        }
+    #[Test]
+    public function syncCollectionOnOtherUsersAddressBookReturns404(): void
+    {
+        $otherUser = $this->createTestUser('other@example.com');
+        $friend = $this->createTestFriend((int) $otherUser['id'], ['display_name' => 'Other Sync']);
+
+        $body = <<<XML
+<?xml version="1.0" encoding="utf-8"?>
+<d:sync-collection xmlns:d="DAV:">
+    <d:sync-token/>
+    <d:sync-level>1</d:sync-level>
+    <d:prop>
+        <d:getetag/>
+    </d:prop>
+</d:sync-collection>
+XML;
+
+        $response = $this->request(
+            'REPORT',
+            '/addressbooks/other@example.com/friends/',
+            $body,
+            ['Content-Type' => 'application/xml']
+        );
+
+        $this->assertEquals(404, $response->getStatus());
+        $this->assertStringNotContainsString($friend['external_id'], $response->getBodyAsString());
+    }
+
+    #[Test]
+    public function propfindOnUnknownUserAndForeignUserLookTheSame(): void
+    {
+        $this->createTestUser('other@example.com');
+
+        $foreign = $this->request('PROPFIND', '/addressbooks/other@example.com/', null, ['Depth' => '0']);
+        $unknown = $this->request('PROPFIND', '/addressbooks/nobody@example.com/', null, ['Depth' => '0']);
+        $foreignPrincipal = $this->request('PROPFIND', '/principals/other@example.com/', null, ['Depth' => '0']);
+
+        $this->assertEquals(404, $foreign->getStatus());
+        $this->assertEquals(404, $unknown->getStatus());
+        $this->assertEquals(404, $foreignPrincipal->getStatus());
     }
 
     #[Test]
