@@ -17,6 +17,11 @@ else
     export NGINX_ACCESS_LOG_LINE="${NGINX_ACCESS_LOG} main"
 fi
 
+# Generated files go to /var/run (a tmpfs in docker-compose.prod.yml), so the
+# container can run with a read-only root filesystem.
+CONF_DIR=/var/run/nginx-conf
+mkdir -p "$CONF_DIR"
+
 # Proxies whose X-Forwarded-For nginx may believe: space-separated CIDRs of
 # the reverse proxy in front of nginx (e.g. the subnet of the traefik Docker
 # network). Empty or unset turns the realip module off, and rate limits key
@@ -25,17 +30,17 @@ fi
 export NGINX_REAL_IP_FROM="${NGINX_REAL_IP_FROM-}"
 if [ -z "$NGINX_REAL_IP_FROM" ]; then
     # The include in the template must stay valid.
-    echo "# realip off: NGINX_REAL_IP_FROM is empty" > /etc/nginx/real-ip.conf
+    echo "# realip off: NGINX_REAL_IP_FROM is empty" > "$CONF_DIR/real-ip.conf"
 else
     {
         for cidr in $NGINX_REAL_IP_FROM; do echo "set_real_ip_from $cidr;"; done
         echo "real_ip_header X-Forwarded-For;"
         echo "real_ip_recursive on;"
-    } > /etc/nginx/real-ip.conf
+    } > "$CONF_DIR/real-ip.conf"
 fi
 
 # Generate nginx config from template
 envsubst '${NGINX_ACCESS_LOG_LINE} ${NGINX_ERROR_LOG_LEVEL} ${BACKEND_HOST} ${BACKEND_PORT} ${SABREDAV_HOST} ${SABREDAV_PORT} ${MCP_HOST} ${MCP_PORT}' \
-    < /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf
+    < /etc/nginx/nginx.conf.template > "$CONF_DIR/nginx.conf"
 
 echo "Nginx configuration generated successfully"

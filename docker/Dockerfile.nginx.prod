@@ -76,4 +76,6 @@ EXPOSE 80
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
     CMD wget --no-verbose --tries=1 --spider http://localhost/index.html || exit 1
 
-CMD ["nginx", "-g", "daemon off;"]
+# The entrypoint writes the generated config to /var/run/nginx-conf, which is a
+# tmpfs under the read-only root filesystem of docker-compose.prod.yml.
+CMD ["nginx", "-c", "/var/run/nginx-conf/nginx.conf", "-g", "daemon off;"]

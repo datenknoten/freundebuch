@@ -45,6 +45,10 @@ under [nginx](#nginx). Everything else on this page applies unchanged; the
 five-container split is what the maintainer runs and what
 `docker-compose.prod.yml` describes.
 
+The all-in-one image runs supervisord and the nginx master as root; prefer
+`docker-compose.prod.yml`, whose services run read-only without
+capabilities.
+
 ## Before you start
 
 - A domain with TLS. Passkeys and the MCP OAuth flow both require HTTPS on a
