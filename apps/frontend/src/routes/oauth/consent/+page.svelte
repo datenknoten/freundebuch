@@ -19,6 +19,9 @@ const scopes = $derived(
 );
 
 let clientName = $state('');
+// Any client can call itself "Claude"; the host it redirects to after
+// consent is the one value it cannot fake.
+let redirectHosts = $state<string[]>([]);
 let isSubmitting = $state(false);
 let error = $state('');
 
@@ -37,9 +40,10 @@ async function resolveClientName() {
   try {
     const client = await api.oauth.getClient(clientId);
     clientName = client.name;
+    redirectHosts = client.redirectHosts;
   } catch (err) {
-    // The subtitle falls back to the client id.
-    logger.warn({ err }, 'Failed to resolve the OAuth client name');
+    // The subtitle falls back to the client id; no redirect host is shown.
+    logger.warn({ err }, 'Failed to resolve the OAuth client');
   }
 }
 onMount(resolveClientName);
@@ -86,6 +90,12 @@ async function submitConsent(isAccepted: boolean) {
 			<div class="mb-6">
 				<AlertBanner variant="error">{error}</AlertBanner>
 			</div>
+		{/if}
+
+		{#if redirectHosts.length > 0}
+			<p class="text-sm font-body text-gray-700 mb-6">
+				{$i18n.t('oauth.consent.redirectsTo', { hosts: redirectHosts.join(', ') })}
+			</p>
 		{/if}
 
 		<div class="mb-6">

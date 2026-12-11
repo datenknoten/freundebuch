@@ -1546,6 +1546,7 @@
     "consent": {
       "title": "Authorize access",
       "subtitle": "{{client}} wants to access your Freundebuch account.",
+      "redirectsTo": "After you allow access, you return to: {{hosts}}",
       "permissionsHeading": "This will allow it to:",
       "scopes": {
         "openid": "Verify your identity",

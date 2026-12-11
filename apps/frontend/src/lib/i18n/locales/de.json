@@ -1546,6 +1546,7 @@
     "consent": {
       "title": "Zugriff autorisieren",
       "subtitle": "{{client}} möchte auf dein Freundebuch-Konto zugreifen.",
+      "redirectsTo": "Nach der Freigabe kehrst du zurück zu: {{hosts}}",
       "permissionsHeading": "Damit sind folgende Aktionen möglich:",
       "scopes": {
         "openid": "Deine Identität bestätigen",
