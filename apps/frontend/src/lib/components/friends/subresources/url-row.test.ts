@@ -48,6 +48,17 @@ describe('UrlRow', () => {
       render(UrlRow, { url: aUrl({ url: 'not a url' }), onEdit: vi.fn(), onDelete: vi.fn() });
       expect(screen.getAllByText('not a url').length).toBeGreaterThan(0);
     });
+
+    it('shows a javascript: URL as text, not as a link', () => {
+      render(UrlRow, {
+        url: aUrl({ url: 'javascript:alert(1)' }),
+        onEdit: vi.fn(),
+        onDelete: vi.fn(),
+      });
+
+      expect(screen.queryByRole('link')).toBeNull();
+      expect(screen.getAllByText('javascript:alert(1)').length).toBeGreaterThan(0);
+    });
   });
 
   describe('type label', () => {

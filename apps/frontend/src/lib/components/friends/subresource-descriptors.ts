@@ -56,6 +56,7 @@ import SocialProfileRow from '$lib/components/friends/subresources/SocialProfile
 import UrlEditForm from '$lib/components/friends/subresources/UrlEditForm.svelte';
 import UrlRow from '$lib/components/friends/subresources/UrlRow.svelte';
 import type { FriendsStore } from '$lib/stores/friends.js';
+import { toSafeExternalHref } from '$lib/utils/to-safe-external-href.js';
 import type {
   AddressResponse,
   CircleSummaryResponse,
@@ -107,15 +108,22 @@ export interface FriendDescriptors {
 const ADDRESS_REFETCH_DELAYS_MS = [800, 2000, 4500];
 
 /**
- * A social profile is only openable when it carries a URL. Shared with
- * `FriendDetail.svelte`, which builds the "o" link list from the same rule.
+ * A social profile is only openable when it carries an http(s) URL. Shared
+ * with `FriendDetail.svelte`, which builds the "o" link list from the same
+ * rule.
  */
 export function hasProfileUrl(
   profile: SocialProfileResponse,
 ): profile is SocialProfileResponse & { profileUrl: string } {
-  return (
-    profile.profileUrl !== null && profile.profileUrl !== undefined && profile.profileUrl.length > 0
-  );
+  return toSafeExternalHref(profile.profileUrl) !== undefined;
+}
+
+/**
+ * A website is only openable when its URL is http(s); anything else renders
+ * as text. Shared with `FriendDetail.svelte` like `hasProfileUrl`.
+ */
+export function hasSafeUrl(url: UrlResponse) {
+  return toSafeExternalHref(url.url) !== undefined;
 }
 
 function mapPhoneError(err: unknown, t: Translate) {
@@ -276,6 +284,9 @@ export function createFriendDescriptors(options: FriendDescriptorsOptions) {
     rowProps(item) {
       return { url: item };
     },
+    // Only an http(s) URL is openable, so only those take part in the friend
+    // detail page's "o" link sequence.
+    linkable: hasSafeUrl,
     deleteName(item) {
       return item.url;
     },

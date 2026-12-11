@@ -32,6 +32,7 @@ import {
   createFriendAddDetailOptions,
   createFriendDescriptors,
   hasProfileUrl,
+  hasSafeUrl,
 } from './subresource-descriptors.js';
 
 const { api, logger, stores } = getAppContext();
@@ -93,17 +94,19 @@ async function loadCollectives() {
 // Keyboard link indices for "o" shortcut
 let emailStartIndex = $derived(friend.phones.length);
 let urlStartIndex = $derived(friend.phones.length + friend.emails.length);
-let socialStartIndex = $derived(friend.phones.length + friend.emails.length + friend.urls.length);
+// Only http(s) URLs are openable; the rest render as text and take no index.
+let filteredUrlCount = $derived(friend.urls.filter(hasSafeUrl).length);
+let socialStartIndex = $derived(friend.phones.length + friend.emails.length + filteredUrlCount);
 let filteredSocialCount = $derived(
   (friend.socialProfiles ?? []).filter((profile) => hasProfileUrl(profile)).length,
 );
 let collectiveStartIndex = $derived(
-  friend.phones.length + friend.emails.length + friend.urls.length + filteredSocialCount,
+  friend.phones.length + friend.emails.length + filteredUrlCount + filteredSocialCount,
 );
 let relationshipStartIndex = $derived(
   friend.phones.length +
     friend.emails.length +
-    friend.urls.length +
+    filteredUrlCount +
     filteredSocialCount +
     collectives.length,
 );
@@ -118,7 +121,9 @@ function buildFriendDetailLinks() {
     links.push({ url: `mailto:${email.emailAddress}`, type: 'protocol' });
   }
   for (const url of friend.urls) {
-    links.push({ url: url.url, type: 'external' });
+    if (hasSafeUrl(url) === true) {
+      links.push({ url: url.url, type: 'external' });
+    }
   }
   for (const profile of friend.socialProfiles ?? []) {
     if (hasProfileUrl(profile) === true) {

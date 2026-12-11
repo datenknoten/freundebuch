@@ -5,7 +5,9 @@ import {
   createFriendAddDetailOptions,
   createFriendDescriptors,
   hasProfileUrl,
+  hasSafeUrl,
 } from '$lib/components/friends/subresource-descriptors.js';
+import { aUrl } from '$lib/test/fixtures.js';
 import { createTestAppContext } from '$lib/test/test-app-context.js';
 import type { SocialProfileResponse } from '$shared';
 
@@ -106,13 +108,30 @@ describe('createFriendDescriptors', () => {
       expect(descriptors.socialProfile.linkable?.(aSocialProfile({ username: 'ada' }))).toBe(false);
     });
   });
+
+  describe('url', () => {
+    it('treats only http(s) URLs as linkable', () => {
+      const { descriptors } = setUp();
+
+      expect(descriptors.url.linkable?.(aUrl({ url: 'https://example.com' }))).toBe(true);
+      expect(descriptors.url.linkable?.(aUrl({ url: 'javascript:x' }))).toBe(false);
+    });
+  });
 });
 
 describe('hasProfileUrl', () => {
-  it('accepts only a non-empty profile URL', () => {
+  it('accepts only an http(s) profile URL', () => {
     expect(hasProfileUrl(aSocialProfile({ profileUrl: 'https://social.example/@ada' }))).toBe(true);
     expect(hasProfileUrl(aSocialProfile())).toBe(false);
     expect(hasProfileUrl(aSocialProfile({ profileUrl: '' }))).toBe(false);
+    expect(hasProfileUrl(aSocialProfile({ profileUrl: 'javascript:x' }))).toBe(false);
+  });
+});
+
+describe('hasSafeUrl', () => {
+  it('accepts only an http(s) URL', () => {
+    expect(hasSafeUrl(aUrl({ url: 'https://example.com' }))).toBe(true);
+    expect(hasSafeUrl(aUrl({ url: 'javascript:x' }))).toBe(false);
   });
 });
 

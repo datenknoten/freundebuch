@@ -1,6 +1,7 @@
 <script lang="ts">
 import SubresourceRow from '$lib/components/friends/subresources/SubresourceRow.svelte';
 import { createI18n } from '$lib/i18n/i18n.js';
+import { toSafeExternalHref } from '$lib/utils/to-safe-external-href.js';
 import type { SocialPlatform, SocialProfileResponse } from '$shared';
 
 interface Props {
@@ -36,8 +37,9 @@ function getDisplayText() {
   return platformLabel(profile.platform);
 }
 
+// Only http(s) URLs become links; anything else is shown as text.
 function getLink() {
-  return profile.profileUrl === undefined || profile.profileUrl === '' ? null : profile.profileUrl;
+  return toSafeExternalHref(profile.profileUrl) ?? null;
 }
 </script>
 

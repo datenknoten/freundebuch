@@ -53,6 +53,16 @@ describe('SocialProfileRow', () => {
       expect(itemAt(screen.getAllByRole('link'), 0).getAttribute('href')).toBe('https://x.com/ada');
     });
 
+    it('does not link a javascript: profile URL', () => {
+      render(SocialProfileRow, {
+        profile: aSocialProfile({ username: undefined, profileUrl: 'javascript:alert(1)' }),
+        onEdit: vi.fn(),
+        onDelete: vi.fn(),
+      });
+
+      expect(screen.queryByRole('link')).toBeNull();
+    });
+
     it('falls back to the platform label as plain text when neither is set', () => {
       render(SocialProfileRow, {
         profile: aSocialProfile({ platform: 'other', username: undefined, profileUrl: undefined }),
