@@ -38,6 +38,11 @@
       "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
       "groupName": "all non-major dependencies",
       "groupSlug": "all-minor-patch"
+    },
+    {
+      "description": "Pin Docker base images by digest, so a re-pushed tag cannot change what CI builds",
+      "matchDatasources": ["docker"],
+      "pinDigests": true
     }
   ],
   "customManagers": [
