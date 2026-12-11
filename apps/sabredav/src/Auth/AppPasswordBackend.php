@@ -195,10 +195,12 @@ class AppPasswordBackend extends AbstractBasic
         $clientIp = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
         $userAgent = $_SERVER['HTTP_USER_AGENT'] ?? 'unknown';
 
-        // Log to PHP error log for monitoring/alerting
+        // Log to PHP error log for monitoring/alerting. The username comes
+        // straight from the Basic auth header: JSON-encoding it escapes CR, LF
+        // and other control bytes, so it cannot forge extra log lines.
         error_log(sprintf(
             '[AUTH_FAILED] email=%s reason=%s ip=%s user_agent=%s',
-            $username,
+            json_encode(mb_substr($username, 0, 254), JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE),
             $reason,
             $clientIp,
             substr($userAgent, 0, 100)
