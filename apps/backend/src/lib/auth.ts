@@ -135,6 +135,9 @@ export function createAuth(options: AuthOptions) {
               'Reset your Freundebuch password with this link:',
               url,
               '',
+              'Nach dem Zurücksetzen sind alle App-Passwörter und verbundenen KI-Assistenten abgemeldet.',
+              'After the reset, all app passwords and connected AI assistants are signed out.',
+              '',
               'Wenn du das nicht angefordert hast, ignoriere diese E-Mail.',
               'If you did not request this, ignore this email.',
             ].join('\n'),
@@ -145,6 +148,26 @@ export function createAuth(options: AuthOptions) {
           // failure is an operator problem, not a caller problem.
           logger.error({ err: error, kind: 'password-reset' }, 'Failed to send reset email');
         }
+      },
+      // A reset after a suspected compromise must also lock out what the
+      // attacker may hold besides the web session: app passwords (CardDAV)
+      // and MCP OAuth tokens. Better Auth only revokes web sessions.
+      // Errors propagate: the reset must not silently leave credentials alive.
+      async onPasswordReset({ user }) {
+        await authPool.query(
+          `UPDATE auth.app_passwords ap
+           SET revoked_at = NOW()
+           FROM auth.users u
+           WHERE ap.user_id = u.id
+             AND u.external_id = $1::uuid
+             AND ap.revoked_at IS NULL`,
+          [user.id],
+        );
+        await authPool.query('DELETE FROM auth.oauth_access_token WHERE user_id = $1', [user.id]);
+        logger.info(
+          { userId: user.id },
+          'Revoked app passwords and OAuth tokens after password reset',
+        );
       },
     },
     // Verification mail is only offered when SMTP exists; requireEmailVerification
@@ -200,7 +223,8 @@ export function createAuth(options: AuthOptions) {
       updateAge: 24 * 60 * 60, // Refresh session every 24 hours
       cookieCache: {
         enabled: true,
-        maxAge: 5 * 60, // 5-minute cache
+        // Revoked sessions stay valid at most 60 s on other devices.
+        maxAge: 60,
       },
       fields: {
         expiresAt: 'expires_at',

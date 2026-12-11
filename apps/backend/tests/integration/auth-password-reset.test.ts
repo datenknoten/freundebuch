@@ -254,6 +254,46 @@ describe('Better Auth password reset', () => {
       expect(parseInt(sessionsAfter.rows[0].count, 10)).toBe(0);
     });
 
+    it('revokes app passwords and MCP OAuth tokens after password reset', async () => {
+      const { app, pool } = getContext();
+
+      const email = 'credentialrevoke@example.com';
+      const registerResponse = await signUp(app, email, 'OldPassword123');
+      const { user } = parseWith(BetterAuthSessionResponseSchema, await registerResponse.json());
+
+      await pool.query(
+        `INSERT INTO auth.app_passwords (user_id, name, password_hash, password_prefix)
+         SELECT u.id, 'Phone', 'hash', 'prefix' FROM auth.users u WHERE u.external_id = $1::uuid`,
+        [user.id],
+      );
+      await pool.query(
+        `INSERT INTO auth.oauth_access_token
+           (id, access_token, refresh_token, client_id, user_id, scopes, created_at, updated_at)
+         VALUES (gen_random_uuid()::text, 'access-hash', 'refresh-hash', 'client', $1, 'openid', NOW(), NOW())`,
+        [user.id],
+      );
+
+      await requestPasswordReset(app, email);
+      const token = await getResetTokenFromDb(pool, email);
+      assert(token !== undefined, 'a reset token was stored');
+      const resetResponse = await resetPassword(app, token, 'NewPassword456');
+      expect(resetResponse.status).toBe(200);
+
+      const appPasswords = await pool.query<{ revoked_at: Date | null }>(
+        `SELECT ap.revoked_at FROM auth.app_passwords ap
+         JOIN auth.users u ON u.id = ap.user_id
+         WHERE u.external_id = $1::uuid`,
+        [user.id],
+      );
+      expect(appPasswords.rows).toHaveLength(1);
+      expect(appPasswords.rows[0]?.revoked_at).not.toBeNull();
+
+      const tokens = await pool.query('SELECT 1 FROM auth.oauth_access_token WHERE user_id = $1', [
+        user.id,
+      ]);
+      expect(tokens.rows).toHaveLength(0);
+    });
+
     it('rejects an invalid/nonexistent token', async () => {
       const { app } = getContext();
 
