@@ -208,7 +208,7 @@ describe('Collectives API', () => {
       expect(afterRemove.memberCount).toBe(0);
     });
 
-    it('makes auto-created relationships visible on both contacts', async () => {
+    it('stores auto-created relationships as the related friend’s role on both contacts', async () => {
       // Use the Family type, which defines parent/child auto-relationship rules.
       const { familyId, parentRoleId, childRoleId } = await familyRoles();
 
@@ -234,16 +234,15 @@ describe('Collectives API', () => {
       });
       expect(addChild.status).toBe(201);
 
-      // The existing edge (parent --[parent]--> child) shows on the parent...
+      // The parent's page lists the child as "Child"...
       const parent = await parseFriend(await req('GET', `/api/friends/${parentId}`));
       const parentToChild = parent.relationships?.find((r) => r.relatedFriendId === childId);
-      expect(parentToChild?.relationshipTypeId).toBe('parent');
+      expect(parentToChild?.relationshipTypeId).toBe('child');
 
-      // ...and, critically, the reciprocal edge (child --[child]--> parent) is
-      // now created so the relationship is also visible on the child.
+      // ...and the reciprocal edge lists the parent as "Parent" on the child's page.
       const child = await parseFriend(await req('GET', `/api/friends/${childId}`));
       const childToParent = child.relationships?.find((r) => r.relatedFriendId === parentId);
-      expect(childToParent?.relationshipTypeId).toBe('child');
+      expect(childToParent?.relationshipTypeId).toBe('parent');
     });
 
     it('creates no relationships between members of a Club', async () => {
@@ -307,11 +306,11 @@ describe('Collectives API', () => {
       const parentId = await createTestFriend(context.pool, user.externalId, 'Parent Manual');
       const childId = await createTestFriend(context.pool, user.externalId, 'Child Manual');
 
-      // Entered by hand, before any collective exists: parent --[parent]--> child
-      // plus the reciprocal child --[child]--> parent.
+      // Entered by hand on the parent's page, before any collective exists:
+      // the child is the parent's "Child", plus the reciprocal edge.
       const manual = await req('POST', `/api/friends/${parentId}/relationships`, {
         related_friend_id: childId,
-        relationship_type_id: 'parent',
+        relationship_type_id: 'child',
       });
       expect(manual.status).toBe(201);
 
@@ -320,6 +319,17 @@ describe('Collectives API', () => {
         role_id: parentRoleId,
       });
       expect(addParent.status).toBe(201);
+
+      // The preview recognises the manual pair as the one the rule would create.
+      const previewRes = await req('POST', `/api/collectives/${collectiveId}/members/preview`, {
+        friend_id: childId,
+        role_id: childRoleId,
+      });
+      expect(previewRes.status).toBe(200);
+      const preview = parseWith(RelationshipPreviewResponseSchema, await previewRes.json());
+      expect(preview.relationships).toHaveLength(1);
+      expect(preview.relationships[0]?.relationshipType.id).toBe('parent');
+      expect(preview.relationships[0]?.alreadyExists).toBe(true);
 
       // Adding the child re-derives exactly the manual pair from the Family rules.
       const addChild = await req('POST', `/api/collectives/${collectiveId}/members`, {
@@ -338,14 +348,14 @@ describe('Collectives API', () => {
       const parent = await parseFriend(await req('GET', `/api/friends/${parentId}`));
       expect(
         parent.relationships?.some(
-          (r) => r.relatedFriendId === childId && r.relationshipTypeId === 'parent',
+          (r) => r.relatedFriendId === childId && r.relationshipTypeId === 'child',
         ),
       ).toBe(true);
 
       const child = await parseFriend(await req('GET', `/api/friends/${childId}`));
       expect(
         child.relationships?.some(
-          (r) => r.relatedFriendId === parentId && r.relationshipTypeId === 'child',
+          (r) => r.relatedFriendId === parentId && r.relationshipTypeId === 'parent',
         ),
       ).toBe(true);
 

@@ -426,13 +426,15 @@ export class MembershipsService {
           continue;
         }
 
+        // Each item reads "fromContact is <type> of toContact"; the stored edge
+        // runs toContact → fromContact (see createRelationshipsForRule).
         if (
           rule.relationship_direction === 'new_member' ||
           rule.relationship_direction === 'both'
         ) {
           const isExisting = await this.hasRelationship(
-            contact.id,
             existingMember.contact_id,
+            contact.id,
             rule.relationship_type_id,
           );
 
@@ -461,8 +463,8 @@ export class MembershipsService {
           rule.relationship_direction === 'both'
         ) {
           const isExisting = await this.hasRelationship(
-            existingMember.contact_id,
             contact.id,
+            existingMember.contact_id,
             rule.relationship_type_id,
           );
 
@@ -546,6 +548,13 @@ export class MembershipsService {
   /**
    * Create relationships based on a single rule.
    *
+   * A rule reads "subject is <type> of object": with direction
+   * 'existing_member' the existing member is the subject, otherwise the new
+   * member. An edge `friend_id → related_friend_id : type` stores the role of
+   * the *related* friend, the way the friend page shows it ("Mia (Child)" on
+   * Anna's page) and the relationship form saves it. So the subject's role is
+   * stored on the edge object → subject.
+   *
    * Relationships are stored as directed edges and a contact only sees edges
    * where it is the "from" friend. To make the relationship visible on both
    * contacts we always create the reciprocal edge using the relationship
@@ -571,17 +580,16 @@ export class MembershipsService {
     );
     const inverseTypeId = typeInfo[0]?.inverse_type_id ?? null;
 
-    // Determine which contact owns the primary edge. 'both' is only used for
-    // symmetric types (sibling, spouse) whose inverse equals the type itself,
-    // so a single primary + inverse pair yields the correct bidirectional
-    // result without creating duplicate rows.
-    const primaryFromId = direction === 'existing_member' ? existingContactId : newContactId;
-    const primaryToId = direction === 'existing_member' ? newContactId : existingContactId;
+    // 'both' is only used for symmetric types (sibling, spouse) whose inverse
+    // equals the type itself, so a single primary + inverse pair yields the
+    // correct bidirectional result without creating duplicate rows.
+    const subjectId = direction === 'existing_member' ? existingContactId : newContactId;
+    const objectId = direction === 'existing_member' ? newContactId : existingContactId;
 
     await this.createRelationshipPair(
       client,
-      primaryFromId,
-      primaryToId,
+      objectId,
+      subjectId,
       rule.relationship_type_id,
       inverseTypeId,
       membershipId,
@@ -589,9 +597,10 @@ export class MembershipsService {
   }
 
   /**
-   * Create a directed relationship and its reciprocal edge so the relationship
-   * is visible on both contacts. Both inserts use ON CONFLICT DO UPDATE, so
-   * pre-existing edges are tolerated.
+   * Create the directed relationship `fromContactId → toContactId`, whose type
+   * names the role of `toContactId`, and its reciprocal edge so the
+   * relationship is visible on both contacts. Both inserts use ON CONFLICT DO
+   * UPDATE, so pre-existing edges are tolerated.
    */
   private async createRelationshipPair(
     client: PoolClient,
