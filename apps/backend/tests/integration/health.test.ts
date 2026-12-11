@@ -10,7 +10,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHealthRoutes } from '../../src/routes/health.js';
 import { ReadinessService } from '../../src/services/readiness.service.js';
 import type { AppContext } from '../../src/types/context.js';
+import { isInternalRequest } from '../../src/utils/is-internal-request.js';
 import { type AuthTestContext, ignorePoolError, setupAuthTestSuite } from './auth.helpers.js';
+
+// Requests through app.fetch carry no peer address, so every case is
+// anonymous unless it opts into the internal view.
+vi.mock('../../src/utils/is-internal-request.js', () => ({
+  isInternalRequest: vi.fn().mockReturnValue(false),
+}));
 
 // The repo's own apps/backend/uploads is created by the dev container and
 // owned by root, so the check has to run against a directory this process
@@ -44,12 +51,10 @@ function healthAppWith(context: AuthTestContext, pool: pg.Pool = context.pool) {
  */
 const RUNS_AS_ROOT = process.getuid?.() === 0;
 
-const LivenessResponseSchema = type({ status: 'string', release: 'string' });
-const ReadinessResponseSchema = type({
-  status: 'string',
-  checks: { db: 'boolean', authDb: 'boolean', uploads: 'boolean' },
+/** What an anonymous caller (every request through nginx) gets. */
+const PublicReadinessSchema = type({
+  status: "'ready' | 'not_ready'",
   signupEnabled: 'boolean',
-  emailEnabled: 'boolean',
 });
 
 describe('/health', () => {
@@ -64,23 +69,28 @@ describe('/health', () => {
   });
 
   describe('GET /health (liveness)', () => {
-    it('returns 200 with status and release', async () => {
-      const { app } = getContext();
-      const response = await app.fetch(new Request('http://localhost/health'));
-      const body = parseWith(LivenessResponseSchema, await response.json());
-
-      expect(response.status).toBe(200);
-      expect(body.status).toBe('ok');
-      expect(typeof body.release).toBe('string');
-      expect(body.release.length).toBeGreaterThan(0);
-    });
-
-    it('does not report uptime or database state any more', async () => {
+    it('returns 200 with the status only to anonymous callers', async () => {
       const { app } = getContext();
       const response = await app.fetch(new Request('http://localhost/health'));
       const body = parseWith(type('Record<string, unknown>'), await response.json());
 
-      expect(Object.keys(body).sort()).toEqual(['release', 'status']);
+      expect(response.status).toBe(200);
+      // No release, uptime or database state for anonymous callers.
+      expect(body).toEqual({ status: 'ok' });
+    });
+
+    it('adds the release for internal callers', async () => {
+      vi.mocked(isInternalRequest).mockReturnValueOnce(true);
+      const { app } = healthAppWith(getContext());
+
+      const response = await app.fetch(new Request('http://localhost/health'));
+      const body = parseWith(
+        type({ status: "'ok'", release: 'string > 0' }),
+        await response.json(),
+      );
+
+      expect(body.status).toBe('ok');
+      expect(body.release.length).toBeGreaterThan(0);
     });
 
     it('does not touch the database', async () => {
@@ -109,32 +119,47 @@ describe('/health', () => {
     it('reports every dependency healthy', async () => {
       // The readiness body is memoised for a few seconds; every case changes the
       // environment it reports on, so it gets an app with a fresh cache.
-      const { app } = healthAppWith(getContext());
+      const { app, readinessService } = healthAppWith(getContext());
       const response = await app.fetch(new Request('http://localhost/health/ready'));
-      const body = parseWith(ReadinessResponseSchema, await response.json());
+      const body = parseWith(type('Record<string, unknown>'), await response.json());
+      // The details stay internal; the service holds them.
+      const readiness = await readinessService.getReadiness();
 
       // Assert the individual checks first: a failure then names the broken
       // dependency instead of just reporting 503.
-      expect(body.checks).toEqual({ db: true, authDb: true, uploads: true });
+      expect(readiness.checks).toEqual({ db: true, authDb: true, uploads: true });
       expect(response.status).toBe(200);
-      expect(body.status).toBe('ready');
       // No DISABLE_SIGNUP / SMTP_HOST in the test environment.
-      expect(body.signupEnabled).toBe(true);
+      expect(readiness.emailEnabled).toBe(false);
+      // Anonymous callers get the status and the sign-up flag only.
+      expect(body).toEqual({ status: 'ready', signupEnabled: true });
+    });
+
+    it('reports the dependency checks to internal callers', async () => {
+      vi.mocked(isInternalRequest).mockReturnValueOnce(true);
+      const { app } = healthAppWith(getContext());
+
+      const response = await app.fetch(new Request('http://localhost/health/ready'));
+      const body = parseWith(type('Record<string, unknown>'), await response.json());
+
+      expect(response.status).toBe(200);
+      expect(body.checks).toEqual({ db: true, authDb: true, uploads: true });
       expect(body.emailEnabled).toBe(false);
     });
 
     it('returns 503 when the uploads directory is not writable', {
       skip: RUNS_AS_ROOT,
     }, async () => {
-      const { app } = healthAppWith(getContext());
+      const { app, readinessService } = healthAppWith(getContext());
       // Read+execute only: the photo service could not create a friend
       // directory here, which is exactly the read-only-mount case.
       await chmod(uploadDir, 0o500);
 
       const response = await app.fetch(new Request('http://localhost/health/ready'));
-      const body = parseWith(ReadinessResponseSchema, await response.json());
+      const body = parseWith(PublicReadinessSchema, await response.json());
+      const readiness = await readinessService.getReadiness();
 
-      expect(body.checks).toEqual({ db: true, authDb: true, uploads: false });
+      expect(readiness.checks).toEqual({ db: true, authDb: true, uploads: false });
       expect(response.status).toBe(503);
       expect(body.status).toBe('not_ready');
     });
@@ -148,16 +173,17 @@ describe('/health', () => {
       });
       // Expected while the pool fails to connect.
       failingPool.on('error', ignorePoolError);
-      const { app: failingApp } = healthAppWith(getContext(), failingPool);
+      const { app: failingApp, readinessService } = healthAppWith(getContext(), failingPool);
 
       const response = await failingApp.fetch(new Request('http://localhost/health/ready'));
-      const body = parseWith(ReadinessResponseSchema, await response.json());
+      const body = parseWith(PublicReadinessSchema, await response.json());
+      const readiness = await readinessService.getReadiness();
 
       expect(response.status).toBe(503);
       expect(body.status).toBe('not_ready');
-      expect(body.checks.db).toBe(false);
+      expect(readiness.checks.db).toBe(false);
       // The auth pool is independent and still healthy.
-      expect(body.checks.authDb).toBe(true);
+      expect(readiness.checks.authDb).toBe(true);
 
       // Ending an already-failed pool may reject; that is expected.
       await failingPool.end().catch(ignorePoolError);

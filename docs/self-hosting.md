@@ -383,13 +383,23 @@ status. Manually:
 | Endpoint | Serves |
 |----------|--------|
 | `https://your-domain/health` | nginx |
-| `http://backend:3000/health` | Backend liveness — process is up. No database access, so a database blip never restarts a healthy container |
-| `http://backend:3000/health/ready` | Backend readiness — both connection pools plus the uploads volume. 200 `{"status":"ready","checks":{"db":true,"authDb":true,"uploads":true},"signupEnabled":true,"emailEnabled":true}` or 503 with the failing check `false`. This is what the container healthcheck watches |
+| `http://backend:3000/health` | Backend liveness — process is up. No database access, so a database blip never restarts a healthy container. Inside the container the body also names the `release` |
+| `http://backend:3000/health/ready` | Backend readiness — both connection pools plus the uploads volume. Inside the container: 200 `{"status":"ready","checks":{"db":true,"authDb":true,"uploads":true},"signupEnabled":true,"emailEnabled":true}` or 503 with the failing check `false`. This is what the container healthcheck watches |
 | `http://mcp-server:3100/health` | MCP server (internal network) |
 
+Only requests from inside the backend container (loopback, no
+`X-Forwarded-For`) see the release, `checks` and `emailEnabled`. Every request
+through nginx gets `{"status":"ok"}` and `{"status":…,"signupEnabled":…}`
+only, so the public endpoints do not reveal the exact version, the mail setup
+or the state of the dependencies. To see the details, run the request in the
+container:
+
+```sh
+docker exec freundebuch-backend node -e "require('http').get('http://localhost:3000/health/ready',r=>r.pipe(process.stdout))"
+```
+
 `emailEnabled` mirrors whether `SMTP_HOST` is set and `signupEnabled` mirrors
-`DISABLE_SIGNUP`, so a quick `curl` confirms both without shelling into the
-container.
+`DISABLE_SIGNUP`.
 
 The readiness body is cached for five seconds. It is a public endpoint that the
 frontend fetches on every page load, and each check takes a client out of both
