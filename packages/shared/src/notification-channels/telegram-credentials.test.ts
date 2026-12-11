@@ -23,6 +23,11 @@ describe('TelegramCredentialsSchema', () => {
     it('rejects an empty bot token', () => {
       expect(TelegramCredentialsSchema({ botToken: '', chatId: '42' })).toBeInstanceOf(type.errors);
     });
+
+    it.each(['123:abc/../x', 'abc', '123:'])('rejects the malformed bot token %s', (botToken) => {
+      expect(TelegramCredentialsSchema({ botToken, chatId: '42' })).toBeInstanceOf(type.errors);
+      expect(TelegramCredentialsUpdateSchema({ botToken })).toBeInstanceOf(type.errors);
+    });
   });
 });
 

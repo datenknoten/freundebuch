@@ -2,7 +2,7 @@ import { type } from 'arktype';
 import { describe, expect, it } from 'vitest';
 import { NotificationChannelCreateInputSchema } from './notification-channel-create-input.js';
 
-const VALID = { platform: 'telegram', credentials: { botToken: 't', chatId: 'c' } };
+const VALID = { platform: 'telegram', credentials: { botToken: '123:abc', chatId: 'c' } };
 
 describe('NotificationChannelCreateInputSchema', () => {
   describe('with the minimal fields', () => {
