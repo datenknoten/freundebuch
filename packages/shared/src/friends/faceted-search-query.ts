@@ -1,4 +1,5 @@
 import { isValue, ValidationError } from '@datenknoten/kit';
+import { type } from 'arktype';
 import {
   type PaginationOptions,
   PaginationQuerySchema,
@@ -79,6 +80,30 @@ function parseArchivedFilter(value: string | undefined) {
   return undefined;
 }
 
+const UuidSchema = type('string.uuid');
+
+/** The filter value for friends in no circle; everything else must be a circle id. */
+const NO_CIRCLE = 'no-circle';
+
+/**
+ * Accepts only `no-circle` and well-formed circle ids, and rejects anything
+ * else like the relationship_category filter. Dropping a bad value instead
+ * would turn a filtered search into a list of all friends; passing it on
+ * would only reach the uuid cast in SQL.
+ */
+function parseCircleFilters(values: string[] | undefined) {
+  if (values === undefined) {
+    return undefined;
+  }
+  const invalid = values.filter(
+    (value) => value !== NO_CIRCLE && UuidSchema.allows(value) === false,
+  );
+  if (invalid.length > 0) {
+    throw new ValidationError(`Invalid circles: ${invalid.join(', ')}`, { circles: invalid });
+  }
+  return values;
+}
+
 export function parseFacetedSearchQuery(query: FacetedSearchQuery) {
   const options: FacetedSearchOptions = {
     query: query.q?.trim(),
@@ -98,7 +123,7 @@ export function parseFacetedSearchQuery(query: FacetedSearchQuery) {
       relationship_category: parseRelationshipCategories(
         parseFilterArray(query.relationship_category),
       ),
-      circles: parseFilterArray(query.circles),
+      circles: parseCircleFilters(parseFilterArray(query.circles)),
       favorites: query.favorites === 'true' ? true : undefined,
       archived: parseArchivedFilter(query.archived),
     },

@@ -1,3 +1,4 @@
+import { type } from 'arktype';
 import { describe, expect, it } from 'vitest';
 import { CircleInputSchema } from './circle-input.js';
 
@@ -34,6 +35,24 @@ describe('CircleInputSchema', () => {
     it('rejects an empty name', () => {
       const result = CircleInputSchema({ name: '' });
       expect(result.summary).toMatchInlineSnapshot(`"name must be non-empty"`);
+    });
+  });
+
+  describe('with a parent circle', () => {
+    it('accepts a circle id or null', () => {
+      const parent = '0d0c4a5e-8a1b-4c2d-9e3f-112233445566';
+      expect(CircleInputSchema({ name: 'A', parent_circle_id: parent })).toEqual({
+        name: 'A',
+        parent_circle_id: parent,
+      });
+      expect(CircleInputSchema({ name: 'A', parent_circle_id: null })).toEqual({
+        name: 'A',
+        parent_circle_id: null,
+      });
+    });
+
+    it('rejects a parent id that is not a uuid', () => {
+      expect(CircleInputSchema({ name: 'A', parent_circle_id: 'abc' })).toBeInstanceOf(type.errors);
     });
   });
 });

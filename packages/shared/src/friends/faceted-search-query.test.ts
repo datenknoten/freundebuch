@@ -27,4 +27,19 @@ describe('parseFacetedSearchQuery', () => {
       );
     });
   });
+
+  describe('circles filter', () => {
+    const CIRCLE_ID = '0d0c4a5e-8a1b-4c2d-9e3f-112233445566';
+
+    it('keeps no-circle and circle ids', () => {
+      const options = parse({ circles: `no-circle,${CIRCLE_ID}` });
+      expect(options.filters.circles).toEqual(['no-circle', CIRCLE_ID]);
+    });
+
+    it('throws a ValidationError naming every malformed circle id', () => {
+      expect(() => parse({ circles: `abc,no-circle,${CIRCLE_ID}` })).toThrow(
+        new ValidationError('Invalid circles: abc', { circles: ['abc'] }),
+      );
+    });
+  });
 });

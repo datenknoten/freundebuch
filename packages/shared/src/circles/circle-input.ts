@@ -8,7 +8,7 @@ export const CircleInputSchema = type({
   name: 'string > 0',
   // `''` passes the check and is stored as is.
   'color?': HexColorSchema.or('"" | null'),
-  'parent_circle_id?': 'string | null',
+  'parent_circle_id?': 'string.uuid | null',
   'sort_order?': 'number.integer >= 0', // integer column; see CircleReorderItemSchema
 });
 
