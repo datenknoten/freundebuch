@@ -1,3 +1,10 @@
+## [3.4.1](https://gitlab.com/datenknoten/freundebuch/-/compare/v3.4.0...v3.4.1) (2026-12-11)
+
+### Bug Fixes
+
+* **backend:** Store auto-created relationships as the related friend's role ([31a2fac](https://gitlab.com/datenknoten/freundebuch/-/commit/31a2facc88a2915ba2147372b0044d9009acb16c))
+* **database:** Swap auto-created relationships to the related friend's role ([d2be288](https://gitlab.com/datenknoten/freundebuch/-/commit/d2be28848de7723bb9b31c2f35e6062472753316))
+
 ## [3.4.0](https://gitlab.com/datenknoten/freundebuch/-/compare/v3.3.6...v3.4.0) (2026-11-02)
 
 ### Features
