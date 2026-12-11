@@ -6,8 +6,9 @@ services:
       POSTGRES_DB: freundebuch_dev
       POSTGRES_USER: freundebuch
       POSTGRES_PASSWORD: dev_password
+    # Loopback only: the dev password and services must not reach the LAN.
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       # PostgreSQL 18 images keep PGDATA under /var/lib/postgresql/18/; mount
       # the parent (the image's declared VOLUME) or the cluster lands in an
@@ -48,7 +49,7 @@ services:
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:8080}
       WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-localhost}
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     volumes:
       - ./apps/backend:/app/apps/backend
       - /app/apps/backend/node_modules
@@ -68,7 +69,7 @@ services:
       PUBLIC_API_URL: http://localhost:3000
       INTERNAL_API_URL: http://backend:3000
     ports:
-      - "5173:5173"
+      - "127.0.0.1:5173:5173"
     volumes:
       - ./apps/frontend:/app/apps/frontend
       - /app/apps/frontend/node_modules
@@ -98,7 +99,7 @@ services:
       # Public origin (nginx) for the OAuth resource metadata URL.
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:8080}
     ports:
-      - "3100:3100"
+      - "127.0.0.1:3100:3100"
     volumes:
       - ./apps/mcp-server:/app/apps/mcp-server
       - /app/apps/mcp-server/node_modules
@@ -141,7 +142,7 @@ services:
       sabredav:
         condition: service_healthy
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:80"
     volumes:
       - ./docker/nginx.dev.conf:/etc/nginx/nginx.conf:ro
 

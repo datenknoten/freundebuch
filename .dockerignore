@@ -102,3 +102,15 @@ scripts/
 
 # Linter config (not needed for production build)
 biome.json
+
+# Local tooling state, screenshots and design resources: never image content
+.playwright-mcp/
+.impeccable/
+resources/
+/*.png
+mise.local.toml
+
+# SabreDAV: local overrides may hold credentials; every image installs its own
+# vendor tree with composer.
+apps/sabredav/config/config.local.php
+apps/sabredav/vendor/

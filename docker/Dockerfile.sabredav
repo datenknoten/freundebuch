@@ -33,5 +33,7 @@ RUN echo "pm.max_children = 20" >> /usr/local/etc/php-fpm.d/www.conf \
 # PHP-FPM listens on port 9000
 EXPOSE 9000
 
-# Use -R flag to allow running as root (for dev with volume mounts)
-CMD ["php-fpm", "-R"]
+# Unprivileged like the production image. The bind-mounted sources are
+# world-readable with the default umask 022, so no chown is needed.
+USER www-data
+CMD ["php-fpm"]

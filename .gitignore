@@ -77,3 +77,6 @@ npm-debug.log*
 
 # upload assets
 apps/backend/uploads/
+
+# Local SabreDAV overrides (may hold credentials)
+apps/sabredav/config/config.local.php
