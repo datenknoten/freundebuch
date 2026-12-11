@@ -11,6 +11,9 @@ export async function sendTelegramMessage(botToken: string, chatId: string, text
       text,
     }),
     signal: AbortSignal.timeout(10_000),
+    // The URL carries the bot token; a redirect would hand it to another host.
+    // A 3xx fails the `response.ok` check and becomes a delivery error.
+    redirect: 'manual',
   });
 
   if (response.ok === false) {

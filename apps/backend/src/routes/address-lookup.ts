@@ -9,9 +9,15 @@ import type { AppContext } from '../types/context.js';
 // interpolated into the upstream query string).
 const CountryCode = type(/^[A-Za-z]{2}$/);
 
+// Upper bounds keep the cache keys, upstream queries and log lines small;
+// real postal codes, city and street names fit comfortably.
+const PostalCode = type('0 < string <= 16');
+const City = type('0 < string <= 100');
+const Street = type('0 < string <= 150');
+
 const CitiesQuerySchema = type({
   country: CountryCode,
-  postal_code: 'string > 0',
+  postal_code: PostalCode,
 });
 
 // Postal-code prefix for autocomplete. Constrained to alphanumerics/space/dash
@@ -24,15 +30,15 @@ const PostalCodesQuerySchema = type({
 
 const StreetsQuerySchema = type({
   country: CountryCode,
-  city: 'string > 0',
-  postal_code: 'string > 0',
+  city: City,
+  postal_code: PostalCode,
 });
 
 const HouseNumbersQuerySchema = type({
   country: CountryCode,
-  city: 'string > 0',
-  postal_code: 'string > 0',
-  street: 'string > 0',
+  city: City,
+  postal_code: PostalCode,
+  street: Street,
 });
 
 export interface AddressLookupRoutesOptions {

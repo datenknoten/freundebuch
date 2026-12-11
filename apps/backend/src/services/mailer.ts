@@ -110,6 +110,11 @@ function defaultFrom(config: MailConfig) {
   }
 }
 
+/** A relay on this machine: mail to it never crosses the network. */
+function isLoopbackHost(host: string) {
+  return host === 'localhost' || host === '127.0.0.1' || host === '::1';
+}
+
 /**
  * @returns a mailer, or `null` when SMTP_HOST is unset.
  */
@@ -128,10 +133,13 @@ export function createMailer(config: MailConfig, logger: Logger) {
     host,
     port,
     secure: config.SMTP_SECURE,
-    // Credentials never go over a connection that failed to upgrade: on a
-    // plaintext port an authenticated relay must complete STARTTLS or the
-    // send fails instead of sending the password in the clear.
-    requireTLS: config.SMTP_SECURE === false && isAuthenticated === true,
+    // Nothing sensitive goes over a connection that failed to upgrade: on a
+    // plaintext port the send fails instead of continuing in the clear.
+    // Credentials always need STARTTLS. Mail needs it too unless the relay is
+    // on the loopback interface, because reset and verification links are
+    // single-use credentials as well.
+    requireTLS:
+      config.SMTP_SECURE === false && (isAuthenticated === true || isLoopbackHost(host) === false),
     ...(isAuthenticated === true ? { auth: { user, pass: config.SMTP_PASSWORD ?? '' } } : {}),
   };
   const from = config.SMTP_FROM ?? defaultFrom(config);

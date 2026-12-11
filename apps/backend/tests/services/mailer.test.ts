@@ -223,12 +223,24 @@ describe('createMailer', () => {
     expect(sink.messages).toHaveLength(0);
   });
 
-  it('does not demand STARTTLS when no credentials are configured', async () => {
+  it('does not demand STARTTLS from a loopback relay without credentials', async () => {
     const mailer = requireMailer(smtpConfig(), silentLogger());
 
     await mailer.send('user@example.com', 'Subject', 'body');
 
     expect(sink.commands).not.toContain('STARTTLS');
     expect(sink.messages).toHaveLength(1);
+  });
+
+  /**
+   * Reset links are single-use credentials, so they must not cross the
+   * network in the clear either. The IPv4-mapped form reaches the local sink
+   * but is not one of the loopback names the mailer exempts.
+   */
+  it('demands STARTTLS from a network relay even without credentials', async () => {
+    const mailer = requireMailer(smtpConfig({ SMTP_HOST: '::ffff:127.0.0.1' }), silentLogger());
+
+    await expect(mailer.send('user@example.com', 'Subject', 'body')).rejects.toThrow(/STARTTLS/i);
+    expect(sink.messages).toHaveLength(0);
   });
 });
