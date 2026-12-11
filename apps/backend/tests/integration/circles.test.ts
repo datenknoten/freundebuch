@@ -138,5 +138,23 @@ describe('Circles API', () => {
       const res = await req('POST', `/api/circles/${id}/merge`, { source_circle_id: id });
       expect(res.status).toBe(400);
     });
+
+    it('answers 404 for a target circle of another user', async () => {
+      const source = await createCircle('Mine');
+      const other = await createAuthenticatedUser(context.pool, 'other@example.com', 'x');
+      const { rows } = await context.pool.query<{ external_id: string }>(
+        `INSERT INTO friends.circles (user_id, name)
+         SELECT u.id, 'Foreign' FROM auth.users u WHERE u.external_id = $1
+         RETURNING external_id`,
+        [other.externalId],
+      );
+      const foreign = rows[0]?.external_id ?? '';
+
+      const res = await req('POST', `/api/circles/${foreign}/merge`, { source_circle_id: source });
+
+      expect(res.status).toBe(404);
+      // The source is untouched.
+      expect((await req('GET', `/api/circles/${source}`)).status).toBe(200);
+    });
   });
 });

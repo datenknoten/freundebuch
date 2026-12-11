@@ -109,6 +109,24 @@ describe('Encounters API', () => {
       expect(body.pagination.totalCount).toBe(3);
       expect(body.data[0]?.friends[0]?.id).toBe(friendId);
     });
+
+    it('treats % and _ in the search as literal characters', async () => {
+      const friendId = await createTestFriend(context.pool, user.externalId, 'Alice');
+      for (const title of ['100% fun', 'Plain lunch']) {
+        const res = await req('POST', '/api/encounters', {
+          title,
+          encounter_date: '2026-06-01',
+          encounter_type: 'in_person',
+          friend_ids: [friendId],
+        });
+        expect(res.status).toBe(201);
+      }
+
+      const list = await req('GET', '/api/encounters?search=%25');
+      expect(list.status).toBe(200);
+      const body = parseWith(EncounterListResponseSchema, await list.json());
+      expect(body.data.map((encounter) => encounter.title)).toEqual(['100% fun']);
+    });
   });
 
   describe('PUT /api/encounters/:id', () => {

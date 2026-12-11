@@ -31,6 +31,7 @@ import {
   updateEncounter,
 } from '../models/queries/encounters.queries.js';
 import { formatDateOnly } from '../utils/date.js';
+import { escapeLikePattern } from '../utils/escape-like-pattern.js';
 
 const PREVIEW_FRIEND_LIMIT = 3;
 
@@ -69,6 +70,8 @@ export class EncountersService {
 
   public async listEncounters(userExternalId: string, options: EncounterListOptions) {
     const offset = (options.page - 1) * options.pageSize;
+    // The search is a substring match: % and _ in the input are literal.
+    const search = options.search === undefined ? null : escapeLikePattern(options.search);
 
     const [encountersResult, countResult] = await Promise.all([
       getEncountersByUserId.run(
@@ -78,7 +81,7 @@ export class EncountersService {
           fromDate: options.fromDate ?? null,
           toDate: options.toDate ?? null,
           encounterType: options.type ?? null,
-          search: options.search ?? null,
+          search,
           pageSize: options.pageSize,
           offset,
         },
@@ -91,7 +94,7 @@ export class EncountersService {
           fromDate: options.fromDate ?? null,
           toDate: options.toDate ?? null,
           encounterType: options.type ?? null,
-          search: options.search ?? null,
+          search,
         },
         this.db,
       ),

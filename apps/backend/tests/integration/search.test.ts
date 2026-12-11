@@ -1032,6 +1032,19 @@ describe('Friend search API', () => {
         expect(body.data[0]?.displayName).toBe('Alice Circle1');
       });
 
+      it('rejects a malformed circle id instead of ignoring the filter', async () => {
+        const { app, testUser } = getContext();
+
+        const response = await app.fetch(
+          new Request('http://localhost/api/friends/search/faceted?q=alice&circles=abc', {
+            method: 'GET',
+            headers: authHeaders(testUser.sessionCookies),
+          }),
+        );
+
+        expect(response.status).toBe(400);
+      });
+
       it('combines multiple filters with AND logic', async () => {
         const { app, pool, testUser } = getContext();
 
@@ -1496,6 +1509,44 @@ describe('Friend search API', () => {
         );
 
         expect(response.status).toBe(404);
+      });
+
+      it('answers 404, not 500, for a query with a literal percent sign', async () => {
+        const { app, testUser } = getContext();
+
+        const response = await app.fetch(
+          new Request('http://localhost/api/friends/search/recent/%25zz', {
+            method: 'DELETE',
+            headers: authHeaders(testUser.sessionCookies),
+          }),
+        );
+
+        expect(response.status).toBe(404);
+      });
+    });
+
+    describe('when the search contains a percent sign', () => {
+      it('deletes exactly that search', async () => {
+        const { app, testUser } = getContext();
+        await app.fetch(
+          new Request('http://localhost/api/friends/search/recent', {
+            method: 'POST',
+            headers: authHeaders(testUser.sessionCookies),
+            body: JSON.stringify({ query: '100% match' }),
+          }),
+        );
+
+        const response = await app.fetch(
+          new Request(
+            `http://localhost/api/friends/search/recent/${encodeURIComponent('100% match')}`,
+            {
+              method: 'DELETE',
+              headers: authHeaders(testUser.sessionCookies),
+            },
+          ),
+        );
+
+        expect(response.status).toBe(200);
       });
     });
   });

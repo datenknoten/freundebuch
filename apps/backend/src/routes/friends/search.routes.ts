@@ -175,7 +175,8 @@ export function createSearchRoutes(options: SearchRoutesOptions) {
 
   app.delete('/recent/:query', async (c) => {
     const user = getAuthUser(c);
-    const query = decodeURIComponent(c.req.param('query'));
+    // Hono already decodes path params; decoding again throws on a literal %.
+    const query = c.req.param('query');
 
     await options.friendsService.deleteRecentSearch(user.userId, query);
 

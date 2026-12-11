@@ -206,6 +206,10 @@ export class CirclesService {
     targetCircleExternalId: string,
     sourceCircleExternalId: string,
   ) {
+    // The target must belong to this user. Without the check a foreign or
+    // unknown id reached the merge query and failed on NOT NULL with a 500.
+    await this.getCircle(userExternalId, targetCircleExternalId);
+
     const client = await this.db.connect();
     try {
       await client.query('BEGIN');
