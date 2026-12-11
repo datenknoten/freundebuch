@@ -106,7 +106,8 @@ export class NominatimClient {
     try {
       const url = `https://nominatim.openstreetmap.org/search?${params}`;
       this.logger.debug(
-        { url, countryCode, city, postalCode, street },
+        // No `url`: it embeds the address unredacted.
+        { countryCode, city, postalCode, street },
         'Nominatim geocode request',
       );
 
@@ -144,7 +145,8 @@ export class NominatimClient {
       const longitude = Number.parseFloat(result.lon);
 
       if (Number.isNaN(latitude) === true || Number.isNaN(longitude) === true) {
-        this.logger.warn({ result }, 'Nominatim returned invalid coordinates');
+        // Not the result itself: its display_name is a friend's home address.
+        this.logger.warn('Nominatim returned invalid coordinates');
         return undefined;
       }
 

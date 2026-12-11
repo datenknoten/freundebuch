@@ -1,6 +1,7 @@
 import type * as Sentry from '@sentry/node';
 import { describe, expect, it } from 'vitest';
-import { redactBotToken } from '../../src/utils/redact-bot-token.js';
+import { redactUrl } from '../../src/utils/redact-url.js';
+import { redactUrlAttributes } from '../../src/utils/redact-url-attributes.js';
 import { scrubBreadcrumb } from '../../src/utils/scrub-breadcrumb.js';
 import { scrubErrorEvent } from '../../src/utils/scrub-error-event.js';
 import { SENSITIVE_LOG_KEYS } from '../../src/utils/sensitive-log-keys.js';
@@ -17,13 +18,38 @@ function errorEvent(partial: Record<string, unknown>) {
   return partial as unknown as Sentry.ErrorEvent;
 }
 
-describe('redactBotToken', () => {
+describe('redactUrl', () => {
   it('replaces the bot token in a Telegram request path', () => {
-    expect(redactBotToken(TELEGRAM_URL)).toBe(TELEGRAM_URL_REDACTED);
+    expect(redactUrl(TELEGRAM_URL)).toBe(TELEGRAM_URL_REDACTED);
+  });
+
+  it('replaces the id and token of a Discord webhook', () => {
+    expect(redactUrl('https://discord.com/api/webhooks/123/abc-DEF_1')).toBe(
+      'https://discord.com/api/webhooks/[redacted]',
+    );
+  });
+
+  it('drops the query string and fragment', () => {
+    expect(redactUrl('GET https://app.example/api/friends/search?q=Alice#x')).toBe(
+      'GET https://app.example/api/friends/search',
+    );
   });
 
   it('leaves unrelated URLs alone', () => {
-    expect(redactBotToken('https://example.com/robot/list')).toBe('https://example.com/robot/list');
+    expect(redactUrl('https://example.com/robot/list')).toBe('https://example.com/robot/list');
+  });
+});
+
+describe('redactUrlAttributes', () => {
+  it('redacts URL attributes and drops query attributes', () => {
+    const data: Record<string, unknown> = {
+      'url.full': 'https://discord.com/api/webhooks/1/t',
+      'url.query': 'q=x',
+    };
+
+    redactUrlAttributes(data);
+
+    expect(data).toEqual({ 'url.full': 'https://discord.com/api/webhooks/[redacted]' });
   });
 });
 
@@ -37,10 +63,33 @@ describe('scrubBreadcrumb', () => {
     expect(crumb.data).toEqual({ url: TELEGRAM_URL_REDACTED, method: 'POST' });
   });
 
+  it('drops the query and fragment the SDK stores beside the breadcrumb URL', () => {
+    const crumb = scrubBreadcrumb({
+      category: 'http',
+      data: {
+        url: 'https://nominatim.openstreetmap.org/search',
+        'http.query': '?street=Main+1&city=Berlin',
+        'http.fragment': '#x',
+        method: 'GET',
+      },
+    });
+
+    expect(crumb.data).toEqual({
+      url: 'https://nominatim.openstreetmap.org/search',
+      method: 'GET',
+    });
+  });
+
   it('redacts the token in a breadcrumb message', () => {
     const crumb = scrubBreadcrumb({ message: `POST ${TELEGRAM_URL}` });
 
     expect(crumb.message).toBe(`POST ${TELEGRAM_URL_REDACTED}`);
+  });
+
+  it('redacts a Discord webhook in a breadcrumb message', () => {
+    const crumb = scrubBreadcrumb({ message: 'POST https://discord.com/api/webhooks/1/t' });
+
+    expect(crumb.message).toBe('POST https://discord.com/api/webhooks/[redacted]');
   });
 
   it('passes a breadcrumb without data or message through', () => {
@@ -79,6 +128,16 @@ describe('scrubErrorEvent', () => {
     const event = scrubErrorEvent(errorEvent({ request: { url: TELEGRAM_URL } }));
 
     expect(event.request?.url).toBe(TELEGRAM_URL_REDACTED);
+  });
+
+  it('drops the query from the request', () => {
+    const event = scrubErrorEvent(
+      errorEvent({
+        request: { url: 'https://app.example/api/friends/search?q=Alice', query_string: 'q=Alice' },
+      }),
+    );
+
+    expect(event.request).toEqual({ url: 'https://app.example/api/friends/search' });
   });
 
   it('drops sensitive extras', () => {

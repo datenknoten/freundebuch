@@ -51,6 +51,23 @@ export const LOG_REDACT_PATHS = [
   'authorization',
   '*.authorization',
   'passwordPrefix',
+  // Address parts, search terms and phone numbers (personal data of friends).
+  'street',
+  '*.street',
+  'city',
+  '*.city',
+  'postalCode',
+  '*.postalCode',
+  'postal_code',
+  '*.postal_code',
+  'query',
+  '*.query',
+  'phone',
+  '*.phone',
+  'phoneNumber',
+  '*.phoneNumber',
+  'phone_number',
+  '*.phone_number',
   // Deliberately NOT redacted: `resetUrl` / `verificationUrl`. Their only
   // writers are the `ENV !== 'production'` branches in lib/auth.ts, which log
   // at debug level when SMTP is unconfigured — the documented recovery path

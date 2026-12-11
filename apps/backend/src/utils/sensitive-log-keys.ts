@@ -20,4 +20,13 @@ export const SENSITIVE_LOG_KEYS = [
   'resetUrl',
   'verificationUrl',
   'authorization',
+  'street',
+  'city',
+  'postalCode',
+  'postal_code',
+  'query',
+  'phone',
+  'phoneNumber',
+  'phone_number',
+  'detail',
 ];

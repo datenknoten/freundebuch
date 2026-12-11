@@ -43,13 +43,15 @@ export async function sentryTracingMiddleware(c: Context<AppContext>, next: Next
 
   function traceRequest() {
     const routePath = c.req.routePath;
+    // Without the query: it carries search terms such as friend names.
+    const requestUrl = new URL(c.req.url);
     return Sentry.startSpan(
       {
         name: `${c.req.method} ${c.req.path}`,
         op: 'http.server',
         attributes: {
           'http.method': c.req.method,
-          'http.url': c.req.url,
+          'http.url': `${requestUrl.origin}${requestUrl.pathname}`,
           'http.route': routePath === '' ? c.req.path : routePath,
         },
       },

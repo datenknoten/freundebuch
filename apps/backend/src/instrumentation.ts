@@ -5,10 +5,12 @@
  */
 import { createRequire } from 'node:module';
 import * as Sentry from '@sentry/node';
-import { redactBotToken } from './utils/redact-bot-token.js';
+import { redactSecretPaths } from './utils/redact-secret-paths.js';
+import { redactUrl } from './utils/redact-url.js';
 import { redactUrlAttributes } from './utils/redact-url-attributes.js';
 import { scrubBreadcrumb } from './utils/scrub-breadcrumb.js';
 import { scrubErrorEvent } from './utils/scrub-error-event.js';
+import { scrubEventRequest } from './utils/scrub-event-request.js';
 import { SENSITIVE_LOG_KEYS } from './utils/sensitive-log-keys.js';
 
 // Read version from package.json for release tracking
@@ -65,19 +67,25 @@ if (sentryDsn !== undefined && sentryDsn !== '') {
       return log;
     },
 
-    // Spans are not covered by beforeSendLog; scrub the credential-bearing
-    // request paths out of the trace itself.
+    // Spans are not covered by beforeSendLog; scrub credential-bearing paths
+    // and query strings (search terms, addresses) out of the trace itself.
+    // Query stripping applies to HTTP spans only: DB span descriptions carry
+    // SQL with PgTyped aliases like "x?", which a `?` match would cut off.
     beforeSendTransaction(event) {
       for (const span of event.spans ?? []) {
         if (span.description !== undefined) {
-          span.description = redactBotToken(span.description);
+          span.description =
+            span.op?.startsWith('http') === true
+              ? redactUrl(span.description)
+              : redactSecretPaths(span.description);
         }
         redactUrlAttributes(span.data);
       }
       if (event.transaction !== undefined) {
-        event.transaction = redactBotToken(event.transaction);
+        event.transaction = redactUrl(event.transaction);
       }
       redactUrlAttributes(event.contexts?.trace?.data);
+      scrubEventRequest(event);
       return event;
     },
 

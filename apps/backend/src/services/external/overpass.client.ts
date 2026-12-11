@@ -190,10 +190,8 @@ out tags;
     }
 
     const data = parseForeignResponse('Overpass', OverpassResponseSchema, await response.json());
-    this.logger.debug(
-      { url, elementCount: data.elements.length, elements: data.elements },
-      'Overpass API response',
-    );
+    // The count only: the elements are street and city names near an address.
+    this.logger.debug({ url, elementCount: data.elements.length }, 'Overpass API response');
     return data;
   }
 

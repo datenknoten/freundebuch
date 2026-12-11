@@ -64,6 +64,14 @@ describe('LOG_REDACT_PATHS', () => {
     expect(line.friends).toEqual([{ email: '[Redacted]' }]);
   });
 
+  it('redacts address parts, search terms and phone numbers', () => {
+    const line = logOnce({ city: 'Berlin', query: 'Alice', lookup: { postalCode: '10115' } });
+
+    expect(line.city).toBe('[Redacted]');
+    expect(line.query).toBe('[Redacted]');
+    expect(line.lookup).toEqual({ postalCode: '[Redacted]' });
+  });
+
   it('redacts cookies and authorization headers', () => {
     const line = logOnce({
       cookie: 'session=1',

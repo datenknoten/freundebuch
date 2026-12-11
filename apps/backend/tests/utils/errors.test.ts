@@ -197,5 +197,12 @@ describe('application errors', () => {
       expect(error.message).toBe('Failed to deliver Matrix notification');
       expect(error.detail).toBe('secret upstream body');
     });
+
+    it('keeps the upstream body out of serialized output', () => {
+      const error = new NotificationDeliveryError('Matrix', 'secret upstream body', 500);
+
+      expect(Object.keys(error)).not.toContain('detail');
+      expect(JSON.stringify(error)).not.toContain('secret upstream body');
+    });
   });
 });
