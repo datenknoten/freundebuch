@@ -92,7 +92,8 @@ $nodes = [
     new CardDAV\AddressBookRoot($principalBackend, $carddavBackend),
 ];
 
-// Create server
+// Create server. Error bodies must not name the exact sabre/dav version.
+DAV\Server::$exposeVersion = false;
 $server = new DAV\Server($nodes);
 $server->setBaseUri($config['base_uri']);
 
@@ -113,8 +114,9 @@ $server->addPlugin($carddavPlugin);
 $syncPlugin = new DAV\Sync\Plugin();
 $server->addPlugin($syncPlugin);
 
-// Optional: Browser plugin for debugging (disable in production)
-if ($config['log_level'] === 'debug') {
+// Optional: HTML browser for debugging, only with CARDDAV_BROWSER=true. It
+// used to follow LOG_LEVEL=debug, which operators turn on for other reasons.
+if ($config['browser_enabled'] === true) {
     $browserPlugin = new DAV\Browser\Plugin();
     $server->addPlugin($browserPlugin);
 }

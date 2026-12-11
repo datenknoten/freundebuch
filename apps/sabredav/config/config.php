@@ -38,4 +38,6 @@ return [
     'log_level' => getenv('LOG_LEVEL') ?: 'info',
     'sentry_dsn' => getenv('SENTRY_DSN') ?: '',
     'environment' => getenv('ENV') ?: 'development',
+    // The sabre HTML browser lists collections and properties; off unless asked for.
+    'browser_enabled' => getenv('CARDDAV_BROWSER') === 'true',
 ];
