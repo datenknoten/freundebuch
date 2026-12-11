@@ -43,6 +43,9 @@ services:
       MCP_PORT: 3100
       NGINX_ACCESS_LOG: ${NGINX_ACCESS_LOG:-off}
       NGINX_ERROR_LOG_LEVEL: ${NGINX_ERROR_LOG_LEVEL:-warn}
+      # CIDR of the reverse proxy's Docker network (only Traefik may set
+      # X-Forwarded-For). Required: see docs/self-hosting.md, "nginx".
+      NGINX_REAL_IP_FROM: ${NGINX_REAL_IP_FROM:?set it to the CIDR of the traefik Docker network, see docs/self-hosting.md}
     networks:
       - traefik
       - internal
@@ -104,10 +107,10 @@ services:
       # which would be the proxy and give the whole instance one bucket.
       TRUST_PROXY: "true"
       # Each proxy appends its own peer, so the client is this many entries
-      # from the right. nginx's realip module (see NGINX_REAL_IP_FROM) resolves
-      # the real client behind Traefik and appends that address, so the client
-      # is always the last entry. Raise this only if you turn realip off
-      # (NGINX_REAL_IP_FROM empty), where every proxy appends its own peer.
+      # from the right. nginx's realip module resolves the real client behind
+      # Traefik and appends that address, so the client is always the last
+      # entry. That holds because compose requires NGINX_REAL_IP_FROM on the
+      # nginx service; raise this only if you remove that and turn realip off.
       TRUSTED_PROXY_HOPS: "1"
       # Public origin used as the OAuth issuer / MCP resource base for the
       # claude.ai connector. Must match the mcp-server's BETTER_AUTH_URL.

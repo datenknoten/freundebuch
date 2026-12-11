@@ -66,7 +66,8 @@ will not work unmodified on your infrastructure:
 | The external `traefik` network | Remove it (and the `traefik.*` labels) if you terminate TLS differently, then publish the nginx port yourself. |
 | `ENV: production` on the backend | Now set upstream, alongside `NODE_ENV`. **Both are needed**: `ConfigSchema` reads `ENV` (default `development`), so without it you get dev logging, Sentry's production guards off, and reset links in the debug log — while `NODE_ENV` is Node's own switch that package managers and libraries branch on. Neither replaces the other. |
 | `TRUST_PROXY: "true"` on the backend | Set upstream, because nginx always fronts the backend. Drop it only if you expose the backend directly, otherwise rate limiting keys off the proxy's IP instead of the client's. |
-| `TRUSTED_PROXY_HOPS: "1"` on the backend | Correct for Traefik → nginx → backend *because* the bundled nginx runs the realip module and appends the resolved client to `X-Forwarded-For`. Raise it by one per extra proxy only if you set `NGINX_REAL_IP_FROM=""` on the nginx container, which turns realip off. |
+| `TRUSTED_PROXY_HOPS: "1"` on the backend | Correct for Traefik → nginx → backend *because* the bundled nginx runs the realip module and appends the resolved client to `X-Forwarded-For`. That needs `NGINX_REAL_IP_FROM`, which compose requires on the nginx service. Raise the hop count by one per extra proxy only if you remove that requirement and leave realip off. |
+| `NGINX_REAL_IP_FROM` on nginx | Required, no default: the CIDR of the reverse proxy's Docker network. Earlier versions trusted all of RFC1918 here, which let any container on the shared network forge `X-Forwarded-For`. |
 | `WEBAUTHN_RP_ID` on the backend | Now referenced upstream, but with no default: compose refuses to start until you set it to your bare domain (no scheme, no port). A default would be silently wrong — unset, the backend falls back to `localhost` and browsers reject every passkey registration against an https origin. |
 | `BETTER_AUTH_SECRET` on the backend | Now set upstream (it was only on the mcp-server). It is required and must be the same value for both, or MCP bearer tokens are rejected. |
 
@@ -111,7 +112,7 @@ matter in production:
 
 | Variable | Required | Notes |
 |----------|----------|-------|
-| `NGINX_REAL_IP_FROM` | no | Space-separated CIDRs of the proxies in front of nginx, whose `X-Forwarded-For` it may believe. Defaults to the RFC1918 ranges (`10.0.0.0/8 172.16.0.0/12 192.168.0.0/16`) in the standalone nginx image, and to empty in the all-in-one image. nginx then rewrites `$remote_addr` to the real client, which is what the auth/DAV/MCP rate-limit zones key on and what it appends to `X-Forwarded-For` for the backend. Set it to your proxy's address to narrow the trust, or to `""` to turn realip off — then raise `TRUSTED_PROXY_HOPS` accordingly |
+| `NGINX_REAL_IP_FROM` | yes (compose) | Space-separated CIDRs of the proxies in front of nginx, whose `X-Forwarded-For` it may believe. Empty in both images unless set; `docker-compose.prod.yml` refuses to start without it. nginx then rewrites `$remote_addr` to the real client, which is what the auth/DAV/MCP rate-limit zones key on and what it appends to `X-Forwarded-For` for the backend. With Traefik, find the CIDR with `docker network inspect traefik --format '{{(index .IPAM.Config 0).Subnet}}'`. Only the edge proxy may reach the nginx container on that network: any other container in that subnet can forge client addresses. An empty value turns realip off — then raise `TRUSTED_PROXY_HOPS` accordingly |
 | `NGINX_ACCESS_LOG` | no | `off` by default; set a path such as `/dev/stdout` to enable |
 | `NGINX_ERROR_LOG_LEVEL` | no | `warn` by default |
 
