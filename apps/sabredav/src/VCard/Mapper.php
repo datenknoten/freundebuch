@@ -25,6 +25,9 @@ class Mapper
     /** Longer phone values are not phone numbers. */
     private const MAX_PHONE_LENGTH = 64;
 
+    /** Upper bound for a photo fetched for a vCard (5 MB). */
+    private const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+
     private PDO $pdo;
 
     /**
@@ -679,10 +682,22 @@ class Mapper
 
         // Only allow http and https schemes
         $scheme = parse_url($url, PHP_URL_SCHEME);
-        if (!in_array($scheme, ['http', 'https'], true)) {
+        $host = parse_url($url, PHP_URL_HOST);
+        if (!in_array($scheme, ['http', 'https'], true) || !is_string($host) || $host === '') {
             $this->imageCache[$url] = null;
             return null;
         }
+
+        // The URL is user data: refuse loopback, private, link-local and
+        // other non-public targets, and pin the connection to the address
+        // that was checked.
+        $ip = PublicAddressResolver::resolve($host);
+        if ($ip === null) {
+            error_log(sprintf('[PHOTO_FETCH] Refused non-public host %s', $host));
+            $this->imageCache[$url] = null;
+            return null;
+        }
+        $port = parse_url($url, PHP_URL_PORT) ?? ($scheme === 'https' ? 443 : 80);
 
         $ch = \curl_init();
         if ($ch === false) {
@@ -690,17 +705,29 @@ class Mapper
             return null;
         }
 
-        \curl_setopt_array($ch, [
+        $options = [
             CURLOPT_URL => $url,
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_MAXREDIRS => 3,
+            // A redirect would leave the checked address.
+            CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_TIMEOUT => 10,
             CURLOPT_CONNECTTIMEOUT => 5,
             CURLOPT_USERAGENT => 'Freundebuch-CardDAV/1.0',
-            // Security: prevent SSRF to internal networks
+            // Schemes only; host validation happens in PublicAddressResolver
             CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
-        ]);
+            // Size cap for responses that announce their length ...
+            CURLOPT_MAXFILESIZE => self::MAX_PHOTO_BYTES,
+            // ... and for chunked ones that do not: abort the transfer.
+            CURLOPT_NOPROGRESS => false,
+            CURLOPT_XFERINFOFUNCTION => static fn ($ch, int $downloadTotal, int $downloaded): int
+                => $downloaded > self::MAX_PHOTO_BYTES ? 1 : 0,
+        ];
+        // IP literals are not resolved; a hostname is pinned to the checked address.
+        if (filter_var(trim($host, '[]'), FILTER_VALIDATE_IP) === false) {
+            $pinned = str_contains($ip, ':') ? "[{$ip}]" : $ip;
+            $options[CURLOPT_RESOLVE] = ["{$host}:{$port}:{$pinned}"];
+        }
+        \curl_setopt_array($ch, $options);
 
         $imageData = \curl_exec($ch);
         $httpCode = \curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -708,11 +735,11 @@ class Mapper
         $error = \curl_error($ch);
         \curl_close($ch);
 
-        // Check for errors
+        // Check for errors. The host only: the URL may carry tokens.
         if ($imageData === false || $httpCode !== 200 || empty($imageData)) {
             error_log(sprintf(
                 '[PHOTO_FETCH] Failed to fetch image from %s: HTTP %d, error: %s',
-                $url,
+                $host,
                 $httpCode,
                 $error
             ));
@@ -725,7 +752,7 @@ class Mapper
         if ($mediaType === null) {
             error_log(sprintf(
                 '[PHOTO_FETCH] Invalid image type from %s: %s',
-                $url,
+                $host,
                 $contentType ?? 'unknown'
             ));
             $this->imageCache[$url] = null;
