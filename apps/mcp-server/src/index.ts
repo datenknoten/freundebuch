@@ -5,9 +5,10 @@ import { createAuth } from '@freundebuch/backend/lib/auth.js';
 import { createAuthPool } from '@freundebuch/backend/lib/auth-pool.js';
 import { LOG_REDACT_PATHS } from '@freundebuch/backend/utils/logger.js';
 import pg from 'pg';
+import { closeIdleSessions } from './close-idle-sessions.js';
 import { loadConfig } from './config.js';
 import { createMcpRequestHandler } from './http-handler.js';
-import type { Session } from './session.js';
+import { SESSION_SWEEP_MS, type Session } from './session.js';
 import { createServices } from './utils/service-factory.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -77,6 +78,21 @@ async function main() {
   await listen(httpServer, config.MCP_PORT);
   logger.info({ port: config.MCP_PORT }, 'Freundebuch MCP server started');
 
+  async function sweepIdleSessions() {
+    const closed = await closeIdleSessions(sessions);
+    if (closed > 0) {
+      logger.info({ closed }, 'Closed idle MCP sessions');
+    }
+  }
+  function runSweep() {
+    void sweepIdleSessions().catch(function logSweepError(err: unknown) {
+      logger.error({ err }, 'Idle MCP session sweep failed');
+    });
+  }
+  // unref() so the sweep alone does not keep the process alive.
+  const sweepTimer = setInterval(runSweep, SESSION_SWEEP_MS);
+  sweepTimer.unref();
+
   let isShuttingDown = false;
 
   async function shutdown(signal: NodeJS.Signals) {
@@ -88,6 +104,7 @@ async function main() {
 
     // unref() so this timer alone does not keep the event loop alive.
     setTimeout(forceExit, SHUTDOWN_TIMEOUT_MS).unref();
+    clearInterval(sweepTimer);
 
     try {
       // Open SSE streams hold their connections, so the sessions must close

@@ -5,6 +5,7 @@ import type { Auth } from '@freundebuch/backend/lib/auth.js';
 import { NodeStreamableHTTPServerTransport } from '@modelcontextprotocol/node';
 import type pg from 'pg';
 import type { Logger } from 'pino';
+import { closeOldestSessionIfFull } from './close-oldest-session.js';
 import { createMcpServer } from './server.js';
 import type { Session } from './session.js';
 import {
@@ -307,6 +308,9 @@ export function createMcpRequestHandler(options: McpRequestHandlerOptions) {
     }
     const sessionId = sessionHeader.sessionId;
     const session = sessionId === undefined ? undefined : sessions.get(sessionId);
+    if (session !== undefined && session.userId === user.userId) {
+      session.lastSeenAt = Date.now();
+    }
 
     if (req.method === 'POST') {
       const read = await readBody(req, maxBodyBytes);
@@ -335,6 +339,13 @@ export function createMcpRequestHandler(options: McpRequestHandlerOptions) {
         await session.transport.handleRequest(req, res, parsedBody);
         return;
       }
+      // The session is gone (idle sweep, per-user cap, restart). The MCP spec
+      // answers 404 so the client initializes again; opening a new session
+      // here would evict the user's live sessions one stale id at a time.
+      if (sessionId !== undefined) {
+        sendJson(res, 404, { error: 'Session not found' });
+        return;
+      }
 
       const newSessionId = randomUUID();
       function generateSessionId() {
@@ -345,8 +356,9 @@ export function createMcpRequestHandler(options: McpRequestHandlerOptions) {
       });
 
       const userId = user.userId;
+      await closeOldestSessionIfFull(sessions, userId);
       const server = createMcpServer(services, () => userId);
-      sessions.set(newSessionId, { transport, userId });
+      sessions.set(newSessionId, { transport, userId, lastSeenAt: Date.now() });
 
       transport.onclose = function onSessionClose() {
         sessions.delete(newSessionId);
@@ -360,8 +372,12 @@ export function createMcpRequestHandler(options: McpRequestHandlerOptions) {
     }
 
     if (req.method === 'GET') {
-      if (session === undefined) {
+      if (sessionId === undefined) {
         sendJson(res, 400, { error: 'Missing or invalid session ID' });
+        return;
+      }
+      if (session === undefined) {
+        sendJson(res, 404, { error: 'Session not found' });
         return;
       }
       if (session.userId !== user.userId) {

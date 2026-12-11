@@ -2,6 +2,7 @@ import http from 'node:http';
 import { parseWith } from '@datenknoten/kit/schema';
 import { type } from 'arktype';
 import { afterEach, describe, expect, it } from 'vitest';
+import { MAX_SESSIONS_PER_USER } from '../src/session.js';
 import {
   basicAuthHeader,
   callTool,
@@ -381,6 +382,77 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
         headers: {
           Authorization: basicAuthHeader(testUser.email, testUser.appPassword),
           'mcp-session-id': 'non-existent-session-id',
+        },
+      });
+      expect(response.status).toBe(404);
+    });
+
+    it('answers POST on an unknown session with 404', async () => {
+      const { baseUrl, testUser } = getContext();
+
+      const { status } = await mcpRequest(
+        baseUrl,
+        { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} },
+        { email: testUser.email, password: testUser.appPassword, sessionId: 'unknown-session-id' },
+      );
+
+      expect(status).toBe(404);
+    });
+
+    it('answers GET on an unknown session with 404', async () => {
+      const { baseUrl, testUser } = getContext();
+
+      const response = await fetch(`${baseUrl}/mcp`, {
+        method: 'GET',
+        headers: {
+          Authorization: basicAuthHeader(testUser.email, testUser.appPassword),
+          Accept: 'text/event-stream',
+          'mcp-session-id': 'unknown-session-id',
+        },
+      });
+
+      expect(response.status).toBe(404);
+    });
+
+    it('keeps live sessions when a client retries with stale session IDs', async () => {
+      const { baseUrl, testUser } = getContext();
+      const live = await initMcpSession(baseUrl, testUser.email, testUser.appPassword);
+      for (let i = 0; i < MAX_SESSIONS_PER_USER; i += 1) {
+        await mcpRequest(
+          baseUrl,
+          { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} },
+          {
+            email: testUser.email,
+            password: testUser.appPassword,
+            sessionId: 'unknown-session-id',
+          },
+        );
+      }
+
+      const response = await fetch(`${baseUrl}/mcp`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: basicAuthHeader(testUser.email, testUser.appPassword),
+          'mcp-session-id': live,
+        },
+      });
+      expect(response.status).toBe(200);
+    });
+
+    it('closes the least recently used session when a user opens one too many', async () => {
+      const { baseUrl, testUser } = getContext();
+      const oldest = await initMcpSession(baseUrl, testUser.email, testUser.appPassword);
+      // Earlier tests may have left sessions of this user; the newest ten
+      // survive either way, and `oldest` is not one of them.
+      for (let i = 0; i < MAX_SESSIONS_PER_USER; i += 1) {
+        await initMcpSession(baseUrl, testUser.email, testUser.appPassword);
+      }
+
+      const response = await fetch(`${baseUrl}/mcp`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: basicAuthHeader(testUser.email, testUser.appPassword),
+          'mcp-session-id': oldest,
         },
       });
       expect(response.status).toBe(404);
