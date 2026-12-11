@@ -6,6 +6,7 @@ import { getAuthUser } from '../middleware/auth.js';
 import type { OAuthClientsService } from '../services/oauth-clients.service.js';
 import type { UsersService } from '../services/users.service.js';
 import type { AppContext } from '../types/context.js';
+import { isAllowedOAuthRedirectUri } from '../utils/is-allowed-oauth-redirect-uri.js';
 import { parseBody } from '../utils/parse-body.js';
 
 export interface AuthRoutesOptions {
@@ -34,6 +35,8 @@ export function createAuthRoutes(options: AuthRoutesOptions) {
       '/api/auth/me',
       '/api/auth/preferences',
       '/api/auth/passkey/list-user-passkeys',
+      '/api/auth/mcp/authorize',
+      '/api/auth/mcp/register',
     ];
     // Prefixes for custom routes with dynamic path segments.
     const customPrefixes = ['/api/auth/oauth2/client/'];
@@ -50,6 +53,70 @@ export function createAuthRoutes(options: AuthRoutesOptions) {
     // auth request stays a pure passthrough.
     if (path === '/api/auth/sign-up/email') {
       usersService.assertSignupAllowed();
+    }
+
+    return auth.handler(c.req.raw);
+  });
+
+  // Better Auth's MCP authorize endpoint issues a code without a consent
+  // screen unless the request carries `prompt=consent`, and it never reads the
+  // stored consents. Clients register anonymously, so a link to this endpoint
+  // would otherwise hand a code for an attacker's client to any logged-in
+  // user who clicks it. The consent screen is skipped only when this user
+  // already consented to every requested scope for this client. A logged-out
+  // request always gets `prompt=consent`: Better Auth keeps the query across
+  // the login round trip.
+  app.get('/mcp/authorize', async (c) => {
+    const url = new URL(c.req.url);
+    const clientId = url.searchParams.get('client_id');
+    const scope = url.searchParams.get('scope') ?? '';
+    const scopes = (scope.trim() === '' ? 'openid' : scope)
+      .split(/\s+/)
+      .filter((s) => s.length > 0);
+
+    const session = await auth.api.getSession({ headers: c.req.raw.headers });
+    if (
+      session !== null &&
+      clientId !== null &&
+      (await oauthClientsService.hasConsent(clientId, session.user.id, scopes)) === true
+    ) {
+      return auth.handler(c.req.raw);
+    }
+
+    url.searchParams.set('prompt', 'consent');
+    return auth.handler(new Request(url, c.req.raw));
+  });
+
+  // Client registration stays anonymous (claude.ai registers itself), but a
+  // registered redirect URI must be https, or plain http on loopback for
+  // native clients. Better Auth itself only rejects javascript:, data: and
+  // vbscript: URIs.
+  app.post('/mcp/register', async (c) => {
+    let body: unknown;
+    try {
+      body = await c.req.raw.clone().json();
+    } catch {
+      // Not JSON: Better Auth answers 400 itself.
+      return auth.handler(c.req.raw);
+    }
+
+    const redirectUris =
+      typeof body === 'object' && body !== null && 'redirect_uris' in body
+        ? body.redirect_uris
+        : undefined;
+    if (
+      Array.isArray(redirectUris) === true &&
+      (redirectUris as unknown[]).some(
+        (uri) => typeof uri !== 'string' || isAllowedOAuthRedirectUri(uri) === false,
+      ) === true
+    ) {
+      return c.json(
+        {
+          error: 'invalid_redirect_uri',
+          error_description: 'redirect_uris must use https (http only for loopback)',
+        },
+        400,
+      );
     }
 
     return auth.handler(c.req.raw);

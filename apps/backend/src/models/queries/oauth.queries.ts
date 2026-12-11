@@ -10,6 +10,7 @@ export interface IGetOAuthClientByClientIdParams {
 export interface IGetOAuthClientByClientIdResult {
   icon: string | null;
   name: string;
+  redirect_urls: string;
 }
 
 /** 'GetOAuthClientByClientId' query type */
@@ -18,18 +19,51 @@ export interface IGetOAuthClientByClientIdQuery {
   result: IGetOAuthClientByClientIdResult;
 }
 
-const getOAuthClientByClientIdIR: any = {"usedParamSet":{"clientId":true},"params":[{"name":"clientId","required":false,"transform":{"type":"scalar"},"locs":[{"a":80,"b":88}]}],"statement":"SELECT\n  oa.name,\n  oa.icon\nFROM auth.oauth_application oa\nWHERE oa.client_id = :clientId"};
+const getOAuthClientByClientIdIR: any = {"usedParamSet":{"clientId":true},"params":[{"name":"clientId","required":false,"transform":{"type":"scalar"},"locs":[{"a":100,"b":108}]}],"statement":"SELECT\n  oa.name,\n  oa.icon,\n  oa.redirect_urls\nFROM auth.oauth_application oa\nWHERE oa.client_id = :clientId"};
 
 /**
  * Query generated from SQL:
  * ```
  * SELECT
  *   oa.name,
- *   oa.icon
+ *   oa.icon,
+ *   oa.redirect_urls
  * FROM auth.oauth_application oa
  * WHERE oa.client_id = :clientId
  * ```
  */
 export const getOAuthClientByClientId = new PreparedQuery<IGetOAuthClientByClientIdParams,IGetOAuthClientByClientIdResult>(getOAuthClientByClientIdIR);
+
+
+/** 'GetOAuthConsentScopes' parameters type */
+export interface IGetOAuthConsentScopesParams {
+  clientId: string;
+  userId: string;
+}
+
+/** 'GetOAuthConsentScopes' return type */
+export interface IGetOAuthConsentScopesResult {
+  scopes: string | null;
+}
+
+/** 'GetOAuthConsentScopes' query type */
+export interface IGetOAuthConsentScopesQuery {
+  params: IGetOAuthConsentScopesParams;
+  result: IGetOAuthConsentScopesResult;
+}
+
+const getOAuthConsentScopesIR: any = {"usedParamSet":{"clientId":true,"userId":true},"params":[{"name":"clientId","required":true,"transform":{"type":"scalar"},"locs":[{"a":65,"b":74}]},{"name":"userId","required":true,"transform":{"type":"scalar"},"locs":[{"a":95,"b":102}]}],"statement":"SELECT oc.scopes\nFROM auth.oauth_consent oc\nWHERE oc.client_id = :clientId!\n  AND oc.user_id = :userId!\n  AND oc.consent_given = TRUE"};
+
+/**
+ * Query generated from SQL:
+ * ```
+ * SELECT oc.scopes
+ * FROM auth.oauth_consent oc
+ * WHERE oc.client_id = :clientId!
+ *   AND oc.user_id = :userId!
+ *   AND oc.consent_given = TRUE
+ * ```
+ */
+export const getOAuthConsentScopes = new PreparedQuery<IGetOAuthConsentScopesParams,IGetOAuthConsentScopesResult>(getOAuthConsentScopesIR);
 
 

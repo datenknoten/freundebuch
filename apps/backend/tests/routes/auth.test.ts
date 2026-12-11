@@ -129,14 +129,27 @@ describe('auth routes', () => {
       expect(mockQuery).not.toHaveBeenCalled();
     });
 
-    it('returns the client name to a signed-in user', async () => {
+    it('returns the client name and redirect hosts to a signed-in user', async () => {
       mockGetSession.mockResolvedValue({ user: { id: 'u1', email: 'u@example.com' } });
-      mockQuery.mockResolvedValue({ rows: [{ name: 'Claude', icon: null }] });
+      mockQuery.mockResolvedValue({
+        rows: [
+          {
+            name: 'Claude',
+            icon: null,
+            redirect_urls: 'https://claude.ai/cb,https://claude.ai/other,not a url',
+          },
+        ],
+      });
 
       const res = await app.request('/api/auth/oauth2/client/abc123');
 
       expect(res.status).toBe(200);
-      expect(await res.json()).toEqual({ clientId: 'abc123', name: 'Claude', icon: null });
+      expect(await res.json()).toEqual({
+        clientId: 'abc123',
+        name: 'Claude',
+        icon: null,
+        redirectHosts: ['claude.ai'],
+      });
       expect(mockQuery).toHaveBeenCalledWith(expect.any(String), ['abc123']);
       // Must not fall through to the Better Auth handler.
       expect(mockHandler).not.toHaveBeenCalled();
@@ -151,6 +164,87 @@ describe('auth routes', () => {
       expect(res.status).toBe(404);
       const data = parseWith(ErrorResponseSchema, await res.json());
       expect(data).toEqual({ error: 'OAuth client not found: missing', code: 'NOT_FOUND' });
+    });
+  });
+
+  describe('GET /api/auth/mcp/authorize', () => {
+    const AUTHORIZE_PATH =
+      '/api/auth/mcp/authorize?client_id=client-1&response_type=code&scope=openid+offline_access';
+
+    function handledUrl() {
+      const request = mockHandler.mock.calls[0]?.[0];
+      if (request === undefined) {
+        throw new Error('The Better Auth handler was not called');
+      }
+      return new URL(request.url);
+    }
+
+    beforeEach(() => {
+      mockHandler.mockResolvedValue(new Response(null, { status: 302 }));
+    });
+
+    it('forces the consent screen when the user has not consented', async () => {
+      mockGetSession.mockResolvedValue({ user: { id: 'u1', email: 'u@example.com' } });
+      mockQuery.mockResolvedValue({ rows: [] });
+
+      await app.request(AUTHORIZE_PATH);
+
+      expect(handledUrl().searchParams.get('prompt')).toBe('consent');
+      expect(mockQuery).toHaveBeenCalledWith(expect.any(String), ['client-1', 'u1']);
+    });
+
+    it('forces the consent screen when the stored consent misses a scope', async () => {
+      mockGetSession.mockResolvedValue({ user: { id: 'u1', email: 'u@example.com' } });
+      mockQuery.mockResolvedValue({ rows: [{ scopes: 'openid' }] });
+
+      await app.request(AUTHORIZE_PATH);
+
+      expect(handledUrl().searchParams.get('prompt')).toBe('consent');
+    });
+
+    it('passes the request through when the consent covers every scope', async () => {
+      mockGetSession.mockResolvedValue({ user: { id: 'u1', email: 'u@example.com' } });
+      mockQuery.mockResolvedValue({ rows: [{ scopes: 'openid offline_access' }] });
+
+      await app.request(AUTHORIZE_PATH);
+
+      expect(handledUrl().searchParams.has('prompt')).toBe(false);
+    });
+
+    it('forces the consent screen without a session', async () => {
+      mockGetSession.mockResolvedValue(null);
+
+      await app.request(AUTHORIZE_PATH);
+
+      expect(handledUrl().searchParams.get('prompt')).toBe('consent');
+      expect(mockQuery).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('POST /api/auth/mcp/register', () => {
+    function register(redirectUris: string[]) {
+      return app.request('/api/auth/mcp/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ client_name: 'Claude', redirect_uris: redirectUris }),
+      });
+    }
+
+    it('rejects a plain http redirect URI on a public host', async () => {
+      const res = await register(['http://attacker.example/cb']);
+
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({ error: 'invalid_redirect_uri' });
+      expect(mockHandler).not.toHaveBeenCalled();
+    });
+
+    it('hands an https redirect URI to Better Auth', async () => {
+      mockHandler.mockResolvedValue(new Response('{}', { status: 201 }));
+
+      const res = await register(['https://claude.ai/cb']);
+
+      expect(res.status).toBe(201);
+      expect(mockHandler).toHaveBeenCalled();
     });
   });
 
