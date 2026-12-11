@@ -6,6 +6,8 @@ import { getAuthUser } from '../middleware/auth.js';
 import type { OAuthClientsService } from '../services/oauth-clients.service.js';
 import type { UsersService } from '../services/users.service.js';
 import type { AppContext } from '../types/context.js';
+import { hashOAuthSecret } from '../utils/hash-oauth-secret.js';
+import { hashOAuthTokenRequest } from '../utils/hash-oauth-token-request.js';
 import { isAllowedOAuthRedirectUri } from '../utils/is-allowed-oauth-redirect-uri.js';
 import { parseBody } from '../utils/parse-body.js';
 
@@ -37,6 +39,7 @@ export function createAuthRoutes(options: AuthRoutesOptions) {
       '/api/auth/passkey/list-user-passkeys',
       '/api/auth/mcp/authorize',
       '/api/auth/mcp/register',
+      '/api/auth/mcp/token',
     ];
     // Prefixes for custom routes with dynamic path segments.
     const customPrefixes = ['/api/auth/oauth2/client/'];
@@ -120,6 +123,32 @@ export function createAuthRoutes(options: AuthRoutesOptions) {
     }
 
     return auth.handler(c.req.raw);
+  });
+
+  // Client secrets are stored hashed, so the presented secret is hashed
+  // before Better Auth compares it (see utils/hash-oauth-token-request.ts).
+  // Better Auth keeps a used refresh token valid until it expires; after a
+  // successful refresh, the row of the old token is deleted, so a stolen
+  // refresh token works at most once.
+  app.post('/mcp/token', async (c) => {
+    const body = await c.req.raw.text();
+    const hashed = hashOAuthTokenRequest(c.req.raw, body);
+    if (hashed === undefined) {
+      // The original body stream is consumed; forward a copy.
+      return auth.handler(
+        new Request(c.req.url, { method: 'POST', headers: c.req.raw.headers, body }),
+      );
+    }
+
+    const response = await auth.handler(hashed.request);
+    if (
+      response.status === 200 &&
+      hashed.grantType === 'refresh_token' &&
+      typeof hashed.refreshToken === 'string'
+    ) {
+      await oauthClientsService.revokeRefreshToken(hashOAuthSecret(hashed.refreshToken));
+    }
+    return response;
   });
 
   // Reads the self-profile and preferences from the database rather than the

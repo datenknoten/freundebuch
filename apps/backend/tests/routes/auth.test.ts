@@ -15,6 +15,7 @@ import type { FriendsService } from '../../src/services/friends/friends.service.
 import { OAuthClientsService } from '../../src/services/oauth-clients.service.js';
 import { UsersService } from '../../src/services/users.service.js';
 import type { AppContext } from '../../src/types/context.js';
+import { hashOAuthSecret } from '../../src/utils/hash-oauth-secret.js';
 import { TEST_ENV } from '../helpers/test-env.js';
 
 const mockGetSession = vi.fn<Auth['api']['getSession']>();
@@ -245,6 +246,43 @@ describe('auth routes', () => {
 
       expect(res.status).toBe(201);
       expect(mockHandler).toHaveBeenCalled();
+    });
+  });
+
+  describe('POST /api/auth/mcp/token', () => {
+    function token(body: string) {
+      return app.request('/api/auth/mcp/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body,
+      });
+    }
+
+    it('revokes the presented refresh token after a successful rotation', async () => {
+      mockHandler.mockResolvedValue(new Response('{}', { status: 200 }));
+      mockQuery.mockResolvedValue({ rows: [] });
+
+      await token('grant_type=refresh_token&refresh_token=old&client_id=c');
+
+      expect(mockQuery).toHaveBeenCalledWith(expect.any(String), [hashOAuthSecret('old')]);
+    });
+
+    it('keeps the refresh token when Better Auth rejects the request', async () => {
+      mockHandler.mockResolvedValue(new Response('{}', { status: 401 }));
+
+      await token('grant_type=refresh_token&refresh_token=old&client_id=c');
+
+      expect(mockQuery).not.toHaveBeenCalled();
+    });
+
+    it('hands Better Auth the hashed client secret', async () => {
+      mockHandler.mockResolvedValue(new Response('{}', { status: 200 }));
+      mockQuery.mockResolvedValue({ rows: [] });
+
+      await token('grant_type=authorization_code&code=x&client_id=c&client_secret=s');
+
+      const forwarded = new URLSearchParams(await mockHandler.mock.calls[0]?.[0].text());
+      expect(forwarded.get('client_secret')).toBe(hashOAuthSecret('s'));
     });
   });
 

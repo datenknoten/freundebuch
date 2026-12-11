@@ -1,6 +1,7 @@
 import type pg from 'pg';
 import { ResourceNotFoundError } from '../errors/resource-not-found.error.js';
 import {
+  deleteOAuthTokenByRefreshToken,
   getOAuthClientByClientId,
   getOAuthConsentScopes,
 } from '../models/queries/oauth.queries.js';
@@ -63,5 +64,10 @@ export class OAuthClientsService {
       }
     }
     return false;
+  }
+
+  /** Deletes the token row of a used refresh token, so it cannot be replayed. */
+  public async revokeRefreshToken(refreshTokenHash: string) {
+    await deleteOAuthTokenByRefreshToken.run({ refreshTokenHash }, this.db);
   }
 }

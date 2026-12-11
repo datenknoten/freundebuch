@@ -21,8 +21,8 @@ export interface BearerAuthOptions {
  * tokens issued by the co-located Better Auth authorization server.
  *
  * Returns undefined when the token is missing, unknown, or expired. getMcpSession
- * only checks that the token exists — it does NOT enforce expiry — so we check
- * `accessTokenExpiresAt` here.
+ * already rejects expired tokens; the local `accessTokenExpiresAt` check stays
+ * as defense in depth against a library change.
  */
 export async function verifyBearerToken(req: IncomingMessage, options: BearerAuthOptions) {
   const { auth, pool, logger } = options;
@@ -47,7 +47,8 @@ export async function verifyBearerToken(req: IncomingMessage, options: BearerAut
     return undefined;
   }
 
-  // getMcpSession does not enforce expiry — reject expired/undated tokens.
+  // Defense in depth: getMcpSession rejects expired tokens, but an undated or
+  // expired row must never authenticate, whatever the library does.
   const expiresAt =
     session.accessTokenExpiresAt === undefined
       ? Number.NaN

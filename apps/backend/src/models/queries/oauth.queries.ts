@@ -67,3 +67,28 @@ const getOAuthConsentScopesIR: any = {"usedParamSet":{"clientId":true,"userId":t
 export const getOAuthConsentScopes = new PreparedQuery<IGetOAuthConsentScopesParams,IGetOAuthConsentScopesResult>(getOAuthConsentScopesIR);
 
 
+/** 'DeleteOAuthTokenByRefreshToken' parameters type */
+export interface IDeleteOAuthTokenByRefreshTokenParams {
+  refreshTokenHash: string;
+}
+
+/** 'DeleteOAuthTokenByRefreshToken' return type */
+export type IDeleteOAuthTokenByRefreshTokenResult = void;
+
+/** 'DeleteOAuthTokenByRefreshToken' query type */
+export interface IDeleteOAuthTokenByRefreshTokenQuery {
+  params: IDeleteOAuthTokenByRefreshTokenParams;
+  result: IDeleteOAuthTokenByRefreshTokenResult;
+}
+
+const deleteOAuthTokenByRefreshTokenIR: any = {"usedParamSet":{"refreshTokenHash":true},"params":[{"name":"refreshTokenHash","required":true,"transform":{"type":"scalar"},"locs":[{"a":58,"b":75}]}],"statement":"DELETE FROM auth.oauth_access_token WHERE refresh_token = :refreshTokenHash!"};
+
+/**
+ * Query generated from SQL:
+ * ```
+ * DELETE FROM auth.oauth_access_token WHERE refresh_token = :refreshTokenHash!
+ * ```
+ */
+export const deleteOAuthTokenByRefreshToken = new PreparedQuery<IDeleteOAuthTokenByRefreshTokenParams,IDeleteOAuthTokenByRefreshTokenResult>(deleteOAuthTokenByRefreshTokenIR);
+
+

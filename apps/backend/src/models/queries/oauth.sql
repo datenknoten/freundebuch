@@ -12,3 +12,6 @@ FROM auth.oauth_consent oc
 WHERE oc.client_id = :clientId!
   AND oc.user_id = :userId!
   AND oc.consent_given = TRUE;
+
+/* @name DeleteOAuthTokenByRefreshToken */
+DELETE FROM auth.oauth_access_token WHERE refresh_token = :refreshTokenHash!;

@@ -10,8 +10,9 @@ import type { MigrationBuilder } from 'node-pg-migrate';
  * The plugin's default model/field names are camelCase (`oauthApplication`,
  * `clientId`, ...). We create snake_case tables/columns to match this repo's
  * conventions and map them back via the plugin `schema` overrides in
- * `apps/backend/src/lib/auth.ts`. Access/refresh tokens are stored hashed by
- * Better Auth — no plaintext secrets at rest.
+ * `apps/backend/src/lib/auth.ts`. Tokens and client secrets are stored as
+ * sha256 hex by `apps/backend/src/lib/oauth-secret-hashing.ts` (since
+ * migration `1797027971901_hash-oauth-secrets`).
  */
 export async function up(pgm: MigrationBuilder) {
   // Registered OAuth clients. With Dynamic Client Registration enabled, one row

@@ -8,6 +8,7 @@ import type { Config } from '../config.js';
 import { LegacyUserAllocationError } from '../errors/legacy-user-allocation.error.js';
 import { createMailer, type MailConfig } from '../services/mailer.js';
 import { isMailConfigured } from '../utils/is-mail-configured.js';
+import { oauthSecretHashing } from './oauth-secret-hashing.js';
 
 /** The config keys Better Auth reads; the MCP server supplies the same set. */
 export type AuthConfig = MailConfig &
@@ -35,7 +36,7 @@ export interface AuthSession {
   user: { id: string; email: string };
 }
 
-/** The OAuth access token getMcpSession resolves; it does not check expiry. */
+/** The OAuth access token getMcpSession resolves; it rejects expired tokens. */
 export interface McpSession {
   userId: string;
   accessTokenExpiresAt: Date;
@@ -327,6 +328,9 @@ export function createAuth(options: AuthOptions) {
           },
         },
       }),
+      // Must come after mcp(): it wraps the database adapter that the MCP
+      // endpoints read, so tokens and client secrets are stored hashed.
+      oauthSecretHashing(),
     ],
     trustedOrigins: [config.FRONTEND_URL],
     rateLimit: {
