@@ -116,6 +116,11 @@ services:
       # Authentication. BETTER_AUTH_SECRET is required — the backend refuses to
       # boot without it — and must match the mcp-server's.
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      # Optional dedicated key for notification credentials at rest; empty
+      # means unset (keyed by BETTER_AUTH_SECRET). See docs/self-hosting.md,
+      # "Rotating BETTER_AUTH_SECRET".
+      CREDENTIALS_ENCRYPTION_KEY: ${CREDENTIALS_ENCRYPTION_KEY:-}
+      CREDENTIALS_ENCRYPTION_KEY_PREVIOUS: ${CREDENTIALS_ENCRYPTION_KEY_PREVIOUS:-}
 
       # WebAuthn relying-party id: the bare registration domain, no scheme and
       # no port. Required, and deliberately without a `:-` default: unset, the

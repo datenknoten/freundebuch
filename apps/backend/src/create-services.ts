@@ -36,7 +36,7 @@ import { PhotoService } from './services/photo.service.js';
 import { ReadinessService } from './services/readiness.service.js';
 import { UsersService } from './services/users.service.js';
 import { createHouseNumbersCache, createStreetsCache } from './utils/cache.js';
-import { deriveCredentialsKey } from './utils/derive-credentials-key.js';
+import { createCredentialKeyring } from './utils/credential-keyring.js';
 
 export interface ServicesOptions {
   config: Config;
@@ -191,7 +191,7 @@ export function createServices(options: ServicesOptions) {
     }),
     notificationChannelsService: new NotificationChannelsService({
       db,
-      credentialsKey: deriveCredentialsKey(config.BETTER_AUTH_SECRET),
+      credentialKeyring: createCredentialKeyring(config),
     }),
     readinessService: new ReadinessService({
       db,

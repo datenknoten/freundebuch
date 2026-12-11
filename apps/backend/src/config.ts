@@ -64,6 +64,12 @@ const ConfigSchema = type({
 
   // Authentication (Better Auth)
   BETTER_AUTH_SECRET: SecretType,
+  // Dedicated key for notification credentials at rest (utils/credential-keyring.ts).
+  // Optional: unset, credentials stay keyed by HKDF(BETTER_AUTH_SECRET). Set
+  // it so a leaked or rotated auth secret no longer touches stored
+  // credentials. _PREVIOUS keeps the old key readable during a rotation.
+  'CREDENTIALS_ENCRYPTION_KEY?': SecretType,
+  'CREDENTIALS_ENCRYPTION_KEY_PREVIOUS?': SecretType,
   // Public origin of the deployment (e.g. https://freundebuch.example.com).
   // createAuth passes it to Better Auth as the issuer/base URL and derives the
   // OAuth `resource` audience from it. Optional: when unset, FRONTEND_URL

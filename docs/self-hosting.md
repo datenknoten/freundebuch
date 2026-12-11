@@ -96,6 +96,8 @@ matter in production:
 | `NOMINATIM_CONTACT_EMAIL` | recommended | OSM's usage policy wants a contact address; without one, geocoding may get rate-limited |
 | `LOG_LEVEL` | no | `info` by default |
 | `SENTRY_DSN` | no | Error tracking, off when unset |
+| `CREDENTIALS_ENCRYPTION_KEY` | recommended | Dedicated key (≥ 32 characters, e.g. `openssl rand -hex 32`) for the notification credentials at rest. Unset, they are keyed by `BETTER_AUTH_SECRET`. See [Rotating `BETTER_AUTH_SECRET`](#rotating-better_auth_secret) |
+| `CREDENTIALS_ENCRYPTION_KEY_PREVIOUS` | during a key rotation | The old `CREDENTIALS_ENCRYPTION_KEY`, read-only, until the boot backfill has re-encrypted everything |
 | `POSTGIS_ADDRESS_ENABLED` | no | Turn on only after running the OSM import — see [postgis-address-autocomplete.md](./postgis-address-autocomplete.md) |
 | `SMTP_HOST` | for password reset | Hostname of your SMTP relay. **Without it no mail is ever sent**: "forgot password" still answers 200, but the reset link only reaches the log — and only outside production. Nobody can recover an account until you configure this |
 | `SMTP_PORT` | no | Defaults to `587` (`465` when `SMTP_SECURE=true`) |
@@ -140,6 +142,19 @@ credential under *Profile → Notifications*.
 So rotate only when you mean to — a leaked secret, say — and tell your users to
 re-save their channels afterwards. Change it in **both** the backend and the
 MCP server at the same time; they must stay byte-identical.
+
+To decouple the two, set `CREDENTIALS_ENCRYPTION_KEY` on the backend
+(`openssl rand -hex 32`). On the next start the backend re-encrypts every
+stored credential under that key. From then on, rotating `BETTER_AUTH_SECRET`
+no longer affects stored credentials. The dedicated key rotates without loss:
+
+1. Move the current value to `CREDENTIALS_ENCRYPTION_KEY_PREVIOUS`.
+2. Set a new `CREDENTIALS_ENCRYPTION_KEY` and restart the backend. The boot
+   backfill re-encrypts every credential under the new key.
+3. Remove `CREDENTIALS_ENCRYPTION_KEY_PREVIOUS` and restart again.
+
+Keep the key in a password manager or secret store: without it, the stored
+credentials are lost just as they are after an unprepared secret rotation.
 
 ## Connection budget
 

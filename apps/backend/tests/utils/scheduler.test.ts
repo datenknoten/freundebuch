@@ -2,12 +2,12 @@ import type pg from 'pg';
 import type { Logger } from 'pino';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadConfig } from '../../src/config.js';
-import { deriveCredentialsKey } from '../../src/utils/derive-credentials-key.js';
+import { createCredentialKeyring } from '../../src/utils/credential-keyring.js';
 import { setupNotificationScheduler } from '../../src/utils/setup-notification-scheduler.js';
-import { TEST_AUTH_SECRET, TEST_ENV } from '../helpers/test-env.js';
+import { TEST_ENV } from '../helpers/test-env.js';
 
 const CONFIG = loadConfig({ ...TEST_ENV });
-const KEY = deriveCredentialsKey(TEST_AUTH_SECRET);
+const KEYRING = createCredentialKeyring(CONFIG);
 
 /**
  * The digest dispatcher, driven through the real cron seam.
@@ -122,7 +122,7 @@ describe('setupNotificationScheduler', () => {
     setupNotificationScheduler({
       pool: pool,
       logger: silentLogger(),
-      credentialsKey: KEY,
+      credentialKeyring: KEYRING,
       config: CONFIG,
     });
     expect(mocks.scheduled).toHaveLength(1);
@@ -171,7 +171,7 @@ describe('setupNotificationScheduler', () => {
     setupNotificationScheduler({
       pool: fakePool(query),
       logger: logger,
-      credentialsKey: KEY,
+      credentialKeyring: KEYRING,
       config: CONFIG,
     });
     const first = mocks.scheduled[0]?.();
@@ -192,7 +192,7 @@ describe('setupNotificationScheduler', () => {
     setupNotificationScheduler({
       pool: fakePool(failQuery),
       logger: logger,
-      credentialsKey: KEY,
+      credentialKeyring: KEYRING,
       config: CONFIG,
     });
     // A broken query must not throw out of the cron callback: an unhandled

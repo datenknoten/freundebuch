@@ -1,5 +1,6 @@
 import type { IGetEnabledChannelsDueAtResult } from '../../models/queries/notification-channels.queries.js';
 import { credentialContext } from '../../utils/credential-context.js';
+import type { CredentialKeyring } from '../../utils/credential-keyring.js';
 import { decrypt } from '../../utils/decrypt.js';
 import { sendDiscordMessage } from './discord.client.js';
 import { sendMatrixMessage } from './matrix.client.js';
@@ -9,7 +10,7 @@ export async function dispatchNotification(
   channel: IGetEnabledChannelsDueAtResult,
   plainText: string,
   htmlText: string,
-  credentialsKey: Buffer,
+  credentialKeyring: CredentialKeyring,
 ) {
   switch (channel.platform) {
     case 'telegram':
@@ -17,7 +18,7 @@ export async function dispatchNotification(
         decrypt(
           channel.telegram_bot_token ?? '',
           credentialContext(channel.user_external_id, 'telegram_bot_token'),
-          credentialsKey,
+          credentialKeyring,
         ),
         channel.telegram_chat_id ?? '',
         plainText,
@@ -29,7 +30,7 @@ export async function dispatchNotification(
         decrypt(
           channel.matrix_access_token ?? '',
           credentialContext(channel.user_external_id, 'matrix_access_token'),
-          credentialsKey,
+          credentialKeyring,
         ),
         channel.matrix_room_id ?? '',
         plainText,
@@ -41,7 +42,7 @@ export async function dispatchNotification(
         decrypt(
           channel.discord_webhook_url ?? '',
           credentialContext(channel.user_external_id, 'discord_webhook_url'),
-          credentialsKey,
+          credentialKeyring,
         ),
         plainText,
       );

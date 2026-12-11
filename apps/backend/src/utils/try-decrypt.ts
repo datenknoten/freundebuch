@@ -1,3 +1,4 @@
+import type { CredentialKeyring } from './credential-keyring.js';
 import { decrypt } from './decrypt.js';
 
 /**
@@ -5,9 +6,9 @@ import { decrypt } from './decrypt.js';
  * must keep working after a secret rotation (so the user can re-enter the
  * credential through the UI).
  */
-export function tryDecrypt(value: string, context: string, key: Buffer) {
+export function tryDecrypt(value: string, context: string, keyring: CredentialKeyring) {
   try {
-    return decrypt(value, context, key);
+    return decrypt(value, context, keyring);
   } catch {
     return null;
   }

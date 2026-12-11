@@ -1,6 +1,10 @@
 import { parseWith } from '@datenknoten/kit/schema';
 import { NotificationChannelResponseSchema } from '@freundebuch/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { credentialContext } from '../../src/utils/credential-context.js';
+import { createCredentialKeyring } from '../../src/utils/credential-keyring.js';
+import { decrypt } from '../../src/utils/decrypt.js';
+import { encryptLegacyNotificationCredentials } from '../../src/utils/encrypt-legacy-notification-credentials.js';
 
 import {
   type AuthTestContext,
@@ -148,6 +152,37 @@ describe('/api/notification-channels', () => {
         },
       });
       expect(res.status).toBe(201);
+    });
+  });
+
+  describe('boot backfill', () => {
+    it('re-wraps v2 credentials under CREDENTIALS_ENCRYPTION_KEY', async () => {
+      // The suite app runs without a dedicated key, so it writes enc:v2.
+      await createDiscordChannel();
+      const keyring = createCredentialKeyring({
+        ...context.config,
+        CREDENTIALS_ENCRYPTION_KEY: 'credential-key-a-0123456789abcdef0123456789abcdef',
+      });
+
+      const rewritten = await encryptLegacyNotificationCredentials(
+        context.pool,
+        context.logger,
+        keyring,
+      );
+
+      expect(rewritten).toBe(1);
+      const { rows } = await context.pool.query<{ discord_webhook_url: string }>(
+        'SELECT discord_webhook_url FROM system.notification_channels',
+      );
+      const stored = rows[0]?.discord_webhook_url ?? '';
+      expect(stored.startsWith(`enc:v3:${keyring.primary?.id}:`)).toBe(true);
+      expect(
+        decrypt(stored, credentialContext(user.externalId, 'discord_webhook_url'), keyring),
+      ).toBe(DISCORD_WEBHOOK);
+      // Idempotent: nothing left to re-wrap.
+      expect(
+        await encryptLegacyNotificationCredentials(context.pool, context.logger, keyring),
+      ).toBe(0);
     });
   });
 });

@@ -9,14 +9,15 @@ import {
   getEnabledChannelsDueAt,
 } from '../models/queries/notification-channels.queries.js';
 import { dispatchNotification } from '../services/external/notification-dispatcher.js';
+import type { CredentialKeyring } from './credential-keyring.js';
 import { formatNotificationMessage } from './notification-messages.js';
 import { toError } from './to-error.js';
 
 export interface NotificationSchedulerOptions {
   pool: pg.Pool;
   logger: Logger;
-  /** From deriveCredentialsKey(config.BETTER_AUTH_SECRET). */
-  credentialsKey: Buffer;
+  /** From createCredentialKeyring(config). */
+  credentialKeyring: CredentialKeyring;
   config: Pick<Config, 'FRONTEND_URL'>;
 }
 
@@ -47,7 +48,7 @@ export function setupNotificationScheduler(options: NotificationSchedulerOptions
 
 /** Extracted so the overlap guard in setupNotificationScheduler stays readable. */
 async function dispatchDueNotifications(options: NotificationSchedulerOptions) {
-  const { pool, logger, credentialsKey, config } = options;
+  const { pool, logger, credentialKeyring, config } = options;
   const now = new Date();
   const currentTime = `${String(now.getUTCHours()).padStart(2, '0')}:${String(now.getUTCMinutes()).padStart(2, '0')}`;
   const todayUtc = now.toISOString().slice(0, 10);
@@ -103,7 +104,7 @@ async function dispatchDueNotifications(options: NotificationSchedulerOptions) {
 
       const locale = channel.user_language ?? 'en';
       const message = formatNotificationMessage(upcomingDates, locale, instanceUrl);
-      await dispatchNotification(channel, message.plain, message.html, credentialsKey);
+      await dispatchNotification(channel, message.plain, message.html, credentialKeyring);
 
       logger.info({ channelExternalId: channel.external_id }, 'Notification dispatched');
     } catch (error) {

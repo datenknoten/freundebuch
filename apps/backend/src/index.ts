@@ -7,7 +7,7 @@ import { loadConfig } from './config.js';
 import { createAuth } from './lib/auth.js';
 import { createAuthPool } from './lib/auth-pool.js';
 import { createPool } from './utils/create-pool.js';
-import { deriveCredentialsKey } from './utils/derive-credentials-key.js';
+import { createCredentialKeyring } from './utils/credential-keyring.js';
 import { encryptLegacyNotificationCredentials } from './utils/encrypt-legacy-notification-credentials.js';
 import { LOG_REDACT_PATHS } from './utils/logger.js';
 import { setupCleanupScheduler } from './utils/setup-cleanup-scheduler.js';
@@ -49,13 +49,15 @@ async function main() {
   const auth = createAuth({ config, pool: authPool, logger });
   const app = await createApp({ config, logger, pool, authPool, auth });
 
-  // One-shot conversion of credentials written before encryption at rest
-  // existed. Idempotent, so it stays harmless on every later boot.
-  const credentialsKey = deriveCredentialsKey(config.BETTER_AUTH_SECRET);
+  // Brings stored credentials up to the current envelope: plaintext rows from
+  // before encryption at rest, and rows under an older key after
+  // CREDENTIALS_ENCRYPTION_KEY was set or rotated. Idempotent, so it stays
+  // harmless on every later boot.
+  const credentialKeyring = createCredentialKeyring(config);
   await encryptLegacyNotificationCredentials(
     pool,
     logger.child({ module: 'credentials' }),
-    credentialsKey,
+    credentialKeyring,
   );
 
   const schedulerLogger = logger.child({ module: 'scheduler' });
@@ -63,7 +65,7 @@ async function main() {
   const notificationTask = setupNotificationScheduler({
     pool,
     logger: schedulerLogger,
-    credentialsKey,
+    credentialKeyring,
     config,
   });
 

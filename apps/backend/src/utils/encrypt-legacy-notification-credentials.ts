@@ -1,12 +1,10 @@
 import type pg from 'pg';
 import type { Logger } from 'pino';
 import { type CredentialColumn, credentialContext } from './credential-context.js';
-import { ENVELOPE_PREFIX_V2 } from './credential-envelope.js';
+import type { CredentialKeyring } from './credential-keyring.js';
+import { credentialWritePrefix } from './credential-write-prefix.js';
 import { encrypt } from './encrypt.js';
 import { tryDecrypt } from './try-decrypt.js';
-
-/** SQL `LIKE` pattern matching current-envelope values, for backfill queries. */
-const ENCRYPTED_V2_LIKE_PATTERN = `${ENVELOPE_PREFIX_V2}%`;
 
 interface LegacyCredentialRow {
   id: string | number;
@@ -18,20 +16,23 @@ interface LegacyCredentialRow {
 
 /**
  * Bring notification-channel credentials up to the current envelope: plaintext
- * rows written before this module existed, and v1 rows written before the
- * context binding.
+ * rows written before this module existed, v1 rows written before the context
+ * binding, and rows under an older key (v2 once CREDENTIALS_ENCRYPTION_KEY is
+ * set, v3 under CREDENTIALS_ENCRYPTION_KEY_PREVIOUS after a rotation).
  *
- * Idempotent: rows already fully on v2 are not selected. A value that does not
- * decrypt (the secret was rotated) is left exactly as it is — rewriting it
- * would destroy the ciphertext the user might still recover, and the UI
- * already degrades to `****` until they re-enter it. Returns the number of
- * rows rewritten.
+ * Idempotent: rows already fully on the current write envelope are not
+ * selected. A value that does not decrypt (the secret was rotated) is left
+ * exactly as it is — rewriting it would destroy the ciphertext the user might
+ * still recover, and the UI already degrades to `****` until they re-enter
+ * it. Returns the number of rows rewritten.
  */
 export async function encryptLegacyNotificationCredentials(
   db: pg.Pool,
   logger: Logger,
-  key: Buffer,
+  keyring: CredentialKeyring,
 ) {
+  const writePrefix = credentialWritePrefix(keyring);
+  // The prefix holds only letters, digits, hex and colons: no LIKE wildcards.
   const { rows } = await db.query<LegacyCredentialRow>(
     `SELECT nc.id,
             u.external_id AS user_external_id,
@@ -43,18 +44,18 @@ export async function encryptLegacyNotificationCredentials(
       WHERE (nc.telegram_bot_token IS NOT NULL AND nc.telegram_bot_token NOT LIKE $1)
          OR (nc.matrix_access_token IS NOT NULL AND nc.matrix_access_token NOT LIKE $1)
          OR (nc.discord_webhook_url IS NOT NULL AND nc.discord_webhook_url NOT LIKE $1)`,
-    [ENCRYPTED_V2_LIKE_PATTERN],
+    [`${writePrefix}%`],
   );
 
   let rewritten = 0;
 
   for (const row of rows) {
     function upgrade(value: string | null, column: CredentialColumn) {
-      if (value === null || value.startsWith(ENVELOPE_PREFIX_V2) === true) {
+      if (value === null || value.startsWith(writePrefix) === true) {
         return value;
       }
       const context = credentialContext(row.user_external_id, column);
-      const plain = tryDecrypt(value, context, key);
+      const plain = tryDecrypt(value, context, keyring);
       if (plain === null) {
         logger.warn(
           { channelId: row.id, column },
@@ -62,7 +63,7 @@ export async function encryptLegacyNotificationCredentials(
         );
         return value;
       }
-      return encrypt(plain, context, key);
+      return encrypt(plain, context, keyring);
     }
 
     const telegramBotToken = upgrade(row.telegram_bot_token, 'telegram_bot_token');

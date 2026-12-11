@@ -14,6 +14,7 @@ import {
   updateChannel,
 } from '../models/queries/notification-channels.queries.js';
 import { type CredentialColumn, credentialContext } from '../utils/credential-context.js';
+import type { CredentialKeyring } from '../utils/credential-keyring.js';
 import { decrypt } from '../utils/decrypt.js';
 import { encryptOptional } from '../utils/encrypt-optional.js';
 import { toUniqueViolationError } from '../utils/to-unique-violation-error.js';
@@ -26,8 +27,8 @@ type ChannelRow = IGetChannelsByUserIdResult | IGetChannelByExternalIdResult;
 
 export interface NotificationChannelsServiceOptions {
   db: Pool;
-  /** From deriveCredentialsKey(config.BETTER_AUTH_SECRET). */
-  credentialsKey: Buffer;
+  /** From createCredentialKeyring(config). */
+  credentialKeyring: CredentialKeyring;
 }
 
 export interface NotificationChannelCreateData {
@@ -47,11 +48,11 @@ export interface NotificationChannelUpdateData {
 
 export class NotificationChannelsService {
   private readonly db: Pool;
-  private readonly credentialsKey: Buffer;
+  private readonly credentialKeyring: CredentialKeyring;
 
   constructor(options: NotificationChannelsServiceOptions) {
     this.db = options.db;
-    this.credentialsKey = options.credentialsKey;
+    this.credentialKeyring = options.credentialKeyring;
   }
 
   /** Credentials come back masked. */
@@ -83,20 +84,20 @@ export class NotificationChannelsService {
           telegramBotToken: encryptOptional(
             data.credentials.botToken,
             credentialContext(userExternalId, 'telegram_bot_token'),
-            this.credentialsKey,
+            this.credentialKeyring,
           ),
           telegramChatId: data.credentials.chatId ?? null,
           matrixHomeserver: data.credentials.homeserver ?? null,
           matrixAccessToken: encryptOptional(
             data.credentials.accessToken,
             credentialContext(userExternalId, 'matrix_access_token'),
-            this.credentialsKey,
+            this.credentialKeyring,
           ),
           matrixRoomId: data.credentials.roomId ?? null,
           discordWebhookUrl: encryptOptional(
             data.credentials.webhookUrl,
             credentialContext(userExternalId, 'discord_webhook_url'),
-            this.credentialsKey,
+            this.credentialKeyring,
           ),
           lookaheadDays: data.lookaheadDays ?? null,
           notifyTime: data.notifyTime ?? null,
@@ -132,20 +133,20 @@ export class NotificationChannelsService {
         telegramBotToken: encryptOptional(
           data.credentials?.botToken,
           credentialContext(userExternalId, 'telegram_bot_token'),
-          this.credentialsKey,
+          this.credentialKeyring,
         ),
         telegramChatId: data.credentials?.chatId ?? null,
         matrixHomeserver: data.credentials?.homeserver ?? null,
         matrixAccessToken: encryptOptional(
           data.credentials?.accessToken,
           credentialContext(userExternalId, 'matrix_access_token'),
-          this.credentialsKey,
+          this.credentialKeyring,
         ),
         matrixRoomId: data.credentials?.roomId ?? null,
         discordWebhookUrl: encryptOptional(
           data.credentials?.webhookUrl,
           credentialContext(userExternalId, 'discord_webhook_url'),
-          this.credentialsKey,
+          this.credentialKeyring,
         ),
         lookaheadDays: data.lookaheadDays ?? null,
         notifyTime: data.notifyTime ?? null,
@@ -197,7 +198,7 @@ export class NotificationChannelsService {
           decrypt(
             channel.telegram_bot_token ?? '',
             credentialContext(userExternalId, 'telegram_bot_token'),
-            this.credentialsKey,
+            this.credentialKeyring,
           ),
           channel.telegram_chat_id ?? '',
           testMessage,
@@ -209,7 +210,7 @@ export class NotificationChannelsService {
           decrypt(
             channel.matrix_access_token ?? '',
             credentialContext(userExternalId, 'matrix_access_token'),
-            this.credentialsKey,
+            this.credentialKeyring,
           ),
           channel.matrix_room_id ?? '',
           testMessage,
@@ -221,7 +222,7 @@ export class NotificationChannelsService {
           decrypt(
             channel.discord_webhook_url ?? '',
             credentialContext(userExternalId, 'discord_webhook_url'),
-            this.credentialsKey,
+            this.credentialKeyring,
           ),
           testMessage,
         );
@@ -292,7 +293,11 @@ export class NotificationChannelsService {
     if (value === null || value === undefined || value === '') {
       return undefined;
     }
-    const plain = tryDecrypt(value, credentialContext(userExternalId, column), this.credentialsKey);
+    const plain = tryDecrypt(
+      value,
+      credentialContext(userExternalId, column),
+      this.credentialKeyring,
+    );
     if (plain === null || plain.length <= 4) {
       return '****';
     }
