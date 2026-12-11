@@ -14,6 +14,7 @@ import {
   SubResourceService,
   type SubResourceServiceOptions,
 } from '../../base/sub-resource.service.js';
+import { friendOwnerExists } from './friend-owner-exists.js';
 
 export interface EmailData {
   emailAddress: string;
@@ -47,6 +48,7 @@ export class EmailService extends SubResourceService<
         resourceName: 'email',
         resourceLabel: 'Email',
         ownerNotFound: FriendNotFoundError,
+        ownerExistsFn: friendOwnerExists,
         hasPrimaryFlag: true,
 
         async createFn({ userExternalId, ownerExternalId: friendExternalId, data }, client) {

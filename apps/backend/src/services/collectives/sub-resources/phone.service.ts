@@ -15,6 +15,7 @@ import {
   type SubResourceServiceOptions,
 } from '../../base/sub-resource.service.js';
 import type { PhoneData } from '../../friends/sub-resources/phone.service.js';
+import { collectiveOwnerExists } from './collective-owner-exists.js';
 
 function mapRow(row: IGetPhonesByCollectiveIdResult) {
   return {
@@ -41,6 +42,7 @@ export class CollectivePhoneService extends SubResourceService<
         resourceName: 'collective phone',
         resourceLabel: 'Phone',
         ownerNotFound: CollectiveNotFoundError,
+        ownerExistsFn: collectiveOwnerExists,
         hasPrimaryFlag: true,
 
         async createFn({ userExternalId, ownerExternalId: collectiveExternalId, data }, client) {

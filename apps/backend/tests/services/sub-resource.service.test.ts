@@ -1,7 +1,7 @@
 import { ConflictError } from '@datenknoten/kit';
 import type pg from 'pg';
 import type { Logger } from 'pino';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { FriendNotFoundError } from '../../src/errors/friend-not-found.error.js';
 import { ResourceNotFoundError } from '../../src/errors/resource-not-found.error.js';
 import {
@@ -34,6 +34,9 @@ class TestSubResourceService extends SubResourceService<Data, Row, Row, Row, Row
         resourceName: 'phone',
         resourceLabel: 'Phone',
         ownerNotFound: FriendNotFoundError,
+        ownerExistsFn() {
+          return Promise.resolve(true);
+        },
         hasPrimaryFlag: false,
         createFn() {
           return Promise.reject(new Error('not used'));
@@ -207,6 +210,37 @@ describe('SubResourceService', () => {
 
       await expect(failure).rejects.toBeInstanceOf(ResourceNotFoundError);
       await expect(failure).rejects.toMatchObject({ message: 'Phone not found: does-not-exist' });
+    });
+  });
+
+  describe('list', () => {
+    it('rejects with the owner not-found error for an empty list of a missing owner', async () => {
+      const service = new TestSubResourceService(fakePool().pool, {
+        listFn: resolveWith([]),
+        ownerExistsFn: resolveWith(false),
+      });
+
+      await expect(service.list('user-1', 'friend-1')).rejects.toBeInstanceOf(FriendNotFoundError);
+    });
+
+    it('returns an empty list for an existing owner', async () => {
+      const service = new TestSubResourceService(fakePool().pool, {
+        listFn: resolveWith([]),
+        ownerExistsFn: resolveWith(true),
+      });
+
+      await expect(service.list('user-1', 'friend-1')).resolves.toEqual([]);
+    });
+
+    it('skips the owner check when the list has rows', async () => {
+      const ownerExistsFn = vi.fn();
+      const service = new TestSubResourceService(fakePool().pool, {
+        listFn: resolveWith([{ value: 'a' }]),
+        ownerExistsFn,
+      });
+
+      await expect(service.list('user-1', 'friend-1')).resolves.toEqual([{ value: 'a' }]);
+      expect(ownerExistsFn).not.toHaveBeenCalled();
     });
   });
 });

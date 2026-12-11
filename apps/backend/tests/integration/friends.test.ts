@@ -575,7 +575,7 @@ describe('Friends API', () => {
       expect(phones[0]?.isPrimary).toBe(true);
     });
 
-    it('lists no phones for a non-existent friend', async () => {
+    it('answers 404 when listing phones of a non-existent friend', async () => {
       const { app, testUser } = getContext();
 
       const response = await app.fetch(
@@ -584,9 +584,8 @@ describe('Friends API', () => {
         }),
       );
 
-      // An unknown owner has no sub-resources; the list is simply empty.
-      expect(response.status).toBe(200);
-      expect(parseWith(PhoneResponseSchema.array(), await response.json())).toEqual([]);
+      // Like every other sub-resource route: an unknown owner is not found.
+      expect(response.status).toBe(404);
     });
 
     it('returns 400 for a malformed JSON body', async () => {

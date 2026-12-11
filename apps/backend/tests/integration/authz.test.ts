@@ -108,6 +108,16 @@ describe('Cross-user authorization', () => {
       ).toBe(404);
       expect((await asB('DELETE', `/api/friends/${friendId}/emails/${emailId}`)).status).toBe(404);
     });
+
+    it('answers 404 when listing sub-resources of another user friend', async () => {
+      const friendId = await createTestFriend(pool(), userA.externalId, 'A Friend');
+
+      // An empty list would differ from every other sub-resource route.
+      expect((await asB('GET', `/api/friends/${friendId}/phones`)).status).toBe(404);
+      expect((await asB('GET', `/api/friends/${friendId}/urls`)).status).toBe(404);
+      // The owner still gets the (empty) list.
+      expect((await asA('GET', `/api/friends/${friendId}/phones`)).status).toBe(200);
+    });
   });
 
   describe('photos', () => {
@@ -169,6 +179,25 @@ describe('Cross-user authorization', () => {
         (await asB('PUT', `/api/collectives/${collectiveId}`, { name: 'hacked' })).status,
       ).toBe(404);
       expect((await asB('DELETE', `/api/collectives/${collectiveId}`)).status).toBe(404);
+    });
+
+    it('answers 404 for sub-resource lists of a foreign or deleted collective', async () => {
+      const typesRes = await asA('GET', '/api/collectives/types');
+      const [systemType] = parseWith(CollectiveTypeListResponseSchema, await typesRes.json()).types;
+      assert.isDefined(systemType, 'the system collective types are seeded by migration');
+
+      const created = await asA('POST', '/api/collectives', {
+        name: 'A Listed Collective',
+        collective_type_id: systemType.id,
+      });
+      expect(created.status).toBe(201);
+      const collectiveId = parseWith(CollectiveResponseSchema, await created.json()).id;
+
+      expect((await asB('GET', `/api/collectives/${collectiveId}/phones`)).status).toBe(404);
+      expect((await asA('GET', `/api/collectives/${collectiveId}/phones`)).status).toBe(200);
+
+      expect((await asA('DELETE', `/api/collectives/${collectiveId}`)).status).toBe(200);
+      expect((await asA('GET', `/api/collectives/${collectiveId}/phones`)).status).toBe(404);
     });
   });
 

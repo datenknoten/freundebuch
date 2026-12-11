@@ -21,6 +21,7 @@ import {
   type SubResourceServiceOptions,
 } from '../../base/sub-resource.service.js';
 import type { AddressData } from '../../friends/sub-resources/address.service.js';
+import { collectiveOwnerExists } from './collective-owner-exists.js';
 
 export interface CollectiveAddressServiceOptions extends SubResourceServiceOptions {
   addressLookupService?: AddressLookupService;
@@ -64,6 +65,7 @@ export class CollectiveAddressService extends SubResourceService<
         resourceName: 'collective address',
         resourceLabel: 'Address',
         ownerNotFound: CollectiveNotFoundError,
+        ownerExistsFn: collectiveOwnerExists,
         hasPrimaryFlag: true,
 
         async createFn({ userExternalId, ownerExternalId: collectiveExternalId, data }, client) {

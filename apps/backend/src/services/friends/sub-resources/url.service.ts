@@ -13,6 +13,7 @@ import {
   SubResourceService,
   type SubResourceServiceOptions,
 } from '../../base/sub-resource.service.js';
+import { friendOwnerExists } from './friend-owner-exists.js';
 
 export interface UrlData {
   url: string;
@@ -44,6 +45,7 @@ export class UrlService extends SubResourceService<
         resourceName: 'URL',
         resourceLabel: 'Url',
         ownerNotFound: FriendNotFoundError,
+        ownerExistsFn: friendOwnerExists,
         hasPrimaryFlag: false,
 
         async createFn({ userExternalId, ownerExternalId: friendExternalId, data }, client) {

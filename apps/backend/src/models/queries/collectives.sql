@@ -334,6 +334,16 @@ INNER JOIN auth.users u ON c.user_id = u.id
 WHERE c.external_id = :collectiveExternalId::uuid
   AND u.external_id = :userExternalId::uuid;
 
+/* @name CollectiveExistsForUser */
+-- Owner check for sub-resource lists: a soft-deleted collective counts as
+-- missing, like in every collective sub-resource query.
+SELECT 1 AS present
+FROM collectives.collectives c
+INNER JOIN auth.users u ON c.user_id = u.id
+WHERE c.external_id = :collectiveExternalId::uuid
+  AND u.external_id = :userExternalId::uuid
+  AND c.deleted_at IS NULL;
+
 /* @name GetRoleInternalId */
 -- Helper to get internal ID for a role.
 -- Scoped to the collective's owner: the role external_id alone says nothing
@@ -584,6 +594,10 @@ WHERE f.external_id = :contactExternalId::uuid
 
 /* @name GetCollectivesForContact */
 -- Get collectives a contact belongs to
+-- Scoped through the collective's owner only. Safe because memberships always
+-- link a friend and a collective of the same user (memberships.service.ts
+-- resolves both with user-scoped lookups); keep that invariant for any new
+-- membership writer.
 SELECT
     c.external_id AS collective_external_id,
     c.name AS collective_name,

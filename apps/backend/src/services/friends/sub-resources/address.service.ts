@@ -20,6 +20,7 @@ import {
   SubResourceService,
   type SubResourceServiceOptions,
 } from '../../base/sub-resource.service.js';
+import { friendOwnerExists } from './friend-owner-exists.js';
 
 export interface AddressServiceOptions extends SubResourceServiceOptions {
   addressLookupService?: AddressLookupService;
@@ -77,6 +78,7 @@ export class AddressService extends SubResourceService<
         resourceName: 'address',
         resourceLabel: 'Address',
         ownerNotFound: FriendNotFoundError,
+        ownerExistsFn: friendOwnerExists,
         hasPrimaryFlag: true,
 
         async createFn({ userExternalId, ownerExternalId: friendExternalId, data }, client) {

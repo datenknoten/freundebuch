@@ -45,6 +45,15 @@ export interface SubResourceConfig<
     ownerId: string,
   ) => AppError;
 
+  /**
+   * True when the owner exists and belongs to the user. `list` asks only
+   * when it found no rows, to tell an empty owner from a foreign one.
+   */
+  ownerExistsFn: (
+    params: { userExternalId: string; ownerExternalId: string },
+    client: pg.Pool | pg.PoolClient,
+  ) => Promise<boolean>;
+
   /** Whether this resource supports a primary flag */
   hasPrimaryFlag: boolean;
 
@@ -165,6 +174,14 @@ export abstract class SubResourceService<
       'Listing sub-resources',
     );
     const rows = await this.config.listFn({ userExternalId, ownerExternalId }, this.db);
+    // An empty list for a foreign or unknown owner would confirm nothing, but
+    // it differs from every other sub-resource route, which answers 404.
+    if (
+      rows.length === 0 &&
+      (await this.config.ownerExistsFn({ userExternalId, ownerExternalId }, this.db)) === false
+    ) {
+      throw new this.config.ownerNotFound(ownerExternalId);
+    }
     return rows.map(this.config.mapListResult);
   }
 

@@ -14,6 +14,7 @@ import {
   type SubResourceServiceOptions,
 } from '../../base/sub-resource.service.js';
 import type { UrlData } from '../../friends/sub-resources/url.service.js';
+import { collectiveOwnerExists } from './collective-owner-exists.js';
 
 function mapRow(row: IGetUrlsByCollectiveIdResult) {
   return {
@@ -39,6 +40,7 @@ export class CollectiveUrlService extends SubResourceService<
         resourceName: 'collective url',
         resourceLabel: 'Url',
         ownerNotFound: CollectiveNotFoundError,
+        ownerExistsFn: collectiveOwnerExists,
         hasPrimaryFlag: false,
 
         async createFn({ userExternalId, ownerExternalId: collectiveExternalId, data }, client) {

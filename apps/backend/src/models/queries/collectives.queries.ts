@@ -866,6 +866,41 @@ const getCollectiveInternalIdIR: any = {"usedParamSet":{"collectiveExternalId":t
 export const getCollectiveInternalId = new PreparedQuery<IGetCollectiveInternalIdParams,IGetCollectiveInternalIdResult>(getCollectiveInternalIdIR);
 
 
+/** 'CollectiveExistsForUser' parameters type */
+export interface ICollectiveExistsForUserParams {
+  collectiveExternalId?: string | null | void;
+  userExternalId?: string | null | void;
+}
+
+/** 'CollectiveExistsForUser' return type */
+export interface ICollectiveExistsForUserResult {
+  present: number | null;
+}
+
+/** 'CollectiveExistsForUser' query type */
+export interface ICollectiveExistsForUserQuery {
+  params: ICollectiveExistsForUserParams;
+  result: ICollectiveExistsForUserResult;
+}
+
+const collectiveExistsForUserIR: any = {"usedParamSet":{"collectiveExternalId":true,"userExternalId":true},"params":[{"name":"collectiveExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":249,"b":269}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":299,"b":313}]}],"statement":"-- Owner check for sub-resource lists: a soft-deleted collective counts as\n-- missing, like in every collective sub-resource query.\nSELECT 1 AS present\nFROM collectives.collectives c\nINNER JOIN auth.users u ON c.user_id = u.id\nWHERE c.external_id = :collectiveExternalId::uuid\n  AND u.external_id = :userExternalId::uuid\n  AND c.deleted_at IS NULL"};
+
+/**
+ * Query generated from SQL:
+ * ```
+ * -- Owner check for sub-resource lists: a soft-deleted collective counts as
+ * -- missing, like in every collective sub-resource query.
+ * SELECT 1 AS present
+ * FROM collectives.collectives c
+ * INNER JOIN auth.users u ON c.user_id = u.id
+ * WHERE c.external_id = :collectiveExternalId::uuid
+ *   AND u.external_id = :userExternalId::uuid
+ *   AND c.deleted_at IS NULL
+ * ```
+ */
+export const collectiveExistsForUser = new PreparedQuery<ICollectiveExistsForUserParams,ICollectiveExistsForUserResult>(collectiveExistsForUserIR);
+
+
 /** 'GetRoleInternalId' parameters type */
 export interface IGetRoleInternalIdParams {
   collectiveExternalId?: string | null | void;
@@ -1690,12 +1725,16 @@ export interface IGetCollectivesForContactQuery {
   result: IGetCollectivesForContactResult;
 }
 
-const getCollectivesForContactIR: any = {"usedParamSet":{"contactExternalId":true,"userExternalId":true},"params":[{"name":"contactExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":701,"b":718}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":748,"b":762}]}],"statement":"-- Get collectives a contact belongs to\nSELECT\n    c.external_id AS collective_external_id,\n    c.name AS collective_name,\n    ct.name AS type_name,\n    cr.external_id AS role_external_id,\n    cr.role_key,\n    cr.label AS role_label,\n    cr.sort_order AS role_sort_order,\n    cm.external_id AS membership_external_id,\n    cm.is_active\nFROM collectives.collective_memberships cm\nINNER JOIN collectives.collectives c ON cm.collective_id = c.id\nINNER JOIN collectives.collective_types ct ON c.collective_type_id = ct.id\nINNER JOIN collectives.collective_roles cr ON cm.role_id = cr.id\nINNER JOIN friends.friends f ON cm.contact_id = f.id\nINNER JOIN auth.users u ON c.user_id = u.id\nWHERE f.external_id = :contactExternalId::uuid\n  AND u.external_id = :userExternalId::uuid\n  AND c.deleted_at IS NULL\nORDER BY c.name ASC"};
+const getCollectivesForContactIR: any = {"usedParamSet":{"contactExternalId":true,"userExternalId":true},"params":[{"name":"contactExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":953,"b":970}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":1000,"b":1014}]}],"statement":"-- Get collectives a contact belongs to\n-- Scoped through the collective's owner only. Safe because memberships always\n-- link a friend and a collective of the same user (memberships.service.ts\n-- resolves both with user-scoped lookups); keep that invariant for any new\n-- membership writer.\nSELECT\n    c.external_id AS collective_external_id,\n    c.name AS collective_name,\n    ct.name AS type_name,\n    cr.external_id AS role_external_id,\n    cr.role_key,\n    cr.label AS role_label,\n    cr.sort_order AS role_sort_order,\n    cm.external_id AS membership_external_id,\n    cm.is_active\nFROM collectives.collective_memberships cm\nINNER JOIN collectives.collectives c ON cm.collective_id = c.id\nINNER JOIN collectives.collective_types ct ON c.collective_type_id = ct.id\nINNER JOIN collectives.collective_roles cr ON cm.role_id = cr.id\nINNER JOIN friends.friends f ON cm.contact_id = f.id\nINNER JOIN auth.users u ON c.user_id = u.id\nWHERE f.external_id = :contactExternalId::uuid\n  AND u.external_id = :userExternalId::uuid\n  AND c.deleted_at IS NULL\nORDER BY c.name ASC"};
 
 /**
  * Query generated from SQL:
  * ```
  * -- Get collectives a contact belongs to
+ * -- Scoped through the collective's owner only. Safe because memberships always
+ * -- link a friend and a collective of the same user (memberships.service.ts
+ * -- resolves both with user-scoped lookups); keep that invariant for any new
+ * -- membership writer.
  * SELECT
  *     c.external_id AS collective_external_id,
  *     c.name AS collective_name,

@@ -13,6 +13,7 @@ import {
   SubResourceService,
   type SubResourceServiceOptions,
 } from '../../base/sub-resource.service.js';
+import { friendOwnerExists } from './friend-owner-exists.js';
 
 export interface SocialProfileData {
   platform: SocialPlatform;
@@ -44,6 +45,7 @@ export class SocialProfileService extends SubResourceService<
         resourceName: 'social profile',
         resourceLabel: 'Social profile',
         ownerNotFound: FriendNotFoundError,
+        ownerExistsFn: friendOwnerExists,
         hasPrimaryFlag: false,
 
         async createFn({ userExternalId, ownerExternalId: friendExternalId, data }, client) {

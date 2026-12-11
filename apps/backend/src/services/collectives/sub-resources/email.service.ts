@@ -15,6 +15,7 @@ import {
   type SubResourceServiceOptions,
 } from '../../base/sub-resource.service.js';
 import type { EmailData } from '../../friends/sub-resources/email.service.js';
+import { collectiveOwnerExists } from './collective-owner-exists.js';
 
 function mapRow(row: IGetEmailsByCollectiveIdResult) {
   return {
@@ -41,6 +42,7 @@ export class CollectiveEmailService extends SubResourceService<
         resourceName: 'collective email',
         resourceLabel: 'Email',
         ownerNotFound: CollectiveNotFoundError,
+        ownerExistsFn: collectiveOwnerExists,
         hasPrimaryFlag: true,
 
         async createFn({ userExternalId, ownerExternalId: collectiveExternalId, data }, client) {
