@@ -14,6 +14,17 @@ use PDO;
  */
 class Mapper
 {
+    /**
+     * Per-card cap on each kind of sub-resource; mirrors
+     * packages/shared/src/friends/max-sub-resources.ts. The REST API answers
+     * 413 beyond it, but a sync client cannot act on an error per card, so
+     * extra entries from a vCard are dropped.
+     */
+    private const MAX_SUB_RESOURCES = 30;
+
+    /** Longer phone values are not phone numbers. */
+    private const MAX_PHONE_LENGTH = 64;
+
     private PDO $pdo;
 
     /**
@@ -321,6 +332,9 @@ class Mapper
                     break;
 
                 case 'TEL':
+                    if (strlen($value) > self::MAX_PHONE_LENGTH || preg_match('/[\x00-\x1F<>"]/', $value) === 1) {
+                        break;
+                    }
                     $friend['phones'][] = [
                         'phone_number' => $value,
                         'phone_type' => $this->parsePhoneType($params),
@@ -329,6 +343,9 @@ class Mapper
                     break;
 
                 case 'EMAIL':
+                    if (filter_var($value, FILTER_VALIDATE_EMAIL) === false) {
+                        break;
+                    }
                     $friend['emails'][] = [
                         'email_address' => $value,
                         'email_type' => $this->parseEmailType($params),
@@ -350,6 +367,14 @@ class Mapper
                     break;
 
                 case 'URL':
+                    // The frontend links only http(s), but a javascript: or
+                    // data: value must not be stored at all. CardDAV clients
+                    // send every stored URL back on each edit, so only
+                    // script-capable schemes are dropped: mailto: and the
+                    // like stay, as the API keeps them.
+                    if (!$this->isStorableUrl($value)) {
+                        break;
+                    }
                     $friend['urls'][] = [
                         'url' => $value,
                         'url_type' => 'other',
@@ -388,6 +413,10 @@ class Mapper
                     break;
 
                 case 'X-SOCIALPROFILE':
+                    // Rendered as a link, like URL.
+                    if (!$this->isFetchableUrl($value)) {
+                        break;
+                    }
                     $friend['social_profiles'][] = [
                         'platform' => $this->parseSocialPlatform($params),
                         'profile_url' => $value,
@@ -445,6 +474,10 @@ class Mapper
             if (isset($friend[$key])) {
                 $friend[$key] = $this->keepFirstPrimary($friend[$key]);
             }
+        }
+
+        foreach (['phones', 'emails', 'addresses', 'urls', 'dates', 'social_profiles', 'categories'] as $key) {
+            $friend[$key] = array_slice($friend[$key], 0, self::MAX_SUB_RESOURCES);
         }
 
         // Create professional history entry if any professional data was parsed
@@ -790,6 +823,24 @@ class Mapper
 
         return ($scheme === 'http' || $scheme === 'https')
             && is_string(parse_url($value, PHP_URL_HOST));
+    }
+
+    /** Schemes that run code or read local data when a URL is opened. */
+    private const ACTIVE_CONTENT_SCHEMES = ['javascript', 'data', 'vbscript', 'file', 'blob'];
+
+    /**
+     * True for an absolute URL whose scheme does not run code when opened.
+     * Mirrors the REST API, which accepts any absolute URL (mailto:, tel:, …);
+     * the frontend links only http(s) and shows the rest as text.
+     */
+    private function isStorableUrl(string $value): bool
+    {
+        $scheme = parse_url($value, PHP_URL_SCHEME);
+        if (!is_string($scheme) || preg_match('/^[a-z][a-z0-9+.-]*$/i', $scheme) !== 1) {
+            return false;
+        }
+
+        return !in_array(strtolower($scheme), self::ACTIVE_CONTENT_SCHEMES, true);
     }
 
     private function unescape(string $value): string

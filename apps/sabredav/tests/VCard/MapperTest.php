@@ -948,6 +948,71 @@ VCARD;
         ];
     }
 
+    #[Test]
+    public function vcardToFriendDropsScriptUrls(): void
+    {
+        $friend = $this->mapper->vcardToFriend(self::card(
+            'URL:javascript:alert(1)',
+            'URL:JaVaScRiPt:alert(2)',
+            'URL:data:text/html,x',
+            'URL:mailto:anna@example.org',
+            'URL:https://example.org',
+        ));
+
+        $this->assertSame(
+            ['mailto:anna@example.org', 'https://example.org'],
+            array_column($friend['urls'], 'url'),
+        );
+    }
+
+    #[Test]
+    public function vcardToFriendDropsNonHttpSocialProfiles(): void
+    {
+        $friend = $this->mapper->vcardToFriend(self::card(
+            'X-SOCIALPROFILE;TYPE=twitter:javascript:x',
+        ));
+
+        $this->assertSame([], $friend['social_profiles']);
+    }
+
+    #[Test]
+    public function vcardToFriendDropsMalformedEmailsAndPhones(): void
+    {
+        $friend = $this->mapper->vcardToFriend(self::card(
+            'EMAIL:not-an-email',
+            'EMAIL:anna@example.org',
+            'TEL:<script>',
+            'TEL:' . str_repeat('1', 65),
+            'TEL:+49 30 123456',
+        ));
+
+        $this->assertSame(['anna@example.org'], array_column($friend['emails'], 'email_address'));
+        $this->assertSame(['+49 30 123456'], array_column($friend['phones'], 'phone_number'));
+    }
+
+    #[Test]
+    public function vcardToFriendCapsSubResources(): void
+    {
+        $phones = array_map(static fn (int $i): string => sprintf('TEL:+49 30 %06d', $i), range(1, 40));
+
+        $friend = $this->mapper->vcardToFriend(self::card(...$phones));
+
+        $this->assertCount(30, $friend['phones']);
+    }
+
+    /** A minimal vCard 4.0 with the given extra lines. */
+    private static function card(string ...$lines): string
+    {
+        return implode("\r\n", [
+            'BEGIN:VCARD',
+            'VERSION:4.0',
+            'UID:550e8400-e29b-41d4-a716-446655440000',
+            'FN:Import Test',
+            ...$lines,
+            'END:VCARD',
+        ]) . "\r\n";
+    }
+
     /**
      * @return array{external_id: string, is_active: bool, archived_at: ?string, deleted_at: ?string}
      */
