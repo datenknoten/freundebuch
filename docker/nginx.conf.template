@@ -10,6 +10,11 @@ http {
     include /etc/nginx/mime.types;
     default_type application/octet-stream;
 
+    # No nginx version in the Server header and error pages.
+    server_tokens off;
+    # Rate-limited requests get 429 Too Many Requests, not the default 503.
+    limit_req_status 429;
+
     log_format main '$remote_addr - $remote_user [$time_local] "$request" '
                     '$status $body_bytes_sent "$http_referer" '
                     '"$http_user_agent" "$http_x_forwarded_for"';
@@ -80,10 +85,8 @@ http {
         listen [::]:80;
         server_name _;
 
-        # Security headers (Traefik handles HTTPS, so these are internal)
-        add_header X-Frame-Options "SAMEORIGIN" always;
-        add_header X-Content-Type-Options "nosniff" always;
-        add_header X-XSS-Protection "1; mode=block" always;
+        # Security headers (repeated in every location with its own add_header)
+        include /etc/nginx/security-headers.conf;
 
         # Increase client body size for vCard uploads
         client_max_body_size 10M;
@@ -248,6 +251,7 @@ http {
 
         # HTML files - no caching to ensure users get latest version with updated asset references
         location ~* \.html$ {
+            include /etc/nginx/security-headers.conf;
             add_header Cache-Control "no-cache, no-store, must-revalidate";
             add_header Pragma "no-cache";
             add_header Expires "0";
@@ -257,6 +261,7 @@ http {
         # SvelteKit immutable assets (hashed filenames) - long-term caching
         location /_app/immutable/ {
             expires 1y;
+            include /etc/nginx/security-headers.conf;
             add_header Cache-Control "public, immutable";
             try_files $uri =404;
         }
@@ -264,6 +269,7 @@ http {
         # Stable-named PWA/home-screen icons (no content hash) - revalidate so
         # icon updates propagate after a deploy instead of being cached for a year
         location ~* ^/(favicon(-16)?\.png|apple-touch-icon\.png|icon-(192|512|maskable-512)\.png)$ {
+            include /etc/nginx/security-headers.conf;
             add_header Cache-Control "public, max-age=3600, must-revalidate";
             try_files $uri =404;
         }
@@ -271,6 +277,7 @@ http {
         # Other static files with content hashes - long-term caching
         location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
             expires 1y;
+            include /etc/nginx/security-headers.conf;
             add_header Cache-Control "public, immutable";
             try_files $uri =404;
         }
@@ -278,6 +285,7 @@ http {
         # SvelteKit fallback for client-side routing
         # index.html should not be cached to ensure cache busting works
         location / {
+            include /etc/nginx/security-headers.conf;
             add_header Cache-Control "no-cache, no-store, must-revalidate";
             add_header Pragma "no-cache";
             add_header Expires "0";

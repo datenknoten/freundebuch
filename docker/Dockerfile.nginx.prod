@@ -67,6 +67,7 @@ COPY --from=builder /app/apps/frontend/build /app/frontend
 
 # Copy nginx configuration template and entrypoint
 COPY docker/nginx.multiservice.conf.template /etc/nginx/nginx.conf.template
+COPY docker/nginx-security-headers.conf /etc/nginx/security-headers.conf
 COPY docker/nginx-entrypoint.sh /docker-entrypoint.d/40-envsubst-template.sh
 RUN chmod +x /docker-entrypoint.d/40-envsubst-template.sh
 

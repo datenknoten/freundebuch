@@ -236,6 +236,7 @@ COPY apps/sabredav/src ./apps/sabredav/src
 
 # Copy nginx configuration template (will be processed by entrypoint)
 COPY docker/nginx.conf.template /etc/nginx/nginx.conf.template
+COPY docker/nginx-security-headers.conf /etc/nginx/security-headers.conf
 
 # Copy entrypoint script and supervisor configuration
 COPY docker/entrypoint.sh /entrypoint.sh
