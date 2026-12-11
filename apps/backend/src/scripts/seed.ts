@@ -1,6 +1,8 @@
 // Usage: aube seed
 //        aube seed --reset   (delete the existing demo user first)
+//        aube seed --password <value>   (fixed demo password; random otherwise)
 
+import { randomBytes } from 'node:crypto';
 import { exitWith, rejectUsage } from '@datenknoten/kit/cli';
 import bcrypt from 'bcrypt';
 import pg from 'pg';
@@ -16,7 +18,6 @@ const { Pool } = pg;
 
 const DEMO_USER = {
   email: 'demo@freundebuch.app',
-  password: 'DemoPassword123!',
   displayName: 'Demo User',
 };
 
@@ -86,10 +87,12 @@ const DEMO_ENCOUNTERS = [
 interface SeedOptions {
   config: Pick<Config, 'DATABASE_URL'>;
   shouldReset: boolean;
+  /** The demo user's password; printed once at the end. */
+  password: string;
 }
 
 async function seed(options: SeedOptions) {
-  const { config, shouldReset: reset } = options;
+  const { config, shouldReset: reset, password } = options;
   const pool = new Pool({
     connectionString: config.DATABASE_URL,
   });
@@ -127,7 +130,7 @@ async function seed(options: SeedOptions) {
       // 1. Create demo user: allocate the legacy FK anchor, then adopt its UUID
       //    as the Better Auth user id (ADR 0003).
       console.log('Creating demo user...');
-      const passwordHash = await bcrypt.hash(DEMO_USER.password, SALT_ROUNDS);
+      const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
       const userResult = await client.query(
         'INSERT INTO auth.users DEFAULT VALUES RETURNING id, external_id',
       );
@@ -244,7 +247,7 @@ async function seed(options: SeedOptions) {
       console.log('----------------------------------------');
       console.log('\nDemo user credentials:');
       console.log(`  Email: ${DEMO_USER.email}`);
-      console.log(`  Password: ${DEMO_USER.password}`);
+      console.log(`  Password: ${password}`);
       console.log('\nCreated:');
       console.log(`  - 1 user with self-profile`);
       console.log(`  - ${DEMO_FRIENDS.length} friends`);
@@ -281,18 +284,28 @@ async function assignFriendToCircle(
 
 async function main() {
   const argv = await yargs(hideBin(process.argv))
-    .usage('$0 [--reset]', 'Create the demo user with friends, circles and encounters')
+    .usage(
+      '$0 [--reset] [--password <value>]',
+      'Create the demo user with friends, circles and encounters',
+    )
     .option('reset', {
       type: 'boolean',
       default: false,
       describe: 'Delete the existing demo user first, then seed it again',
+    })
+    .option('password', {
+      type: 'string',
+      describe: 'Password for the demo user; random when omitted',
     })
     .strict()
     .locale('en')
     .fail(rejectUsage)
     .parse();
 
-  await seed({ config: loadConfig(), shouldReset: argv.reset });
+  // A fixed default password would turn every seeded instance that is
+  // reachable from the network into an open account.
+  const password = argv.password ?? randomBytes(18).toString('base64url');
+  await seed({ config: loadConfig(), shouldReset: argv.reset, password });
 }
 
 void main().catch(exitWith);

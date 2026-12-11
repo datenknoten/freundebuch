@@ -32,9 +32,12 @@ echo "[INFO] Starting services..."
 docker compose -f "${COMPOSE_FILE}" up -d "${SERVICES[@]}"
 
 echo "[INFO] Seeding demo data..."
+# The public demo documents this password (README.md); the seed script
+# otherwise generates a random one.
 docker compose -f "${COMPOSE_FILE}" run --rm \
     --entrypoint node \
     backend \
-    /app/apps/backend/dist/scripts/seed.js
+    /app/apps/backend/dist/scripts/seed.js \
+    --password 'DemoPassword123!'
 
 echo "[INFO] Demo reset complete."
