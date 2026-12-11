@@ -62,7 +62,7 @@ will not work unmodified on your infrastructure:
 
 | What | Why |
 |------|-----|
-| `freundebuch.schumacher.im` | Hardcoded in the Traefik router labels and in `FRONTEND_URL` / `BACKEND_URL`. Replace every occurrence with your domain. |
+| `PUBLIC_HOST` | Your bare domain (no scheme, no port). Compose builds the Traefik router rules, `FRONTEND_URL`, `BACKEND_URL` and the default `BETTER_AUTH_URL` from it and refuses to start while it is unset. Earlier versions hard-coded the maintainer's domain in these places. |
 | The external `traefik` network | Remove it (and the `traefik.*` labels) if you terminate TLS differently, then publish the nginx port yourself. |
 | `ENV: production` on the backend | Now set upstream, alongside `NODE_ENV`. **Both are needed**: `ConfigSchema` reads `ENV` (default `development`), so without it you get dev logging, Sentry's production guards off, and reset links in the debug log — while `NODE_ENV` is Node's own switch that package managers and libraries branch on. Neither replaces the other. |
 | `TRUST_PROXY: "true"` on the backend | Set upstream, because nginx always fronts the backend. Drop it only if you expose the backend directly, otherwise rate limiting keys off the proxy's IP instead of the client's. |
@@ -86,9 +86,10 @@ matter in production:
 | `BETTER_AUTH_SECRET` | yes | **At least 32 characters**, and it must not contain `change-this`, `your-secret`, or `REPLACE` — the config schema rejects placeholder secrets outright. `openssl rand -base64 48` is fine. Not rotatable without user-visible loss — see [Rotating `BETTER_AUTH_SECRET`](#rotating-better_auth_secret) |
 | `ENV` | yes | `production`. This is the one the backend's config reads; leaving it unset silently gives you development behaviour (pretty-printed logs, `development` as the Sentry environment, password-reset URLs written to the debug log) |
 | `NODE_ENV` | yes | `production`. Separate from `ENV` and **not interchangeable with it**: `NODE_ENV` is Node's own switch, which package managers use to prune devDependencies and libraries use to pick dev-only warnings and slow paths. Set both |
-| `FRONTEND_URL` | yes | Your public HTTPS origin. Also the Better Auth trusted origin |
-| `BACKEND_URL` | yes | Same origin — everything is served from one host behind nginx |
-| `BETTER_AUTH_URL` | for MCP OAuth | Your public HTTPS origin. See [Connecting AI assistants](#connecting-ai-assistants-mcp) |
+| `PUBLIC_HOST` | yes (compose) | Bare domain, e.g. `freundebuch.example.com` — no scheme, no port, like `WEBAUTHN_RP_ID`. `docker-compose.prod.yml` derives `FRONTEND_URL`, `BACKEND_URL`, the default `BETTER_AUTH_URL` and the Traefik router rules from it and refuses to start without it |
+| `FRONTEND_URL` | yes | Your public HTTPS origin. Also the Better Auth trusted origin. Set by compose from `PUBLIC_HOST` |
+| `BACKEND_URL` | yes | Same origin — everything is served from one host behind nginx. Set by compose from `PUBLIC_HOST` |
+| `BETTER_AUTH_URL` | for MCP OAuth | Your public HTTPS origin; compose defaults it to `https://$PUBLIC_HOST`. Leave it unset or keep it equal to that. See [Connecting AI assistants](#connecting-ai-assistants-mcp) |
 | `TRUST_PROXY` | behind a proxy | `true` so rate limiting uses the real client IP from `X-Forwarded-For` |
 | `TRUSTED_PROXY_HOPS` | rarely | How many proxies front the app; the client is that many entries from the right of `X-Forwarded-For`. Default `1`, which is right whenever nginx resolves the client itself (see [nginx](#nginx)). Only raise it when realip is off, e.g. `2` for Traefik → nginx |
 | `WEBAUTHN_RP_ID` | yes | Bare domain, e.g. `freundebuch.example.com` — no scheme, no port. Only passkeys read it, but `docker-compose.prod.yml` requires it because the fallback (`localhost`) fails in a way nobody notices until a user tries to register one |

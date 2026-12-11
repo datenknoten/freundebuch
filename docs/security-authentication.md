@@ -80,6 +80,10 @@ The MCP server decides on the `Authorization` header's scheme: `Bearer` goes thr
 4. **One-time display** — app passwords are shown once at creation and only identified by name and prefix afterwards
 5. **No credential sharing with AI clients** — an MCP connector holds a scoped, expiring OAuth token, never your password
 
+### Accepted risks
+
+- **Sign-up enumeration.** Sign-up tells whether an email address already has an account (422 `USER_ALREADY_EXISTS`). To close this, sign-in would need a verified email address, which locks out every account created while the instance had no SMTP. Mitigations: per-IP rate limits (the nginx zone on the `/api/auth/` credential paths and Better Auth's own limiter) and `DISABLE_SIGNUP=true` on private instances.
+
 ## References
 
 - [Better Auth documentation](https://www.better-auth.com/docs)
