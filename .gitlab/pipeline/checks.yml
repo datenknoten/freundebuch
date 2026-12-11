@@ -147,6 +147,8 @@ dependency-audit:
 danger:
   extends: .node
   stage: check
+  # Token-holding job: never restore a cache that another pipeline wrote.
+  cache: []
   # Needs the clover reports the checks job publishes.
   needs: [checks]
   rules:
