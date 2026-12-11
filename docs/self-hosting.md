@@ -96,6 +96,7 @@ matter in production:
 | `NOMINATIM_CONTACT_EMAIL` | recommended | OSM's usage policy wants a contact address; without one, geocoding may get rate-limited |
 | `LOG_LEVEL` | no | `info` by default |
 | `SENTRY_DSN` | no | Error tracking, off when unset |
+| `SENTRY_TUNNEL_DSN` | with frontend Sentry | The frontend's public DSN (the `PUBLIC_SENTRY_DSN` the frontend was built with). `/api/sentry-tunnel` forwards only envelopes for this project and answers 404 while it is unset |
 | `CREDENTIALS_ENCRYPTION_KEY` | recommended | Dedicated key (≥ 32 characters, e.g. `openssl rand -hex 32`) for the notification credentials at rest. Unset, they are keyed by `BETTER_AUTH_SECRET`. See [Rotating `BETTER_AUTH_SECRET`](#rotating-better_auth_secret) |
 | `CREDENTIALS_ENCRYPTION_KEY_PREVIOUS` | during a key rotation | The old `CREDENTIALS_ENCRYPTION_KEY`, read-only, until the boot backfill has re-encrypted everything |
 | `POSTGIS_ADDRESS_ENABLED` | no | Turn on only after running the OSM import — see [postgis-address-autocomplete.md](./postgis-address-autocomplete.md) |

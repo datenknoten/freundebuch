@@ -146,7 +146,10 @@ export async function createApp(options: AppOptions) {
   );
   app.route(
     '/api/sentry-tunnel',
-    createSentryTunnelRoutes({ ...services, rateLimitMiddleware: rateLimit('sentryTunnel') }),
+    createSentryTunnelRoutes({
+      rateLimitMiddleware: rateLimit('sentryTunnel'),
+      tunnelDsn: config.SENTRY_TUNNEL_DSN,
+    }),
   );
   app.route(
     '/api/address-lookup',

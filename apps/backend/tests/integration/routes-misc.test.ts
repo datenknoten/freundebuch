@@ -1,10 +1,12 @@
 import { parseWith } from '@datenknoten/kit/schema';
 import { UserResponseSchema } from '@freundebuch/shared';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { Config } from '../../src/config.js';
 
 import {
   type AuthTestContext,
   completeTestUserOnboarding,
+  createAppWithConfig,
   setupAuthTests,
   teardownAuthTests,
 } from './auth.helpers.js';
@@ -65,11 +67,40 @@ describe('Misc routes', () => {
   });
 
   describe('sentry tunnel', () => {
-    async function tunnel(body: string) {
-      return context.app.fetch(
-        new Request('http://localhost/api/sentry-tunnel', { method: 'POST', body }),
-      );
+    const TUNNEL_DSN = 'https://publickey@o1.ingest.sentry.io/42';
+
+    function envelopeFor(dsn: string) {
+      return `${JSON.stringify({ dsn })}\n{}\n`;
     }
+
+    async function tunnel(
+      body: string,
+      overrides: Partial<Config> = { SENTRY_TUNNEL_DSN: TUNNEL_DSN },
+    ) {
+      const app = await createAppWithConfig(context, overrides);
+      return app.fetch(new Request('http://localhost/api/sentry-tunnel', { method: 'POST', body }));
+    }
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('answers 404 when no tunnel DSN is configured', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch');
+
+      const res = await tunnel(envelopeFor(TUNNEL_DSN), {});
+
+      expect(res.status).toBe(404);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it('refuses to boot with a tunnel DSN outside the Sentry ingest hosts', async () => {
+      await expect(
+        createAppWithConfig(context, {
+          SENTRY_TUNNEL_DSN: 'https://publickey@sentry.example.com/42',
+        }),
+      ).rejects.toThrow('SENTRY_TUNNEL_DSN must be a Sentry ingest DSN');
+    });
 
     it('rejects an unparseable envelope header', async () => {
       const res = await tunnel('not-json\n{}\n');
@@ -77,9 +108,31 @@ describe('Misc routes', () => {
     });
 
     it('rejects a non-Sentry ingest host (SSRF guard)', async () => {
-      const envelope = `${JSON.stringify({ dsn: 'https://abc@evil.example.com/1' })}\n{}\n`;
-      const res = await tunnel(envelope);
+      const res = await tunnel(envelopeFor('https://abc@evil.example.com/1'));
       expect(res.status).toBe(400);
+    });
+
+    it('rejects another Sentry project', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch');
+
+      const res = await tunnel(envelopeFor('https://publickey@o1.ingest.sentry.io/7'));
+
+      expect(res.status).toBe(400);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it('forwards an envelope for the configured project', async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValue(new Response('{}', { status: 200 }));
+
+      const res = await tunnel(envelopeFor(TUNNEL_DSN));
+
+      expect(res.status).toBe(200);
+      expect(fetchSpy).toHaveBeenCalledWith(
+        'https://o1.ingest.sentry.io/api/42/envelope/',
+        expect.objectContaining({ method: 'POST', redirect: 'manual' }),
+      );
     });
   });
 
