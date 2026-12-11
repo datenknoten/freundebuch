@@ -44,7 +44,7 @@ describe('OAuthApi', () => {
 
   describe('getClient', () => {
     it('returns the registered client', async () => {
-      const client = { clientId: 'abc', name: 'Claude', icon: null };
+      const client = { clientId: 'abc', name: 'Claude', icon: null, redirectHosts: ['claude.ai'] };
       fetchMock.mockResolvedValueOnce(jsonResponse(client));
 
       await expect(createApi().getClient('abc')).resolves.toEqual(client);
