@@ -44,5 +44,15 @@ describe('loadConfig', () => {
         /DATABASE_URL[\s\S]*LOG_LEVEL|LOG_LEVEL[\s\S]*DATABASE_URL/,
       );
     });
+
+    it('rejects the placeholder secret from .env.example', () => {
+      const env = {
+        ...TEST_ENV,
+        BETTER_AUTH_SECRET: 'your-better-auth-secret-change-this-in-production',
+      };
+
+      expect(() => loadConfig(env)).toThrow(ConfigurationError);
+      expect(() => loadConfig(env)).toThrow(/BETTER_AUTH_SECRET/);
+    });
   });
 });

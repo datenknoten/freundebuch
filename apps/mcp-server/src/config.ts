@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { LOG_LEVELS } from '@datenknoten/kit/logger';
 import { parseEnv } from '@datenknoten/kit/schema';
+import { SecretType } from '@freundebuch/backend/utils/secret-type.js';
 import { type } from 'arktype';
 
 const BooleanString = type('"true" | "false" | "TRUE" | "FALSE" | "1" | "0"').pipe(
@@ -24,7 +25,8 @@ const ConfigSchema = type({
   // bearer tokens via getMcpSession; it must use the same secret and database
   // as the authorization server so token lookups resolve. Declared here so a
   // missing secret fails fast at boot rather than on the first OAuth request.
-  BETTER_AUTH_SECRET: 'string >= 32',
+  // Same rules as the backend: a copied placeholder is rejected.
+  BETTER_AUTH_SECRET: SecretType,
   // Public origin of this deployment (e.g. https://freundebuch.example.com),
   // used to build the RFC 9728 `resource_metadata` URL in the 401 Bearer
   // challenge. Optional: when unset, it is derived per-request from the

@@ -2,20 +2,10 @@ import path from 'node:path';
 import { LOG_LEVELS } from '@datenknoten/kit/logger';
 import { parseEnv } from '@datenknoten/kit/schema';
 import { type } from 'arktype';
+import { SecretType } from './utils/secret-type.js';
 
 const BooleanString = type('"true" | "false" | "TRUE" | "FALSE" | "1" | "0" | boolean').pipe(
   (result) => result === 'true' || result === '1' || result === 'TRUE' || result === true,
-);
-
-// The dev compose default and .env.example placeholders are rejected on
-// purpose, so a copied dev secret cannot reach production. narrow() rather
-// than and(/regex/) because the arktype summary for a negative lookahead is
-// `must be matched by /^(?!...)/`, which tells the operator nothing.
-const PLACEHOLDER_SECRET = /change-this|your-secret|REPLACE/;
-const SecretType = type('string >= 32').narrow((value, ctx) =>
-  PLACEHOLDER_SECRET.test(value) === true
-    ? ctx.mustBe('a generated secret (e.g. `openssl rand -hex 32`), not the placeholder')
-    : true,
 );
 
 // Validate the connection string shape at boot rather than failing on first
