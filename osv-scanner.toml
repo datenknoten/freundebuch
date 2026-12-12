@@ -1,0 +1,152 @@
+# Advisories that the dependency-audit job ignores. Each entry has no fix
+# within the current major version, or no fix at all, and does not reach a
+# code path that Freundebuch uses. The expiry date makes every entry come back
+# for review; remove an entry with the major upgrade that fixes it.
+
+# better-auth: fixed only in 1.7, which removes the `mcp` plugin that
+# apps/backend/src/lib/auth.ts uses. The upgrade is a separate migration.
+
+[[IgnoredVulns]]
+id = "GHSA-965c-763c-88jm"
+ignoreUntil = 2027-03-31
+reason = "Needs the Magic Link plugin and a social or Generic OAuth provider; neither is enabled."
+
+[[IgnoredVulns]]
+id = "GHSA-q84f-53jg-9ppm"
+ignoreUntil = 2027-03-31
+reason = "Needs the deviceAuthorization plugin, which is not enabled."
+
+[[IgnoredVulns]]
+id = "GHSA-r4xp-prcw-77qf"
+ignoreUntil = 2027-03-31
+reason = "Needs the OAuth Proxy plugin, which is not enabled."
+
+[[IgnoredVulns]]
+id = "GHSA-44jh-23m7-hpcf"
+ignoreUntil = 2027-03-31
+reason = "Needs rate-limit records in the database; Better Auth keeps them in memory here (no rateLimit.storage)."
+
+# @hono/node-server: fixed only in 2.x.
+
+[[IgnoredVulns]]
+id = "GHSA-rmxm-3fg6-px4f"
+ignoreUntil = 2027-03-31
+reason = "Affects serveStatic only; the backend and the MCP server do not use it."
+
+# @sveltejs/kit: fixed only in 3.x. The frontend builds with adapter-static,
+# so no SvelteKit server code runs in production.
+
+[[IgnoredVulns]]
+id = "GHSA-27mw-82g8-phjj"
+ignoreUntil = 2027-03-31
+reason = "Needs setHeaders with an untrusted cache-control value during prerendering; the frontend calls no setHeaders."
+
+[[IgnoredVulns]]
+id = "GHSA-3r8g-jcqq-3p5j"
+ignoreUntil = 2027-03-31
+reason = "Needs the experimental remote functions flag, which is off."
+
+[[IgnoredVulns]]
+id = "GHSA-6cf5-gc4q-fm3x"
+ignoreUntil = 2027-03-31
+reason = "Needs the experimental remote functions flag, which is off."
+
+[[IgnoredVulns]]
+id = "GHSA-pfhg-q3qv-9q6r"
+ignoreUntil = 2027-03-31
+reason = "Needs use:enhance form actions; the frontend has none."
+
+[[IgnoredVulns]]
+id = "GHSA-pxg6-pf52-xh8x"
+ignoreUntil = 2027-03-31
+reason = "cookie 0.6 comes with SvelteKit 2 and runs only in its server runtime, which adapter-static does not ship."
+
+# i18next: fixed only in 26.x.
+
+[[IgnoredVulns]]
+id = "GHSA-6jcc-5g8w-32mx"
+ignoreUntil = 2027-03-31
+reason = "Needs addResourceBundle with untrusted data; translations are bundled JSON files."
+
+# esbuild: fixed only in 0.28, a breaking release for vite 7.
+
+[[IgnoredVulns]]
+id = "GHSA-g7r4-m6w7-qqqr"
+ignoreUntil = 2027-03-31
+reason = "Affects the esbuild serve mode on Windows; vite does not use it and CI runs on Linux."
+
+# glob and minimatch: fixed only in new majors. Consumers are node-pg-migrate
+# (migration directory), pgtyped and testcontainers (dev), and the Sentry
+# bundler plugin (build). All patterns and paths come from the repository.
+
+[[IgnoredVulns]]
+id = "GHSA-3g3m-2fjr-6pw4"
+ignoreUntil = 2027-03-31
+reason = "Needs an AbortSignal to bound a glob walk; no consumer passes one."
+
+[[IgnoredVulns]]
+id = "GHSA-c6wh-w8c3-cv3g"
+ignoreUntil = 2027-03-31
+reason = "Needs an absolute ignore pattern under a root path with braces; all paths come from the repository."
+
+[[IgnoredVulns]]
+id = "GHSA-qxr8-q827-836c"
+ignoreUntil = 2027-03-31
+reason = "Needs attacker-controlled ignore patterns; all patterns come from the repository."
+
+[[IgnoredVulns]]
+id = "GHSA-c859-jr93-m5j4"
+ignoreUntil = 2027-03-31
+reason = "Needs minimatch.escape() on untrusted input; no consumer passes user input."
+
+[[IgnoredVulns]]
+id = "GHSA-g3hv-75wg-m249"
+ignoreUntil = 2027-03-31
+reason = "Needs attacker-controlled patterns; all patterns come from the repository."
+
+# Development and CI tools only; none of them ships in an image.
+
+[[IgnoredVulns]]
+id = "GHSA-5gmw-xhrv-c9v3"
+ignoreUntil = 2027-03-31
+reason = "tinypool 1 comes with the pgtyped CLI (dev); exploiting it needs a prototype pollution in the same process."
+
+[[IgnoredVulns]]
+id = "GHSA-85c8-ppgw-ccpr"
+ignoreUntil = 2027-03-31
+reason = "tinypool 1 comes with the pgtyped CLI (dev); exploiting it needs a prototype pollution in the same process."
+
+[[IgnoredVulns]]
+id = "GHSA-w5hq-g745-h8pq"
+ignoreUntil = 2027-03-31
+reason = "uuid 10 comes with testcontainers (dev); the advisory affects v3/v5/v6 with a caller buffer only."
+
+[[IgnoredVulns]]
+id = "GHSA-3x93-p86w-5jvh"
+ignoreUntil = 2027-03-31
+reason = "danger 12 (CI): affects danger.git.diffForFile on the local git platform; the dangerfile does not call it and CI uses the GitLab platform."
+
+[[IgnoredVulns]]
+id = "GHSA-h5c3-5r3r-rr8q"
+ignoreUntil = 2027-03-31
+reason = "Octokit 18 comes with danger 12 (CI) for the GitHub platform; this project runs danger on GitLab."
+
+[[IgnoredVulns]]
+id = "GHSA-rmvr-2pp2-xj38"
+ignoreUntil = 2027-03-31
+reason = "Octokit 18 comes with danger 12 (CI) for the GitHub platform; this project runs danger on GitLab."
+
+[[IgnoredVulns]]
+id = "GHSA-xx4v-prfh-6cgc"
+ignoreUntil = 2027-03-31
+reason = "Octokit 18 comes with danger 12 (CI) for the GitHub platform; this project runs danger on GitLab."
+
+[[IgnoredVulns]]
+id = "GHSA-8g77-54rh-46hx"
+ignoreUntil = 2027-03-31
+reason = "No fixed release. parse-git-config comes with danger (CI) and reads the runner's own .git/config."
+
+[[IgnoredVulns]]
+id = "GHSA-776f-qx25-q3cc"
+ignoreUntil = 2027-03-31
+reason = "xml2js 0.4 comes with danger-plugin-coverage (CI) and parses coverage reports that the same pipeline writes."

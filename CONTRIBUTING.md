@@ -97,7 +97,7 @@ Every merge request runs these GitLab CI jobs automatically:
 | `pgtyped-drift` | Committed `*.queries.ts` still match the migrated schema |
 | `migrations` | Every migration survives a down/up round trip |
 | `composer-audit` | PHP advisories (report-only) |
-| `dependency-audit` | Lockfile advisories via osv-scanner (report-only) |
+| `dependency-audit` | Lockfile advisories via osv-scanner (report-only); [`osv-scanner.toml`](osv-scanner.toml) lists the ignored advisories with a reason and an expiry date |
 | `danger` | Coverage tables, commit conventions, file naming (MR only) |
 | `docker-smoke` | Production images build and start (MR only) |
 
