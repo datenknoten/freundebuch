@@ -1,3 +1,61 @@
+## [4.0.0](https://gitlab.com/datenknoten/freundebuch/-/compare/v3.4.1...v4.0.0) (2026-12-12)
+
+### ⚠ BREAKING CHANGES
+
+* **mcp-server:** the MCP server refuses to boot with ENV=production
+unless BETTER_AUTH_URL is set; set it on the all-in-one container and on
+standalone mcp-server containers (docker-compose.prod.yml derives it
+from PUBLIC_HOST).
+* **config:** the nginx image no longer trusts all RFC1918 ranges
+for X-Forwarded-For; set NGINX_REAL_IP_FROM to the CIDR of the reverse
+proxy's Docker network.
+* **config:** docker-compose.prod.yml reads the public host from
+PUBLIC_HOST instead of hard-coding freundebuch.schumacher.im; set
+PUBLIC_HOST (and keep BETTER_AUTH_URL unset or equal to
+https://$PUBLIC_HOST) in .env.
+
+### Features
+
+* **backend:** Add CREDENTIALS_ENCRYPTION_KEY with rotatable v3 envelopes ([4166ad0](https://gitlab.com/datenknoten/freundebuch/-/commit/4166ad0bca9c18a6c2a297cbf0d204afaa192049))
+* **frontend:** Show the redirect host on the OAuth consent screen ([796efab](https://gitlab.com/datenknoten/freundebuch/-/commit/796efab1a16bfd068e22025e27988c40bed39ee4))
+* **shared:** Add redirect hosts to the OAuth client response ([c447121](https://gitlab.com/datenknoten/freundebuch/-/commit/c4471210377202a36808a13060fd75f9d2e08f57))
+
+### Bug Fixes
+
+* **backend:** Accept only the configured DSN in the Sentry tunnel ([3a6c2eb](https://gitlab.com/datenknoten/freundebuch/-/commit/3a6c2eba83ef4ad03d044ccfd715183ef6a7c8e7))
+* **backend:** Answer 404 for other users' CardDAV collections ([44d4329](https://gitlab.com/datenknoten/freundebuch/-/commit/44d432974d5d951b4a2246524f5cd738a1d8aaec))
+* **backend:** Answer 404 when listing sub-resources of a foreign owner ([f225613](https://gitlab.com/datenknoten/freundebuch/-/commit/f2256138c7103cddf31cdc53fe18e05503343382))
+* **backend:** Drop script URLs and malformed contacts from vCard imports ([65e7452](https://gitlab.com/datenknoten/freundebuch/-/commit/65e74529d279671e4f0aa3a624815fa00d98a33b))
+* **backend:** Escape usernames in failed DAV login logs ([a472b2c](https://gitlab.com/datenknoten/freundebuch/-/commit/a472b2c5692edb26c80df5cee613699e5c8a8bd0))
+* **backend:** Fetch vCard photos only from public addresses ([c61ef17](https://gitlab.com/datenknoten/freundebuch/-/commit/c61ef1717f7e053e71def2345ab2fab07d579854))
+* **backend:** Generate a random password for the seeded demo user ([f02ce47](https://gitlab.com/datenknoten/freundebuch/-/commit/f02ce47fdc5c2b1c048b44f30cc8b167ec9902b2))
+* **backend:** Hide the SabreDAV version and gate the browser plugin ([55787cf](https://gitlab.com/datenknoten/freundebuch/-/commit/55787cf4c5d329e7702fe378a5d0b7b51bb5c7d5))
+* **backend:** Keep webhook secrets and search terms out of Sentry ([b93d2ed](https://gitlab.com/datenknoten/freundebuch/-/commit/b93d2edac1129c5f8dd734e1cae686ddf6d6c260))
+* **backend:** Limit anonymous health responses to status and signup ([3c9fbbf](https://gitlab.com/datenknoten/freundebuch/-/commit/3c9fbbf33be1f83123b2a41253ee07cb742c905e))
+* **backend:** Refuse redirects and cap lookup inputs on outbound calls ([eec0555](https://gitlab.com/datenknoten/freundebuch/-/commit/eec0555f903938c87a66e63d1875c941ec49bf1c))
+* **backend:** Require consent before issuing MCP authorization codes ([b8c779c](https://gitlab.com/datenknoten/freundebuch/-/commit/b8c779ccc7a24e1aaa34a0b8059b8d2ea07e8344))
+* **backend:** Return 404 instead of 500 for bad circle and search input ([c04f042](https://gitlab.com/datenknoten/freundebuch/-/commit/c04f042677f276274bd9b658773632bea7abc1e0))
+* **backend:** Revoke DAV and MCP credentials on password reset ([ca116fd](https://gitlab.com/datenknoten/freundebuch/-/commit/ca116fd9822a1e42c464dc51f7daa1fd93b6db34))
+* **backend:** Store MCP OAuth tokens hashed and rotate refresh tokens ([fcd9157](https://gitlab.com/datenknoten/freundebuch/-/commit/fcd9157789b67e6e4cd1ea892e69e761f05b4a22))
+* **backend:** Validate Matrix homeserver addresses at connect time ([3675c2e](https://gitlab.com/datenknoten/freundebuch/-/commit/3675c2e198a4ac97faaec6b927394a042acfc0f5))
+* **config:** Drop capabilities and make production containers read-only ([33a3763](https://gitlab.com/datenknoten/freundebuch/-/commit/33a3763f5a57e5238b8fc922c791592801c2491e))
+* **config:** Require NGINX_REAL_IP_FROM for the production nginx ([b589054](https://gitlab.com/datenknoten/freundebuch/-/commit/b589054cfd4e3c96983e187840a650d33ca740f2))
+* **config:** Require PUBLIC_HOST in the production compose file ([75317db](https://gitlab.com/datenknoten/freundebuch/-/commit/75317db11dd02d93d0d6cc9032f306a8d05e2152))
+* **config:** Send security headers, CSP and HSTS on every response ([ba3d289](https://gitlab.com/datenknoten/freundebuch/-/commit/ba3d289cb479df8231bce74f93ef45c04bd5de28))
+* **dx:** Bind development services to localhost and run SabreDAV unprivileged ([0b7d6e0](https://gitlab.com/datenknoten/freundebuch/-/commit/0b7d6e0a569df247722103eaa99150b1acd4cc30))
+* **frontend:** Add a hash-based Content-Security-Policy ([21c2397](https://gitlab.com/datenknoten/freundebuch/-/commit/21c2397ef2e41a3b030c5c75e0a8b17eea82107f))
+* **frontend:** Render only http and https links for friend URLs ([b24c9b9](https://gitlab.com/datenknoten/freundebuch/-/commit/b24c9b9dbd2227cfb62f3ad007954c7fa647fed4))
+* **mcp-server:** Expire idle MCP sessions and cap them per user ([0c00290](https://gitlab.com/datenknoten/freundebuch/-/commit/0c00290e51e60976b728d606be0a0c68022f10f2))
+* **mcp-server:** Reject placeholder BETTER_AUTH_SECRET values at boot ([9514796](https://gitlab.com/datenknoten/freundebuch/-/commit/9514796451dc14339b6eb137155905d63f73d61f))
+* **mcp-server:** Require BETTER_AUTH_URL when ENV=production ([6001790](https://gitlab.com/datenknoten/freundebuch/-/commit/600179060edeac31d0fe7612ca3bd8706b5eb71c))
+* **mcp-server:** Validate date filters in list_encounters ([c583e46](https://gitlab.com/datenknoten/freundebuch/-/commit/c583e464140072e7e054f5bebc4e0789f1d3a537))
+* **shared:** Validate circle ids in circle input and search filters ([e4410f2](https://gitlab.com/datenknoten/freundebuch/-/commit/e4410f226e887ce89971db9c35e484b717bd808c))
+* **shared:** Validate the Telegram bot token format ([40fd08d](https://gitlab.com/datenknoten/freundebuch/-/commit/40fd08d106aa9dbd4faacb1ffe40ea84f5b64b60))
+
+### Code Refactoring
+
+* **shared:** Make readiness details optional ([25bb958](https://gitlab.com/datenknoten/freundebuch/-/commit/25bb9580ad14b547fdd6f13e45de94d03b4e42c5))
+
 ## [3.4.1](https://gitlab.com/datenknoten/freundebuch/-/compare/v3.4.0...v3.4.1) (2026-12-11)
 
 ### Bug Fixes
