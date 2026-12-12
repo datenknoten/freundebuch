@@ -15,11 +15,13 @@ const ListEncountersInputSchema = type({
     .describe('Number of encounters per page', 'self')
     .default(20),
   'friendId?': type('string.uuid').describe('Filter to encounters with a specific friend', 'self'),
-  'fromDate?': type('string').describe(
+  // Validated like the create/edit dates: a malformed value would otherwise
+  // reach the date cast in SQL and fail there with a 500.
+  'fromDate?': IsoDateStringSchema.describe(
     'Filter encounters from this date (ISO 8601 format, e.g. "2024-01-01")',
     'self',
   ),
-  'toDate?': type('string').describe(
+  'toDate?': IsoDateStringSchema.describe(
     'Filter encounters up to this date (ISO 8601 format, e.g. "2024-12-31")',
     'self',
   ),

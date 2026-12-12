@@ -708,6 +708,21 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
         const data = parseToolJson(PaginatedListSchema, body);
         expect(data.data.length).toBeGreaterThanOrEqual(1);
       });
+
+      it('rejects a malformed date filter as invalid arguments', async () => {
+        const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
+        const { status, body } = await callTool(
+          baseUrl,
+          'list_encounters',
+          { fromDate: 'banana' },
+          { email, password, sessionId },
+        );
+
+        expect(status).toBe(200);
+        const { isError, text } = parseToolCall(body);
+        expect(isError).toBe(true);
+        expect(text).toContain('Invalid arguments for tool list_encounters');
+      });
     });
 
     describe('create_encounter', () => {
