@@ -2,24 +2,26 @@
   "packages": [
     {
       "name": "guzzlehttp/psr7",
-      "version": "2.8.0",
-      "version_normalized": "2.8.0.0",
+      "version": "2.13.7",
+      "version_normalized": "2.13.7.0",
       "source": {
         "type": "git",
         "url": "https://github.com/guzzle/psr7.git",
-        "reference": "21dc724a0583619cd1652f673303492272778051"
+        "reference": "efbd6638fa19e42cefbe89ed4f3467ed473991bb"
       },
       "dist": {
         "type": "zip",
-        "url": "https://api.github.com/repos/guzzle/psr7/zipball/21dc724a0583619cd1652f673303492272778051",
-        "reference": "21dc724a0583619cd1652f673303492272778051",
+        "url": "https://api.github.com/repos/guzzle/psr7/zipball/efbd6638fa19e42cefbe89ed4f3467ed473991bb",
+        "reference": "efbd6638fa19e42cefbe89ed4f3467ed473991bb",
         "shasum": ""
       },
       "require": {
         "php": "^7.2.5 || ^8.0",
         "psr/http-factory": "^1.0",
         "psr/http-message": "^1.1 || ^2.0",
-        "ralouphie/getallheaders": "^3.0"
+        "ralouphie/getallheaders": "^3.0",
+        "symfony/deprecation-contracts": "^2.5 || ^3.0",
+        "symfony/polyfill-php80": "^1.25"
       },
       "provide": {
         "psr/http-factory-implementation": "1.0",
@@ -27,13 +29,15 @@
       },
       "require-dev": {
         "bamarni/composer-bin-plugin": "^1.8.2",
-        "http-interop/http-factory-tests": "0.9.0",
-        "phpunit/phpunit": "^8.5.44 || ^9.6.25"
+        "http-interop/http-factory-tests": "1.1.0",
+        "jshttp/mime-db": "1.54.0.1",
+        "phpunit/phpunit": "^8.5.52 || ^9.6.34"
       },
       "suggest": {
         "laminas/laminas-httphandlerrunner": "Emit PSR-7 responses"
       },
-      "time": "2025-08-23T21:21:41+00:00",
+      "time": "2026-12-06T00:13:21+00:00",
+      "published-time": "2026-12-06T00:14:32+00:00",
       "type": "library",
       "extra": {
         "bamarni-bin": {
@@ -101,7 +105,7 @@
       ],
       "support": {
         "issues": "https://github.com/guzzle/psr7/issues",
-        "source": "https://github.com/guzzle/psr7/tree/2.8.0"
+        "source": "https://github.com/guzzle/psr7/tree/2.13.7"
       },
       "funding": [
         {
@@ -2805,23 +2809,24 @@
     },
     {
       "name": "symfony/deprecation-contracts",
-      "version": "v3.6.0",
-      "version_normalized": "3.6.0.0",
+      "version": "v3.8.1",
+      "version_normalized": "3.8.1.0",
       "source": {
         "type": "git",
         "url": "https://github.com/symfony/deprecation-contracts.git",
-        "reference": "63afe740e99a13ba87ec199bb07bbdee937a5b62"
+        "reference": "feb1edf4e546af3b85c5caebe8359a20db230ca3"
       },
       "dist": {
         "type": "zip",
-        "url": "https://api.github.com/repos/symfony/deprecation-contracts/zipball/63afe740e99a13ba87ec199bb07bbdee937a5b62",
-        "reference": "63afe740e99a13ba87ec199bb07bbdee937a5b62",
+        "url": "https://api.github.com/repos/symfony/deprecation-contracts/zipball/feb1edf4e546af3b85c5caebe8359a20db230ca3",
+        "reference": "feb1edf4e546af3b85c5caebe8359a20db230ca3",
         "shasum": ""
       },
       "require": {
         "php": ">=8.1"
       },
-      "time": "2024-09-25T14:21:43+00:00",
+      "time": "2026-09-16T14:15:10+00:00",
+      "published-time": "2026-11-04T11:25:34+00:00",
       "type": "library",
       "extra": {
         "thanks": {
@@ -2829,7 +2834,7 @@
           "name": "symfony/contracts"
         },
         "branch-alias": {
-          "dev-main": "3.6-dev"
+          "dev-main": "3.8-dev"
         }
       },
       "installation-source": "dist",
@@ -2855,7 +2860,7 @@
       "description": "A generic function and convention to trigger deprecation notices",
       "homepage": "https://symfony.com",
       "support": {
-        "source": "https://github.com/symfony/deprecation-contracts/tree/v3.6.0"
+        "source": "https://github.com/symfony/deprecation-contracts/tree/v3.8.1"
       },
       "funding": [
         {
@@ -2864,6 +2869,10 @@
         },
         {
           "url": "https://github.com/fabpot",
+          "type": "github"
+        },
+        {
+          "url": "https://github.com/nicolas-grekas",
           "type": "github"
         },
         {
@@ -2948,24 +2957,113 @@
       "install-path": "../symfony/options-resolver"
     },
     {
-      "name": "symfony/process",
-      "version": "v7.4.3",
-      "version_normalized": "7.4.3.0",
+      "name": "symfony/polyfill-php80",
+      "version": "v1.43.0",
+      "version_normalized": "1.43.0.0",
       "source": {
         "type": "git",
-        "url": "https://github.com/symfony/process.git",
-        "reference": "2f8e1a6cdf590ca63715da4d3a7a3327404a523f"
+        "url": "https://github.com/symfony/polyfill-php80.git",
+        "reference": "9c6a5d6b01ca51d486c813e9a9c0ed55f208bb74"
       },
       "dist": {
         "type": "zip",
-        "url": "https://api.github.com/repos/symfony/process/zipball/2f8e1a6cdf590ca63715da4d3a7a3327404a523f",
-        "reference": "2f8e1a6cdf590ca63715da4d3a7a3327404a523f",
+        "url": "https://api.github.com/repos/symfony/polyfill-php80/zipball/9c6a5d6b01ca51d486c813e9a9c0ed55f208bb74",
+        "reference": "9c6a5d6b01ca51d486c813e9a9c0ed55f208bb74",
+        "shasum": ""
+      },
+      "require": {
+        "php": ">=7.2"
+      },
+      "time": "2026-09-25T15:50:05+00:00",
+      "published-time": "2026-09-30T10:23:35+00:00",
+      "type": "library",
+      "extra": {
+        "thanks": {
+          "url": "https://github.com/symfony/polyfill",
+          "name": "symfony/polyfill"
+        }
+      },
+      "installation-source": "dist",
+      "autoload": {
+        "files": [
+          "bootstrap.php"
+        ],
+        "psr-4": {
+          "Symfony\\Polyfill\\Php80\\": ""
+        },
+        "classmap": [
+          "Resources/stubs"
+        ]
+      },
+      "notification-url": "https://packagist.org/downloads/",
+      "license": [
+        "MIT"
+      ],
+      "authors": [
+        {
+          "name": "Ion Bazan",
+          "email": "ion.bazan@gmail.com"
+        },
+        {
+          "name": "Nicolas Grekas",
+          "email": "p@tchwork.com"
+        },
+        {
+          "name": "Symfony Community",
+          "homepage": "https://symfony.com/contributors"
+        }
+      ],
+      "description": "Symfony polyfill backporting some PHP 8.0+ features to lower PHP versions",
+      "homepage": "https://symfony.com",
+      "keywords": [
+        "compatibility",
+        "polyfill",
+        "portable",
+        "shim"
+      ],
+      "support": {
+        "source": "https://github.com/symfony/polyfill-php80/tree/v1.43.0"
+      },
+      "funding": [
+        {
+          "url": "https://symfony.com/sponsor",
+          "type": "custom"
+        },
+        {
+          "url": "https://github.com/fabpot",
+          "type": "github"
+        },
+        {
+          "url": "https://github.com/nicolas-grekas",
+          "type": "github"
+        },
+        {
+          "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
+          "type": "tidelift"
+        }
+      ],
+      "install-path": "../symfony/polyfill-php80"
+    },
+    {
+      "name": "symfony/process",
+      "version": "v7.4.26",
+      "version_normalized": "7.4.26.0",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/symfony/process.git",
+        "reference": "1896d3ad5212d058d68fde0b9b135ada6d327d33"
+      },
+      "dist": {
+        "type": "zip",
+        "url": "https://api.github.com/repos/symfony/process/zipball/1896d3ad5212d058d68fde0b9b135ada6d327d33",
+        "reference": "1896d3ad5212d058d68fde0b9b135ada6d327d33",
         "shasum": ""
       },
       "require": {
         "php": ">=8.2"
       },
-      "time": "2025-12-19T10:00:43+00:00",
+      "time": "2026-12-08T08:52:26+00:00",
+      "published-time": "2026-12-10T12:09:45+00:00",
       "type": "library",
       "installation-source": "dist",
       "autoload": {
@@ -2993,7 +3091,7 @@
       "description": "Executes commands in sub-processes",
       "homepage": "https://symfony.com",
       "support": {
-        "source": "https://github.com/symfony/process/tree/v7.4.3"
+        "source": "https://github.com/symfony/process/tree/v7.4.26"
       },
       "funding": [
         {
