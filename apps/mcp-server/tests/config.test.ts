@@ -9,7 +9,7 @@ describe('loadConfig', () => {
       const config = loadConfig({
         DATABASE_URL: TEST_ENV.DATABASE_URL,
         BETTER_AUTH_SECRET: TEST_ENV.BETTER_AUTH_SECRET,
-        ENV: 'production',
+        ENV: 'development',
       });
 
       expect(config).toMatchObject({
@@ -22,6 +22,18 @@ describe('loadConfig', () => {
         FRONTEND_URL: 'http://localhost:5173',
       });
       expect(config.BETTER_AUTH_URL).toBeUndefined();
+    });
+  });
+
+  describe('in production', () => {
+    it('requires BETTER_AUTH_URL', () => {
+      const env = { ...TEST_ENV, ENV: 'production' };
+
+      expect(() => loadConfig(env)).toThrow(ConfigurationError);
+      expect(() => loadConfig(env)).toThrow(/BETTER_AUTH_URL is required/);
+      expect(loadConfig({ ...env, BETTER_AUTH_URL: 'https://fb.example' }).BETTER_AUTH_URL).toBe(
+        'https://fb.example',
+      );
     });
   });
 

@@ -45,6 +45,9 @@ under [nginx](#nginx). Everything else on this page applies unchanged; the
 five-container split is what the maintainer runs and what
 `docker-compose.prod.yml` describes.
 
+Set `BETTER_AUTH_URL` to your public HTTPS origin on this container: the MCP
+server inside it runs with `ENV=production` and refuses to start without it.
+
 The all-in-one image runs supervisord and the nginx master as root; prefer
 `docker-compose.prod.yml`, whose services run read-only without
 capabilities.
@@ -127,7 +130,7 @@ matter in production:
 | `DATABASE_URL` | yes | The same database as the backend |
 | `ENV` | yes | `production`. No default — the MCP server refuses to boot without it, deliberately |
 | `BETTER_AUTH_SECRET` | yes | **Byte-identical to the backend's.** It co-locates a Better Auth instance to validate OAuth tokens; a different secret means every token lookup fails |
-| `BETTER_AUTH_URL` | for MCP OAuth | Same value as the backend's |
+| `BETTER_AUTH_URL` | yes (`ENV=production`) | Same value as the backend's. The MCP server refuses to boot in production without it: otherwise it would build the OAuth challenge URL from the client-supplied `Host` header. `docker-compose.prod.yml` sets it from `PUBLIC_HOST` |
 | `MCP_PORT` | no | `3100` by default |
 
 ### Database

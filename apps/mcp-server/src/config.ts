@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { ConfigurationError } from '@datenknoten/kit';
 import { LOG_LEVELS } from '@datenknoten/kit/logger';
 import { parseEnv } from '@datenknoten/kit/schema';
 import { SecretType } from '@freundebuch/backend/utils/secret-type.js';
@@ -29,8 +30,8 @@ const ConfigSchema = type({
   BETTER_AUTH_SECRET: SecretType,
   // Public origin of this deployment (e.g. https://freundebuch.example.com),
   // used to build the RFC 9728 `resource_metadata` URL in the 401 Bearer
-  // challenge. Optional: when unset, it is derived per-request from the
-  // X-Forwarded-Proto / Host headers set by nginx.
+  // challenge. Required when ENV=production (see loadConfig); in development
+  // it is derived per-request from the X-Forwarded-Proto / Host headers.
   'BETTER_AUTH_URL?': 'string > 0',
   // The remaining keys configure the co-located Better Auth instance exactly as
   // the backend configures its own (see AuthConfig in the backend's lib/auth.ts).
@@ -57,5 +58,11 @@ export function loadConfig(
   env: Record<string, string | undefined> = process.env,
 ) {
   const config: Config = parseEnv(ConfigSchema, env);
+  // Without it the challenge URL comes from the client-supplied Host header,
+  // so a forged Host could point OAuth clients at another authorization
+  // server.
+  if (config.ENV === 'production' && config.BETTER_AUTH_URL === undefined) {
+    throw new ConfigurationError('BETTER_AUTH_URL is required when ENV=production');
+  }
   return config;
 }
