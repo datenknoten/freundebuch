@@ -1,7 +1,7 @@
 import {
-  OAuthClientResponseSchema,
   type OAuthConsentInputSchema,
   OAuthConsentResponseSchema,
+  OAuthPublicClientResponseSchema,
 } from '$shared';
 import type { ApiClient } from './api-client.js';
 
@@ -19,16 +19,16 @@ export class OAuthApi {
 
   public getClient(clientId: string) {
     return this.client.request(
-      OAuthClientResponseSchema,
-      `/api/auth/oauth2/client/${encodeURIComponent(clientId)}`,
+      OAuthPublicClientResponseSchema,
+      `/api/auth/oauth2/public-client?client_id=${encodeURIComponent(clientId)}`,
     );
   }
 
   /** Resolves the client callback to redirect to, for a grant and for a denial alike. */
-  public submitConsent(consentCode: string, isAccepted: boolean) {
+  public submitConsent(oauthQuery: string, isAccepted: boolean) {
     const input = {
       accept: isAccepted,
-      consent_code: consentCode,
+      oauth_query: oauthQuery,
     } satisfies typeof OAuthConsentInputSchema.inferIn;
     return this.client.request(OAuthConsentResponseSchema, '/api/auth/oauth2/consent', {
       method: 'POST',

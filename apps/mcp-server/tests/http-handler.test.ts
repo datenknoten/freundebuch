@@ -11,11 +11,11 @@ import type { Services } from '../src/utils/service-factory.js';
 const BASIC_CREDENTIALS = `Basic ${Buffer.from('user@example.com:xxxx-xxxx').toString('base64')}`;
 
 const verifyAppPassword = vi.fn();
-const getMcpSession = vi.fn();
+const getJwks = vi.fn();
 
 const auth: Auth = {
   handler: vi.fn(),
-  api: { getSession: vi.fn(), listPasskeys: vi.fn(), getMcpSession },
+  api: { getSession: vi.fn(), listPasskeys: vi.fn(), getJwks },
 };
 // The handler reaches only the app-password check before these tests end.
 const services = { appPasswords: { verifyAppPassword } } as unknown as Services;
@@ -42,6 +42,7 @@ describe('createMcpRequestHandler', () => {
         sessions: new Map<string, Session>(),
         pool,
         auth,
+        oauth: { issuer: 'http://localhost:5173/api/auth', audience: 'http://localhost:5173/mcp' },
       }),
     );
     await new Promise<void>((resolve) => httpServer.listen(0, resolve));
@@ -80,9 +81,9 @@ describe('createMcpRequestHandler', () => {
 
   describe('when bearer token verification fails', () => {
     it('treats the request as unauthenticated and answers 401 with a Bearer challenge', async () => {
-      getMcpSession.mockRejectedValueOnce(new Error('token store unavailable'));
+      getJwks.mockResolvedValue({ keys: [] });
 
-      const response = await postMcp('Bearer some-token');
+      const response = await postMcp('Bearer abc');
 
       expect(response.status).toBe(401);
       expect(response.headers.get('www-authenticate')).toContain('Bearer resource_metadata=');

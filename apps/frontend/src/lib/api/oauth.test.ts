@@ -43,33 +43,34 @@ describe('OAuthApi', () => {
   });
 
   describe('getClient', () => {
-    it('returns the registered client', async () => {
-      const client = { clientId: 'abc', name: 'Claude', icon: null, redirectHosts: ['claude.ai'] };
+    it('requests the public client by query parameter and returns its name', async () => {
+      const client = { client_id: 'c1', client_name: 'Claude' };
       fetchMock.mockResolvedValueOnce(jsonResponse(client));
 
-      await expect(createApi().getClient('abc')).resolves.toEqual(client);
+      await expect(createApi().getClient('c1')).resolves.toEqual(client);
+      expect(String(sentRequest()[0])).toBe('/api/auth/oauth2/public-client?client_id=c1');
     });
   });
 
   describe('submitConsent', () => {
-    it('sends the decision with the snake_case consent code', async () => {
-      fetchMock.mockResolvedValueOnce(jsonResponse({ redirectURI: 'https://client.example/cb' }));
+    it('sends the decision with the signed OAuth query', async () => {
+      fetchMock.mockResolvedValueOnce(
+        jsonResponse({ redirect: true, url: 'https://client.example/cb?code=x' }),
+      );
 
-      const consent = await createApi().submitConsent('code-1', true);
+      const consent = await createApi().submitConsent('q', true);
 
-      expect(consent.redirectURI).toBe('https://client.example/cb');
+      expect(consent.url).toBe('https://client.example/cb?code=x');
       expect(JSON.parse(String(sentRequest()[1]?.body))).toEqual({
         accept: true,
-        consent_code: 'code-1',
+        oauth_query: 'q',
       });
     });
 
     it('throws ValidationError when the redirect is no URL', async () => {
-      fetchMock.mockResolvedValueOnce(jsonResponse({ redirectURI: 'not a url' }));
+      fetchMock.mockResolvedValueOnce(jsonResponse({ redirect: true, url: 'not a url' }));
 
-      await expect(createApi().submitConsent('code-1', false)).rejects.toBeInstanceOf(
-        ValidationError,
-      );
+      await expect(createApi().submitConsent('q', false)).rejects.toBeInstanceOf(ValidationError);
     });
   });
 });

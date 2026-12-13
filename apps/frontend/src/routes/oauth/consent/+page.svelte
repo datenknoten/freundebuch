@@ -6,24 +6,35 @@ import AlertBanner from '$lib/components/AlertBanner.svelte';
 import Button from '$lib/components/ui/Button.svelte';
 import PageShell from '$lib/components/ui/PageShell.svelte';
 import { createI18n } from '$lib/i18n/i18n.js';
+import { buildSignedOAuthQuery } from '$lib/oauth/build-signed-oauth-query.js';
 
 const { api, logger } = getAppContext();
 const i18n = createI18n();
 
-// The authorization server redirects here with these params (see the `mcp`
-// plugin's consentPage flow).
-const consentCode = $derived($page.url.searchParams.get('consent_code') ?? '');
+// The oauth-provider plugin redirects here with the signed authorize query
+// (`sig`, `ba_param`, client_id, scope, redirect_uri, ...). The consent request
+// sends the signed part back, so the server can verify it.
+const oauthQuery = $derived(buildSignedOAuthQuery($page.url.search));
 const clientId = $derived($page.url.searchParams.get('client_id') ?? '');
 const scopes = $derived(
   ($page.url.searchParams.get('scope') ?? '').split(/\s+/).filter((s) => s.length > 0),
 );
+// Any client can call itself "Claude"; the host it redirects to after
+// consent is the one value it cannot fake. The signed redirect_uri is the
+// callback that the authorization server validated against the registration.
+const redirectHost = $derived(parseHost($page.url.searchParams.get('redirect_uri') ?? ''));
 
 let clientName = $state('');
-// Any client can call itself "Claude"; the host it redirects to after
-// consent is the one value it cannot fake.
-let redirectHosts = $state<string[]>([]);
 let isSubmitting = $state(false);
 let error = $state('');
+
+function parseHost(url: string) {
+  try {
+    return new URL(url).host;
+  } catch {
+    return '';
+  }
+}
 
 // Human-readable descriptions for the standard scopes; unknown scopes fall
 // back to showing the raw scope string.
@@ -39,25 +50,24 @@ async function resolveClientName() {
   }
   try {
     const client = await api.oauth.getClient(clientId);
-    clientName = client.name;
-    redirectHosts = client.redirectHosts;
+    clientName = client.client_name ?? '';
   } catch (err) {
-    // The subtitle falls back to the client id; no redirect host is shown.
+    // The subtitle falls back to the client id.
     logger.warn({ err }, 'Failed to resolve the OAuth client');
   }
 }
 onMount(resolveClientName);
 
 async function submitConsent(isAccepted: boolean) {
-  if (isSubmitting === true) {
+  if (isSubmitting === true || oauthQuery === undefined) {
     return;
   }
   error = '';
   isSubmitting = true;
   try {
-    const consent = await api.oauth.submitConsent(consentCode, isAccepted);
+    const consent = await api.oauth.submitConsent(oauthQuery, isAccepted);
     // Full navigation: the callback belongs to the client's origin.
-    window.location.href = consent.redirectURI;
+    window.location.href = consent.url;
   } catch (err) {
     logger.warn({ err }, 'Failed to submit the OAuth consent');
     error = $i18n.t('oauth.consent.error');
@@ -73,14 +83,14 @@ async function submitConsent(isAccepted: boolean) {
 <PageShell
 	width="narrow"
 	centered
-	title={consentCode
+	title={oauthQuery !== undefined
 		? $i18n.t('oauth.consent.title')
 		: $i18n.t('oauth.consent.invalidTitle')}
-	subtitle={consentCode
+	subtitle={oauthQuery !== undefined
 		? $i18n.t('oauth.consent.subtitle', { client: clientName || clientId })
 		: undefined}
 >
-	{#if !consentCode}
+	{#if oauthQuery === undefined}
 		<div class="text-center">
 			<p class="text-gray-600 font-body mb-6">{$i18n.t('oauth.consent.invalidBody')}</p>
 			<Button href="/">{$i18n.t('oauth.consent.backHome')}</Button>
@@ -92,9 +102,9 @@ async function submitConsent(isAccepted: boolean) {
 			</div>
 		{/if}
 
-		{#if redirectHosts.length > 0}
+		{#if redirectHost !== ''}
 			<p class="text-sm font-body text-gray-700 mb-6">
-				{$i18n.t('oauth.consent.redirectsTo', { hosts: redirectHosts.join(', ') })}
+				{$i18n.t('oauth.consent.redirectsTo', { hosts: redirectHost })}
 			</p>
 		{/if}
 

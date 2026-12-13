@@ -1,8 +1,9 @@
 import { type } from 'arktype';
 
-/** The client's callback, an external origin. */
+/** Better Auth's next URL: the client callback, with a code or an access_denied error. */
 export const OAuthConsentResponseSchema = type({
-  redirectURI: 'string.url',
+  redirect: 'boolean',
+  url: 'string.url',
 });
 
 export type OAuthConsentResponse = typeof OAuthConsentResponseSchema.infer;

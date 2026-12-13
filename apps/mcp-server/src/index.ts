@@ -4,6 +4,7 @@ import { createRootLogger } from '@datenknoten/kit/logger';
 import { createAuth } from '@freundebuch/backend/lib/auth.js';
 import { createAuthPool } from '@freundebuch/backend/lib/auth-pool.js';
 import { LOG_REDACT_PATHS } from '@freundebuch/backend/utils/logger.js';
+import { resolvePublicBaseUrl } from '@freundebuch/backend/utils/resolve-public-base-url.js';
 import pg from 'pg';
 import { closeIdleSessions } from './close-idle-sessions.js';
 import { loadConfig } from './config.js';
@@ -63,6 +64,7 @@ async function main() {
   const auth = createAuth({ config, pool: authPool, logger: logger.child({ module: 'auth' }) });
   const services = createServices({ db: pool, logger, photoConfig: config });
   const sessions = new Map<string, Session>();
+  const publicBaseUrl = resolvePublicBaseUrl(config);
 
   const httpServer = createServer(
     createMcpRequestHandler({
@@ -72,6 +74,7 @@ async function main() {
       pool,
       auth,
       betterAuthUrl: config.BETTER_AUTH_URL,
+      oauth: { issuer: `${publicBaseUrl}/api/auth`, audience: `${publicBaseUrl}/mcp` },
     }),
   );
 

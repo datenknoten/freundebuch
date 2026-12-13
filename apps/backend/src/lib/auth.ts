@@ -1,14 +1,17 @@
+import { mcp } from '@better-auth/mcp';
 import { passkey } from '@better-auth/passkey';
 import bcrypt from 'bcrypt';
 import { betterAuth } from 'better-auth';
-import { mcp } from 'better-auth/plugins';
+import { jwt } from 'better-auth/plugins';
+import type { JSONWebKeySet } from 'jose';
+import { PostgresDialect } from 'kysely';
 import type pg from 'pg';
 import type { Logger } from 'pino';
 import type { Config } from '../config.js';
 import { LegacyUserAllocationError } from '../errors/legacy-user-allocation.error.js';
 import { createMailer, type MailConfig } from '../services/mailer.js';
 import { isMailConfigured } from '../utils/is-mail-configured.js';
-import { oauthSecretHashing } from './oauth-secret-hashing.js';
+import { resolvePublicBaseUrl } from '../utils/resolve-public-base-url.js';
 
 /** The config keys Better Auth reads; the MCP server supplies the same set. */
 export type AuthConfig = MailConfig &
@@ -36,12 +39,6 @@ export interface AuthSession {
   user: { id: string; email: string };
 }
 
-/** The OAuth access token getMcpSession resolves; it rejects expired tokens. */
-export interface McpSession {
-  userId: string;
-  accessTokenExpiresAt: Date;
-}
-
 interface HeadersContext {
   headers: Headers;
 }
@@ -56,9 +53,119 @@ export interface Auth {
   api: {
     getSession(context: HeadersContext): Promise<AuthSession | null>;
     listPasskeys(context: HeadersContext): Promise<unknown>;
-    getMcpSession(context: HeadersContext): Promise<McpSession | null>;
+    getJwks(): Promise<JSONWebKeySet>;
   };
 }
+
+/**
+ * Table and column names of the OAuth provider models. The tables are
+ * snake_case to match this repo's conventions (migration
+ * 1797151461443_replace-oauth-tables-for-oauth-provider); single-word fields
+ * need no mapping.
+ */
+const OAUTH_PROVIDER_SCHEMA = {
+  oauthClient: {
+    modelName: 'oauth_client',
+    fields: {
+      clientId: 'client_id',
+      clientSecret: 'client_secret',
+      clientDiscoveryId: 'client_discovery_id',
+      skipConsent: 'skip_consent',
+      enableEndSession: 'enable_end_session',
+      subjectType: 'subject_type',
+      clientCredentialsScopes: 'client_credentials_scopes',
+      userId: 'user_id',
+      createdAt: 'created_at',
+      updatedAt: 'updated_at',
+      softwareId: 'software_id',
+      softwareVersion: 'software_version',
+      softwareStatement: 'software_statement',
+      redirectUris: 'redirect_uris',
+      postLogoutRedirectUris: 'post_logout_redirect_uris',
+      backchannelLogoutUri: 'backchannel_logout_uri',
+      backchannelLogoutSessionRequired: 'backchannel_logout_session_required',
+      tokenEndpointAuthMethod: 'token_endpoint_auth_method',
+      applicationType: 'application_type',
+      jwksUri: 'jwks_uri',
+      grantTypes: 'grant_types',
+      responseTypes: 'response_types',
+      requirePKCE: 'require_pkce',
+      dpopBoundAccessTokens: 'dpop_bound_access_tokens',
+      referenceId: 'reference_id',
+    },
+  },
+  oauthResource: {
+    modelName: 'oauth_resource',
+    fields: {
+      accessTokenTtl: 'access_token_ttl',
+      refreshTokenTtl: 'refresh_token_ttl',
+      signingAlgorithm: 'signing_algorithm',
+      signingKeyId: 'signing_key_id',
+      allowedScopes: 'allowed_scopes',
+      customClaims: 'custom_claims',
+      dpopBoundAccessTokensRequired: 'dpop_bound_access_tokens_required',
+      createdAt: 'created_at',
+      updatedAt: 'updated_at',
+      policyVersion: 'policy_version',
+    },
+  },
+  oauthClientResource: {
+    modelName: 'oauth_client_resource',
+    fields: {
+      clientId: 'client_id',
+      resourceId: 'resource_id',
+      createdAt: 'created_at',
+    },
+  },
+  oauthRefreshToken: {
+    modelName: 'oauth_refresh_token',
+    fields: {
+      clientId: 'client_id',
+      sessionId: 'session_id',
+      userId: 'user_id',
+      referenceId: 'reference_id',
+      authorizationCodeId: 'authorization_code_id',
+      requestedUserInfoClaims: 'requested_user_info_claims',
+      expiresAt: 'expires_at',
+      createdAt: 'created_at',
+      rotatedAt: 'rotated_at',
+      rotationReplayResponse: 'rotation_replay_response',
+      rotationReplayExpiresAt: 'rotation_replay_expires_at',
+      authTime: 'auth_time',
+    },
+  },
+  oauthAccessToken: {
+    modelName: 'oauth_access_token',
+    fields: {
+      clientId: 'client_id',
+      sessionId: 'session_id',
+      userId: 'user_id',
+      referenceId: 'reference_id',
+      authorizationCodeId: 'authorization_code_id',
+      requestedUserInfoClaims: 'requested_user_info_claims',
+      refreshId: 'refresh_id',
+      expiresAt: 'expires_at',
+      createdAt: 'created_at',
+    },
+  },
+  oauthConsent: {
+    modelName: 'oauth_consent',
+    fields: {
+      clientId: 'client_id',
+      userId: 'user_id',
+      referenceId: 'reference_id',
+      requestedUserInfoClaims: 'requested_user_info_claims',
+      createdAt: 'created_at',
+      updatedAt: 'updated_at',
+    },
+  },
+  oauthClientAssertion: {
+    modelName: 'oauth_client_assertion',
+    fields: {
+      expiresAt: 'expires_at',
+    },
+  },
+};
 
 export function createAuth(options: AuthOptions) {
   const { config, pool: authPool } = options;
@@ -68,17 +175,30 @@ export function createAuth(options: AuthOptions) {
   // /mcp) is served from the same host behind nginx, so the OAuth issuer and the
   // MCP `resource` audience share that origin. Prefer BETTER_AUTH_URL; fall
   // back to FRONTEND_URL, which equals the public origin in production.
-  const publicBaseUrl = config.BETTER_AUTH_URL ?? config.FRONTEND_URL;
+  const publicBaseUrl = resolvePublicBaseUrl(config);
 
   const auth: Auth = betterAuth({
-    database: authPool,
+    database: {
+      dialect: new PostgresDialect({ pool: authPool }),
+      type: 'postgres',
+      // better-auth 1.7 runs sign-up, password reset and user deletion in a
+      // transaction when it gets a pg pool. The databaseHooks and
+      // onPasswordReset below query authPool directly, so each such request
+      // needs a second pool client while the transaction holds the first:
+      // concurrent requests exhaust the pool and deadlock. Without
+      // transactions, Better Auth writes as it did in 1.6.
+      transaction: false,
+    },
     basePath: '/api/auth',
-    // The public origin where auth is reachable. Required for the OAuth/MCP
-    // provider: the discovery metadata's `issuer` is derived from it, and the
-    // provider throws `invalid_issuer` when unset. In every environment the
-    // browser talks to auth via the frontend origin, so FRONTEND_URL is the
-    // correct fallback when BETTER_AUTH_URL is not explicitly set.
+    // The public origin where auth is reachable. The OAuth issuer is
+    // `${publicBaseUrl}/api/auth` (baseURL plus basePath); it appears in the
+    // discovery metadata and in the `iss` of every access token. In every
+    // environment the browser talks to auth via the frontend origin, so
+    // FRONTEND_URL is the correct fallback when BETTER_AUTH_URL is not set.
     baseURL: publicBaseUrl,
+    // The jwt plugin's session-JWT endpoint is not used; access tokens come
+    // from /oauth2/token.
+    disabledPaths: ['/token'],
     secret: config.BETTER_AUTH_SECRET,
     logger: {
       disabled: config.LOG_LEVEL === 'silent',
@@ -151,7 +271,9 @@ export function createAuth(options: AuthOptions) {
       },
       // A reset after a suspected compromise must also lock out what the
       // attacker may hold besides the web session: app passwords (CardDAV)
-      // and MCP OAuth tokens. Better Auth only revokes web sessions.
+      // and MCP OAuth tokens. Better Auth only revokes web sessions. JWT
+      // access tokens cannot be revoked; they expire within 15 minutes, and
+      // the MCP server still looks the user up on every request.
       // Errors propagate: the reset must not silently leave credentials alive.
       async onPasswordReset({ user }) {
         await authPool.query(
@@ -163,6 +285,7 @@ export function createAuth(options: AuthOptions) {
              AND ap.revoked_at IS NULL`,
           [user.id],
         );
+        await authPool.query('DELETE FROM auth.oauth_refresh_token WHERE user_id = $1', [user.id]);
         await authPool.query('DELETE FROM auth.oauth_access_token WHERE user_id = $1', [user.id]);
         logger.info(
           { userId: user.id },
@@ -287,74 +410,41 @@ export function createAuth(options: AuthOptions) {
           },
         },
       }),
-      // OAuth 2.1 authorization server for the MCP server, so clients like
-      // claude.ai can connect via the MCP Authorization spec (OAuth + PKCE +
-      // Dynamic Client Registration). Endpoints are exposed under
-      // /api/auth/oauth2/* and the discovery metadata under
-      // /api/auth/.well-known/*. Token validation happens in the mcp-server via
-      // getMcpSession against the shared `auth` schema.
-      mcp({
-        // Unauthenticated authorize requests are sent here; the login form then
-        // redirects back to the original authorize URL (see login-form.svelte).
-        loginPage: '/auth/login',
-        // RFC 9728 resource audience — the MCP endpoint's public URL.
-        resource: `${publicBaseUrl}/mcp`,
-        oidcConfig: {
-          // The mcp plugin injects `loginPage` from the top-level option, but
-          // OIDCOptions requires it at the type level — keep them in sync.
-          loginPage: '/auth/login',
-          // claude.ai registers itself dynamically (its Client ID field is
-          // optional), so DCR is the primary path.
-          allowDynamicClientRegistration: true,
-          // OAuth 2.1 requires PKCE.
-          requirePKCE: true,
-          // Custom consent screen (SvelteKit route).
-          consentPage: '/oauth/consent',
-          // The oidc-provider tables default to camelCase model/column names;
-          // map them to the snake_case tables created by the migration so the
-          // plugin reads/writes the right columns (mirrors the account/session
-          // field overrides above).
-          schema: {
-            oauthApplication: {
-              modelName: 'oauth_application',
-              fields: {
-                clientId: 'client_id',
-                clientSecret: 'client_secret',
-                redirectUrls: 'redirect_urls',
-                userId: 'user_id',
-                createdAt: 'created_at',
-                updatedAt: 'updated_at',
-              },
-            },
-            oauthAccessToken: {
-              modelName: 'oauth_access_token',
-              fields: {
-                accessToken: 'access_token',
-                refreshToken: 'refresh_token',
-                accessTokenExpiresAt: 'access_token_expires_at',
-                refreshTokenExpiresAt: 'refresh_token_expires_at',
-                clientId: 'client_id',
-                userId: 'user_id',
-                createdAt: 'created_at',
-                updatedAt: 'updated_at',
-              },
-            },
-            oauthConsent: {
-              modelName: 'oauth_consent',
-              fields: {
-                clientId: 'client_id',
-                userId: 'user_id',
-                consentGiven: 'consent_given',
-                createdAt: 'created_at',
-                updatedAt: 'updated_at',
-              },
+      jwt({
+        // Access tokens are the only JWTs; no session JWT header on get-session.
+        disableSettingJwtHeader: true,
+        schema: {
+          jwks: {
+            modelName: 'jwks',
+            fields: {
+              publicKey: 'public_key',
+              privateKey: 'private_key',
+              createdAt: 'created_at',
+              expiresAt: 'expires_at',
             },
           },
         },
       }),
-      // Must come after mcp(): it wraps the database adapter that the MCP
-      // endpoints read, so tokens and client secrets are stored hashed.
-      oauthSecretHashing(),
+      mcp({
+        // Unauthenticated authorize requests land on the login page; the
+        // client plugin resumes the flow after sign-in (oauthProviderClient).
+        loginPage: '/auth/login',
+        consentPage: '/oauth/consent',
+        // RFC 9728/8707 resource: the MCP endpoint's public URL and the `aud`
+        // of every access token the MCP server accepts.
+        resource: `${publicBaseUrl}/mcp`,
+        // claude.ai registers itself without credentials.
+        allowDynamicClientRegistration: true,
+        allowUnauthenticatedClientRegistration: true,
+        // Native clients (Claude Code, Cursor) register loopback-http callbacks.
+        clientRegistrationDefaultApplicationType: 'infer',
+        // The MCP server checks JWTs locally and cannot see revocations, so
+        // keep the window short; refresh tokens stay revocable.
+        accessTokenExpiresIn: 900,
+        // A replayed refresh token revokes its family at once (mcp() defaults to 30 s).
+        refreshTokenReuseInterval: 0,
+        schema: OAUTH_PROVIDER_SCHEMA,
+      }),
     ],
     trustedOrigins: [config.FRONTEND_URL],
     rateLimit: {

@@ -2,7 +2,7 @@ import { type } from 'arktype';
 
 export const OAuthConsentInputSchema = type({
   accept: 'boolean',
-  consent_code: 'string',
+  oauth_query: 'string',
 });
 
 export type OAuthConsentInput = typeof OAuthConsentInputSchema.infer;

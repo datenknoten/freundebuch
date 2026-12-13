@@ -3,29 +3,6 @@
 # code path that Freundebuch uses. The expiry date makes every entry come back
 # for review; remove an entry with the major upgrade that fixes it.
 
-# better-auth: fixed only in 1.7, which removes the `mcp` plugin that
-# apps/backend/src/lib/auth.ts uses. The upgrade is a separate migration.
-
-[[IgnoredVulns]]
-id = "GHSA-965c-763c-88jm"
-ignoreUntil = 2027-03-31
-reason = "Needs the Magic Link plugin and a social or Generic OAuth provider; neither is enabled."
-
-[[IgnoredVulns]]
-id = "GHSA-q84f-53jg-9ppm"
-ignoreUntil = 2027-03-31
-reason = "Needs the deviceAuthorization plugin, which is not enabled."
-
-[[IgnoredVulns]]
-id = "GHSA-r4xp-prcw-77qf"
-ignoreUntil = 2027-03-31
-reason = "Needs the OAuth Proxy plugin, which is not enabled."
-
-[[IgnoredVulns]]
-id = "GHSA-44jh-23m7-hpcf"
-ignoreUntil = 2027-03-31
-reason = "Needs rate-limit records in the database; Better Auth keeps them in memory here (no rateLimit.storage)."
-
 # @hono/node-server: fixed only in 2.x.
 
 [[IgnoredVulns]]

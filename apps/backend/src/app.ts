@@ -24,6 +24,7 @@ import { createEncountersRoutes } from './routes/encounters.js';
 import { createFriendsRoutes } from './routes/friends/friends.routes.js';
 import { createHealthRoutes } from './routes/health.js';
 import { createNotificationChannelsRoutes } from './routes/notification-channels.js';
+import { createOAuthDiscoveryRoutes } from './routes/oauth-discovery.js';
 import { createSentryTunnelRoutes } from './routes/sentry-tunnel.js';
 import { createUploadsRoutes } from './routes/uploads.js';
 import { createUsersRoutes } from './routes/users.js';
@@ -91,6 +92,7 @@ export async function createApp(options: AppOptions) {
   app.use('*', sentryTracingMiddleware);
 
   app.route('/health', createHealthRoutes(services));
+  app.route('/.well-known', createOAuthDiscoveryRoutes(services));
   app.route(
     '/api/auth',
     createAuthRoutes({

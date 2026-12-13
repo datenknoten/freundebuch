@@ -267,9 +267,20 @@ describe('Better Auth password reset', () => {
         [user.id],
       );
       await pool.query(
+        `INSERT INTO auth.oauth_client (id, client_id, redirect_uris)
+         VALUES ('client-row', 'client', '["https://client.example/cb"]'::jsonb)`,
+      );
+      await pool.query(
+        `INSERT INTO auth.oauth_refresh_token (id, token, client_id, user_id, expires_at, scopes)
+         VALUES ('refresh-row', 'refresh-hash', 'client', $1, NOW() + interval '1 day',
+                 '["offline_access"]'::jsonb)`,
+        [user.id],
+      );
+      await pool.query(
         `INSERT INTO auth.oauth_access_token
-           (id, access_token, refresh_token, client_id, user_id, scopes, created_at, updated_at)
-         VALUES (gen_random_uuid()::text, 'access-hash', 'refresh-hash', 'client', $1, 'openid', NOW(), NOW())`,
+           (id, token, client_id, user_id, refresh_id, expires_at, scopes)
+         VALUES ('access-row', 'access-hash', 'client', $1, 'refresh-row',
+                 NOW() + interval '15 minutes', '["openid"]'::jsonb)`,
         [user.id],
       );
 
@@ -288,10 +299,10 @@ describe('Better Auth password reset', () => {
       expect(appPasswords.rows).toHaveLength(1);
       expect(appPasswords.rows[0]?.revoked_at).not.toBeNull();
 
-      const tokens = await pool.query('SELECT 1 FROM auth.oauth_access_token WHERE user_id = $1', [
-        user.id,
-      ]);
-      expect(tokens.rows).toHaveLength(0);
+      for (const table of ['auth.oauth_refresh_token', 'auth.oauth_access_token']) {
+        const tokens = await pool.query(`SELECT 1 FROM ${table} WHERE user_id = $1`, [user.id]);
+        expect(tokens.rows).toHaveLength(0);
+      }
     });
 
     it('rejects an invalid/nonexistent token', async () => {

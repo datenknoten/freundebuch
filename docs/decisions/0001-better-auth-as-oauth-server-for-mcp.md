@@ -81,3 +81,22 @@ _This ADR was backfilled from git history (8b80225e)._
 * Neutral, because the OAuth issuer is now configuration-sensitive: a
   `BETTER_AUTH_URL` that disagrees between backend and mcp-server, or with the
   public origin, breaks discovery rather than degrading quietly.
+
+## Amendment: better-auth 1.7
+
+better-auth 1.7 removed the in-core `mcp()` plugin. The decision stands, with
+the provider now `mcp()` from `@better-auth/mcp`, which builds on
+`@better-auth/oauth-provider` and the `jwt()` plugin:
+
+- The authorize, token and registration endpoints move from `/api/auth/mcp/*`
+  to `/api/auth/oauth2/*`; the issuer is `${BETTER_AUTH_URL}/api/auth`.
+- Migration `1797151461443_replace-oauth-tables-for-oauth-provider` replaces
+  the three tables above with the provider's schema; the old rows are dropped.
+- The MCP server verifies JWT access tokens locally against `auth.jwks`
+  instead of calling `getMcpSession`. Access tokens live 15 minutes, because
+  this check cannot see revocations.
+- Stored consent, hashed secrets, refresh-token rotation and redirect-URI
+  validation are now library behaviour; the backend's own wrappers are gone.
+
+See [security-authentication.md](../security-authentication.md#oauth-21-access-tokens-mcp)
+for the current details.

@@ -18,7 +18,7 @@ const FAKE_AUTH: Auth = {
   api: {
     getSession: mockGetSession,
     listPasskeys: vi.fn<Auth['api']['listPasskeys']>(),
-    getMcpSession: vi.fn<Auth['api']['getMcpSession']>(),
+    getJwks: vi.fn<Auth['api']['getJwks']>(),
   },
 };
 

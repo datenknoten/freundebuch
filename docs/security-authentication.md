@@ -55,14 +55,16 @@ App passwords are long random values, so SHA-256 would technically suffice — b
 
 ## OAuth 2.1 Access Tokens (MCP)
 
-Remote MCP clients such as claude.ai cannot be handed an app password — the [MCP Authorization spec](https://modelcontextprotocol.io/specification/basic/authorization) has them discover an authorization server and obtain a token instead. The backend's Better Auth instance plays that role via the `mcp()` plugin; see [ADR 0001](./decisions/0001-better-auth-as-oauth-server-for-mcp.md) for why.
+Remote MCP clients such as claude.ai cannot be handed an app password — the [MCP Authorization spec](https://modelcontextprotocol.io/specification/basic/authorization) has them discover an authorization server and obtain a token instead. The backend's Better Auth instance plays that role via the `mcp()` plugin of `@better-auth/mcp`, which builds on `@better-auth/oauth-provider` and the `jwt()` plugin; see [ADR 0001](./decisions/0001-better-auth-as-oauth-server-for-mcp.md) for why.
 
-- **Tables:** `auth.oauth_application` (registered clients), `auth.oauth_access_token`, `auth.oauth_consent`. Like the other Better Auth tables these use the plugin's model names, remapped to snake_case columns.
-- **Storage:** access tokens, refresh tokens and client secrets are stored as sha256 hex. Better Auth's `mcp()` plugin writes them raw, so the `oauthSecretHashing()` plugin (`apps/backend/src/lib/oauth-secret-hashing.ts`) wraps the database adapter and hashes these fields on every write and lookup. The token endpoint hashes a presented client secret before Better Auth compares it. A refresh token works once: after a successful refresh, the backend deletes the row of the old token.
-- **Registration:** clients register themselves (RFC 7591 Dynamic Client Registration) — claude.ai's client ID field is optional, so this is the primary path. Redirect URIs must use `https:`, or plain `http:` on a loopback host (`localhost`, `127.0.0.1`, `[::1]`).
-- **Authorization:** OAuth 2.1 with PKCE required. An unauthenticated authorize request lands on the normal login page (passkeys included) and resumes the flow afterwards, same-origin only. The user then approves the client on `/oauth/consent`, and the grant is recorded in `auth.oauth_consent`. The consent screen shows the host of the client's redirect URIs. The backend shows the consent screen for every authorize request unless this user already consented to all requested scopes for this client.
-- **Endpoints:** `/api/auth/oauth2/*`, with discovery metadata at `/api/auth/.well-known/*`. Nginx mirrors the metadata at the origin root, where clients look for it.
-- **Verification:** the MCP server is the resource server. It validates the bearer token against the shared `auth` schema with `getMcpSession` (which rejects expired tokens), plus its own expiry check as defense in depth, then bridges the token subject to the legacy `auth.users.external_id` by email — the same bridge the backend's auth middleware uses.
+- **Tables:** `auth.oauth_client` (registered clients), `auth.oauth_refresh_token`, `auth.oauth_access_token` (opaque tokens only), `auth.oauth_consent`, plus `auth.oauth_resource`, `auth.oauth_client_resource`, `auth.oauth_client_assertion` and `auth.jwks` (signing keys). Like the other Better Auth tables these use the plugin's model names, remapped to snake_case columns (migration `1797151461443_replace-oauth-tables-for-oauth-provider`).
+- **Storage:** refresh tokens, opaque access tokens and client secrets are stored as base64url SHA-256 by Better Auth itself. The private signing keys in `auth.jwks` are encrypted with `BETTER_AUTH_SECRET`.
+- **Tokens:** access tokens are EdDSA-signed JWTs (`typ: at+jwt`) with `aud` = `${BETTER_AUTH_URL}/mcp`, valid for 15 minutes. A request that names no `resource` gets an opaque token instead, which the MCP server rejects. Refresh tokens come with the `offline_access` scope and rotate on every use; replaying a rotated refresh token answers `invalid_grant` and revokes the whole token family.
+- **Registration:** clients register themselves without credentials (RFC 7591 Dynamic Client Registration) — claude.ai's client ID field is optional, so this is the primary path. Clients with loopback `http:` or custom-scheme redirect URIs count as native clients; all other redirect URIs must use `https:`.
+- **Authorization:** OAuth 2.1 with PKCE required. An unauthenticated authorize request lands on the normal login page with a signed copy of the authorize query; the sign-in request sends it back (`oauthProviderClient()` in the frontend), and Better Auth answers with the next URL of the flow. The user then approves the client on `/oauth/consent`, and the grant is recorded in `auth.oauth_consent`. The consent screen shows the host of the signed `redirect_uri`. Better Auth skips the consent screen only when the stored consent covers every requested scope.
+- **Password reset:** the reset deletes the user's refresh tokens and opaque access tokens. Issued JWT access tokens stay valid until they expire, at most 15 minutes later.
+- **Endpoints:** `/api/auth/oauth2/*`, with discovery metadata at `/api/auth/.well-known/*`. Better Auth also answers `/.well-known/oauth-protected-resource(/mcp)` and `/.well-known/oauth-authorization-server/api/auth` at the origin root; nginx passes these through and maps the two plain root documents onto `/api/auth/.well-known/*`.
+- **Verification:** the MCP server is the resource server. It verifies the JWT locally against the keys in `auth.jwks` (signature, issuer `${BETTER_AUTH_URL}/api/auth`, audience, `typ`, expiry) and then looks the subject up in `auth."user"`. It does not see revocations; the 15-minute lifetime bounds that window.
 
 ### Scheme dispatch
 
@@ -70,7 +72,7 @@ The MCP server decides on the `Authorization` header's scheme: `Bearer` goes thr
 
 ### Issuer configuration
 
-`BETTER_AUTH_URL` is the deployment's public origin and becomes the OAuth issuer and the RFC 9728 `resource` audience. Backend and MCP server must be given the same value (and the same `BETTER_AUTH_SECRET` and database), or token lookups and discovery fail. When unset it falls back to `FRONTEND_URL`, which is correct for local development.
+`BETTER_AUTH_URL` is the deployment's public origin. The OAuth issuer is `${BETTER_AUTH_URL}/api/auth`, and `${BETTER_AUTH_URL}/mcp` is the RFC 9728 `resource` and the access-token audience. Backend and MCP server must be given the same value (and the same `BETTER_AUTH_SECRET` and database), or token verification and discovery fail. When unset it falls back to `FRONTEND_URL`, which is correct for local development.
 
 ## Security Properties
 
@@ -83,6 +85,7 @@ The MCP server decides on the `Authorization` header's scheme: `Bearer` goes thr
 ### Accepted risks
 
 - **Sign-up enumeration.** Sign-up tells whether an email address already has an account (422 `USER_ALREADY_EXISTS`). To close this, sign-in would need a verified email address, which locks out every account created while the instance had no SMTP. Mitigations: per-IP rate limits (the nginx zone on the `/api/auth/` credential paths and Better Auth's own limiter) and `DISABLE_SIGNUP=true` on private instances.
+- **Unrevocable MCP access tokens.** The MCP server checks access tokens locally and does not see a revocation, a password reset or a deleted client. A token stays valid until it expires, at most 15 minutes. Refresh tokens are revocable, and the user lookup on every request rejects a deleted account at once.
 
 ## References
 

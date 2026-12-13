@@ -96,7 +96,7 @@ PostgreSQL with PostGIS extension. Each domain gets its own schema — the `publ
 
 | Schema | Purpose | Key Tables |
 |--------|---------|------------|
-| `auth` | Authentication and sessions | user, session, account, verification, passkey (Better Auth), app_passwords, oauth_application, oauth_access_token, oauth_consent (MCP OAuth provider); legacy users/sessions tables pending removal |
+| `auth` | Authentication and sessions | user, session, account, verification, passkey (Better Auth), app_passwords, oauth_client, oauth_refresh_token, oauth_access_token, oauth_consent, oauth_resource, oauth_client_resource, oauth_client_assertion, jwks (MCP OAuth provider); legacy users/sessions tables pending removal |
 | `friends` | Friend management | friends, friend_phones, friend_emails, friend_addresses, friend_urls, friend_dates, friend_professional_history, friend_social_profiles, friend_met_info, friend_relationships, friend_notes, friend_changes, circles, friend_circles |
 | `encounters` | Encounter tracking | encounters, encounter_friends |
 | `collectives` | Collectives (families, companies, clubs) | collective_types, collective_roles, collectives, collective_memberships, collective_addresses, collective_emails, collective_phones, collective_urls, collective_circles |

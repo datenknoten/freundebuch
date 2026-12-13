@@ -152,6 +152,11 @@ So rotate only when you mean to — a leaked secret, say — and tell your users
 re-save their channels afterwards. Change it in **both** the backend and the
 MCP server at the same time; they must stay byte-identical.
 
+The secret also encrypts the OAuth signing keys in `auth.jwks`. After a
+rotation the backend cannot sign MCP access tokens until you delete the old
+keys with `DELETE FROM auth.jwks;`. The next token request creates a new key;
+connected MCP clients get a new access token with their refresh token.
+
 To decouple the two, set `CREDENTIALS_ENCRYPTION_KEY` on the backend
 (`openssl rand -hex 32`). On the next start the backend re-encrypts every
 stored credential under that key. From then on, rotating `BETTER_AUTH_SECRET`
@@ -232,6 +237,12 @@ case, and `1779668100000_unify-user-identity` aborts if either user table has a
 row the other cannot match. Both need a manual decision — see
 [ADR 0003](./decisions/0003-single-identity-anchored-on-auth-users.md).
 
+The migration `1797151461443_replace-oauth-tables-for-oauth-provider` (better-auth
+1.7) deletes all registered MCP OAuth clients, tokens and consents. Every
+connected AI assistant registers again on its next connection, and each user
+approves it once more. The nginx templates changed in the same release: if you
+keep your own nginx config, copy the `/.well-known/oauth-*` blocks again.
+
 Releases are cut by semantic-release on every merge to `main`, so versions move
 quickly. [CHANGELOG.md](../CHANGELOG.md) is the authoritative list of what
 changed, and releases live at
@@ -253,15 +264,18 @@ to authenticate:
   register themselves dynamically and will not accept a static credential.
 
 For OAuth you must set `BETTER_AUTH_URL` to your public HTTPS origin **on both
-the backend and the MCP server**. It becomes the OAuth issuer and the RFC 9728
-resource audience; if the two disagree, or either disagrees with the origin the
-client actually reached, discovery fails rather than degrading quietly.
+the backend and the MCP server**. The OAuth issuer is
+`${BETTER_AUTH_URL}/api/auth`, and `${BETTER_AUTH_URL}/mcp` is the RFC 9728
+resource and the access-token audience; if the two services disagree, or either
+disagrees with the origin the client actually reached, discovery and token
+verification fail rather than degrading quietly.
 
 The nginx config already exposes the discovery documents at the origin root,
 where clients probe for them:
 
 ```
 /.well-known/oauth-authorization-server
+/.well-known/oauth-authorization-server/api/auth
 /.well-known/openid-configuration
 /.well-known/oauth-protected-resource
 /.well-known/oauth-protected-resource/mcp
@@ -273,8 +287,9 @@ Verify a deployment with:
 curl -s https://your-domain/.well-known/oauth-authorization-server | jq .issuer
 ```
 
-The `issuer` must equal your public origin. If it comes back as something else,
-`BETTER_AUTH_URL` is wrong or not reaching the backend container.
+The `issuer` must equal your public origin followed by `/api/auth`. If it comes
+back as something else, `BETTER_AUTH_URL` is wrong or not reaching the backend
+container.
 
 Per-client setup instructions (claude.ai, Claude Desktop, Claude Code, generic
 clients) live in the app itself, under *Profile → MCP*, with your own URL already

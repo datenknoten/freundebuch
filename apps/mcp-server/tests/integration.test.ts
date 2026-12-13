@@ -1,7 +1,9 @@
+import { createHash } from 'node:crypto';
 import http from 'node:http';
 import { parseWith } from '@datenknoten/kit/schema';
+import type { Auth } from '@freundebuch/backend/lib/auth.js';
 import { type } from 'arktype';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, assert, describe, expect, it } from 'vitest';
 import { MAX_SESSIONS_PER_USER } from '../src/session.js';
 import {
   basicAuthHeader,
@@ -65,6 +67,113 @@ const ToolInputSchemasBodySchema = type({
     }).array(),
   },
 });
+
+const OAUTH_RESOURCE = 'http://localhost:5173/mcp';
+const OAUTH_REDIRECT_URI = 'https://client.example/cb';
+const CODE_VERIFIER = 'mcp-oauth-test-verifier-0123456789-abcdefghijklmnop';
+const CODE_CHALLENGE = createHash('sha256').update(CODE_VERIFIER).digest('base64url');
+
+const RegisteredClientSchema = type({ client_id: 'string' });
+const ConsentRedirectSchema = type({ url: 'string' });
+const AccessTokenSchema = type({ access_token: 'string' });
+
+function authRequest(auth: Auth, path: string, init: RequestInit = {}) {
+  return auth.handler(new Request(`http://localhost/api/auth${path}`, init));
+}
+
+/**
+ * Signs a new user up and runs DCR, authorize, consent and the code exchange
+ * against the authorization server. Without `resource` on authorize and token,
+ * the server issues an opaque access token instead of a JWT.
+ */
+async function obtainOAuthAccessToken(auth: Auth, email: string, isResourceBound: boolean) {
+  const resource: Record<string, string> =
+    isResourceBound === true ? { resource: OAUTH_RESOURCE } : {};
+
+  const signUp = await authRequest(auth, '/sign-up/email', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password: 'SecurePassword123', name: 'OAuth User' }),
+  });
+  expect(signUp.status).toBe(200);
+  const cookies = signUp.headers
+    .getSetCookie()
+    .map((header) => header.split(';')[0])
+    .join('; ');
+
+  const register = await authRequest(auth, '/oauth2/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      client_name: 'Test Client',
+      redirect_uris: [OAUTH_REDIRECT_URI],
+      token_endpoint_auth_method: 'none',
+      grant_types: ['authorization_code', 'refresh_token'],
+    }),
+  });
+  expect(register.status).toBe(201);
+  const { client_id: clientId } = parseWith(RegisteredClientSchema, await register.json());
+
+  const query = new URLSearchParams({
+    response_type: 'code',
+    client_id: clientId,
+    redirect_uri: OAUTH_REDIRECT_URI,
+    scope: 'openid offline_access',
+    code_challenge: CODE_CHALLENGE,
+    code_challenge_method: 'S256',
+    state: 's1',
+    ...resource,
+  });
+  const authorize = await authRequest(auth, `/oauth2/authorize?${query.toString()}`, {
+    headers: { Accept: 'text/html', Cookie: cookies },
+  });
+  expect(authorize.status).toBe(302);
+  const consentUrl = new URL(authorize.headers.get('location') ?? '', 'http://localhost');
+  const signedNames = new Set(consentUrl.searchParams.getAll('ba_param'));
+  const oauthQuery = new URLSearchParams();
+  for (const [key, value] of consentUrl.searchParams.entries()) {
+    if (key === 'sig' || key === 'ba_param' || signedNames.has(key) === true) {
+      oauthQuery.append(key, value);
+    }
+  }
+
+  const consent = await authRequest(auth, '/oauth2/consent', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookies },
+    body: JSON.stringify({ accept: true, oauth_query: oauthQuery.toString() }),
+  });
+  expect(consent.status).toBe(200);
+  const { url } = parseWith(ConsentRedirectSchema, await consent.json());
+  const code = new URL(url).searchParams.get('code');
+  assert.isNotNull(code, 'the consent redirect carries a code');
+
+  const token = await authRequest(auth, '/oauth2/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'authorization_code',
+      code,
+      redirect_uri: OAUTH_REDIRECT_URI,
+      client_id: clientId,
+      code_verifier: CODE_VERIFIER,
+      ...resource,
+    }).toString(),
+  });
+  expect(token.status).toBe(200);
+  return parseWith(AccessTokenSchema, await token.json()).access_token;
+}
+
+function postInitializeWithBearer(baseUrl: string, accessToken: string) {
+  return fetch(`${baseUrl}/mcp`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json, text/event-stream',
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify(INITIALIZE_REQUEST),
+  });
+}
 
 describe('MCP HTTP server', { timeout: 60000 }, () => {
   const { getContext } = setupMcpTestSuite();
@@ -308,6 +417,31 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
       });
       expect(response.status).toBe(401);
       expect(response.headers.get('www-authenticate') ?? '').toContain('Bearer');
+    });
+
+    it('accepts an OAuth access token from the authorization server', async () => {
+      const { baseUrl, auth } = getContext();
+      const accessToken = await obtainOAuthAccessToken(auth, 'oauth-jwt@example.com', true);
+
+      const response = await postInitializeWithBearer(baseUrl, accessToken);
+      // Draining the SSE stream keeps undici's connection pool healthy.
+      await response.text();
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get('mcp-session-id') ?? '').not.toBe('');
+    });
+
+    it('rejects an opaque access token', async () => {
+      const { baseUrl, auth } = getContext();
+      const accessToken = await obtainOAuthAccessToken(auth, 'oauth-opaque@example.com', false);
+
+      const response = await postInitializeWithBearer(baseUrl, accessToken);
+      await response.text();
+
+      expect(response.status).toBe(401);
+      expect(response.headers.get('www-authenticate') ?? '').toContain(
+        '/.well-known/oauth-protected-resource/mcp',
+      );
     });
 
     it('rejects a revoked app password with 401', async () => {

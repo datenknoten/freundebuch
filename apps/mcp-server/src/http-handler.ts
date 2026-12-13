@@ -32,6 +32,8 @@ export interface McpRequestHandlerOptions {
   pool: pg.Pool;
   /** Public origin, for the OAuth protected-resource metadata URL in 401s. */
   betterAuthUrl?: string;
+  /** Expected `iss` and `aud` of OAuth access tokens. */
+  oauth: { issuer: string; audience: string };
   maxBodyBytes?: number;
 }
 
@@ -64,7 +66,8 @@ function sendJson(
  */
 function sendBearerUnauthorized(res: ServerResponse, req: IncomingMessage, betterAuthUrl?: string) {
   const base = getPublicBaseUrl(req, betterAuthUrl);
-  const resourceMetadata = `${base}/.well-known/oauth-protected-resource`;
+  // RFC 9728 form for the resource /mcp; Better Auth builds the same URL.
+  const resourceMetadata = `${base}/.well-known/oauth-protected-resource/mcp`;
   sendJson(
     res,
     401,
@@ -121,11 +124,11 @@ function sendUnauthorized(
  * proactively.
  */
 async function authenticate(req: IncomingMessage, options: McpRequestHandlerOptions) {
-  const { auth, pool, services, logger } = options;
+  const { auth, pool, services, logger, oauth } = options;
   const authHeader = req.headers.authorization;
 
   if (authHeader?.startsWith('Bearer ') === true) {
-    const user = await verifyBearerToken(req, { auth, pool, logger });
+    const user = await verifyBearerToken(req, { auth, pool, logger, oauth });
     if (user === undefined) {
       logger.warn(
         { ip: getClientIp(req) },

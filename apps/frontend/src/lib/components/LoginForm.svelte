@@ -39,37 +39,15 @@ function messageOr(message: string | null | undefined, fallback: string) {
   return message;
 }
 
-/**
- * When the OAuth/MCP authorization server redirects an unauthenticated
- * `authorize` request to this login page, it forwards the original authorize
- * query (client_id, redirect_uri, response_type, ...). After a successful
- * login we resume the flow by navigating back to the authorize endpoint with
- * those same params. The target is a fixed same-origin backend path and the
- * authorize endpoint re-validates redirect_uri against the registered client,
- * so this cannot be turned into an open redirect.
- */
-function resolveOAuthContinuation() {
-  if (typeof window === 'undefined') {
-    return null;
-  }
-  const params = new URLSearchParams(window.location.search);
-  const required = ['client_id', 'redirect_uri', 'response_type'];
-  if (required.every((key) => (params.get(key) ?? '') !== '') === true) {
-    return `/api/auth/mcp/authorize?${params.toString()}`;
-  }
-  return null;
-}
-
 function handleSuccess() {
   if (onSuccess !== undefined) {
     onSuccess();
     return;
   }
 
-  const oauthContinuation = resolveOAuthContinuation();
-  if (oauthContinuation !== null) {
-    // Full navigation (not SPA goto): the authorize endpoint is a backend route.
-    window.location.href = oauthContinuation;
+  if (new URLSearchParams(window.location.search).has('sig') === true) {
+    // An OAuth authorization is in progress: the sign-in response carried the
+    // next URL and Better Auth's redirect plugin is already navigating there.
     return;
   }
 

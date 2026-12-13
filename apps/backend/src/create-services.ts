@@ -31,7 +31,6 @@ import { ProfessionalHistoryService } from './services/friends/sub-resources/pro
 import { SocialProfileService } from './services/friends/sub-resources/social-profile.service.js';
 import { UrlService } from './services/friends/sub-resources/url.service.js';
 import { NotificationChannelsService } from './services/notification-channels.service.js';
-import { OAuthClientsService } from './services/oauth-clients.service.js';
 import { PhotoService } from './services/photo.service.js';
 import { ReadinessService } from './services/readiness.service.js';
 import { UsersService } from './services/users.service.js';
@@ -79,7 +78,6 @@ export interface Services {
   appPasswordsService: AppPasswordsService;
   notificationChannelsService: NotificationChannelsService;
   readinessService: ReadinessService;
-  oauthClientsService: OAuthClientsService;
 }
 
 function createAddressLookupService(options: ServicesOptions) {
@@ -199,6 +197,5 @@ export function createServices(options: ServicesOptions) {
       logger: logger.child({ module: 'readiness' }),
       config,
     }),
-    oauthClientsService: new OAuthClientsService({ db }),
   } satisfies Services;
 }

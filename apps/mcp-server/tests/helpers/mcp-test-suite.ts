@@ -3,6 +3,7 @@ import http from 'node:http';
 import { parseJson, parseWith } from '@datenknoten/kit/schema';
 import { type Auth, createAuth } from '@freundebuch/backend/lib/auth.js';
 import { createAuthPool } from '@freundebuch/backend/lib/auth-pool.js';
+import { resolvePublicBaseUrl } from '@freundebuch/backend/utils/resolve-public-base-url.js';
 import { type Type, type } from 'arktype';
 import bcrypt from 'bcrypt';
 import pg from 'pg';
@@ -25,6 +26,7 @@ const SUITE_HOOK_TIMEOUT_MS = 120_000;
 export interface TestContext {
   pool: pg.Pool;
   authPool: pg.Pool;
+  auth: Auth;
   services: Services;
   logger: Logger;
   baseUrl: string;
@@ -158,10 +160,23 @@ interface StartedServer {
   sessions: Map<string, Session>;
 }
 
-function startMcpHttpServer(services: Services, logger: Logger, pool: pg.Pool, auth: Auth) {
+function startMcpHttpServer(
+  services: Services,
+  logger: Logger,
+  pool: pg.Pool,
+  auth: Auth,
+  publicBaseUrl: string,
+) {
   return new Promise<StartedServer>((resolve, reject) => {
     const sessions = new Map<string, Session>();
-    const handler = createMcpRequestHandler({ services, logger, sessions, pool, auth });
+    const handler = createMcpRequestHandler({
+      services,
+      logger,
+      sessions,
+      pool,
+      auth,
+      oauth: { issuer: `${publicBaseUrl}/api/auth`, audience: `${publicBaseUrl}/mcp` },
+    });
     const httpServer = http.createServer(handler);
 
     function onListening() {
@@ -378,12 +393,19 @@ export function setupMcpTestSuite() {
     const testUser = await createTestUserWithAppPassword(pool, 'mcp-test@example.com');
     const otherUser = await createTestUserWithAppPassword(pool, 'mcp-other@example.com');
 
-    const { server: httpServer, baseUrl } = await startMcpHttpServer(services, logger, pool, auth);
+    const { server: httpServer, baseUrl } = await startMcpHttpServer(
+      services,
+      logger,
+      pool,
+      auth,
+      resolvePublicBaseUrl(config),
+    );
 
     context = {
       databaseName,
       pool,
       authPool,
+      auth,
       services,
       logger,
       baseUrl,

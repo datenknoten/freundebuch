@@ -22,10 +22,11 @@ const ConfigSchema = type({
   // silently use development defaults (e.g. pino-pretty transport). Fail closed.
   ENV: '"development" | "production" | "test"',
   // Shared with the backend's Better Auth instance. The MCP server co-locates a
-  // Better Auth instance (imported from @freundebuch/backend) to validate OAuth
-  // bearer tokens via getMcpSession; it must use the same secret and database
-  // as the authorization server so token lookups resolve. Declared here so a
-  // missing secret fails fast at boot rather than on the first OAuth request.
+  // Better Auth instance (imported from @freundebuch/backend) to read the
+  // signing keys of OAuth access tokens; it must use the same secret and
+  // database as the authorization server, because the private keys are
+  // encrypted with the secret. Declared here so a missing secret fails fast at
+  // boot rather than on the first OAuth request.
   // Same rules as the backend: a copied placeholder is rejected.
   BETTER_AUTH_SECRET: SecretType,
   // Public origin of this deployment (e.g. https://freundebuch.example.com),
