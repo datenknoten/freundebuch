@@ -1,3 +1,10 @@
+## [4.0.1](https://gitlab.com/datenknoten/freundebuch/-/compare/v4.0.0...v4.0.1) (2026-12-13)
+
+### Bug Fixes
+
+* **deps:** Update guzzlehttp/psr7 and symfony/process for SabreDAV ([4aabeed](https://gitlab.com/datenknoten/freundebuch/-/commit/4aabeed89c49ff1d2c15ab2404624dbc4b5b1ff8))
+* **deps:** Update npm dependencies with security fixes ([75edafa](https://gitlab.com/datenknoten/freundebuch/-/commit/75edafa074df12a1f55062691e59397bc58c45a3))
+
 ## [4.0.0](https://gitlab.com/datenknoten/freundebuch/-/compare/v3.4.1...v4.0.0) (2026-12-12)
 
 ### ⚠ BREAKING CHANGES
