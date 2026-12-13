@@ -2,6 +2,7 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { createRootLogger } from '@datenknoten/kit/logger';
 import type { Auth } from '@freundebuch/backend/lib/auth.js';
+import { exportJWK, type GenerateKeyPairResult, generateKeyPair, SignJWT } from 'jose';
 import pg from 'pg';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMcpRequestHandler } from '../src/http-handler.js';
@@ -9,6 +10,7 @@ import type { Session } from '../src/session.js';
 import type { Services } from '../src/utils/service-factory.js';
 
 const BASIC_CREDENTIALS = `Basic ${Buffer.from('user@example.com:xxxx-xxxx').toString('base64')}`;
+const OAUTH = { issuer: 'http://localhost:5173/api/auth', audience: 'http://localhost:5173/mcp' };
 
 const verifyAppPassword = vi.fn();
 const getJwks = vi.fn();
@@ -33,6 +35,20 @@ function postMcp(authorization: string) {
   });
 }
 
+async function signAccessToken(
+  privateKey: CryptoKey,
+  overrides: { audience?: string; typ?: string },
+) {
+  return new SignJWT({ azp: 'client-1', scope: 'openid' })
+    .setProtectedHeader({ alg: 'EdDSA', kid: 'k1', typ: overrides.typ ?? 'at+jwt' })
+    .setIssuer(OAUTH.issuer)
+    .setAudience(overrides.audience ?? OAUTH.audience)
+    .setSubject('user-1')
+    .setIssuedAt()
+    .setExpirationTime('5m')
+    .sign(privateKey);
+}
+
 describe('createMcpRequestHandler', () => {
   beforeAll(async () => {
     httpServer = http.createServer(
@@ -42,7 +58,7 @@ describe('createMcpRequestHandler', () => {
         sessions: new Map<string, Session>(),
         pool,
         auth,
-        oauth: { issuer: 'http://localhost:5173/api/auth', audience: 'http://localhost:5173/mcp' },
+        oauth: OAUTH,
       }),
     );
     await new Promise<void>((resolve) => httpServer.listen(0, resolve));
@@ -88,6 +104,47 @@ describe('createMcpRequestHandler', () => {
       expect(response.status).toBe(401);
       expect(response.headers.get('www-authenticate')).toContain('Bearer resource_metadata=');
       expect(await response.json()).toEqual({ error: 'Unauthorized' });
+    });
+  });
+
+  describe('when the bearer token is a JWT that fails verification', () => {
+    let trusted: GenerateKeyPairResult;
+
+    beforeEach(async () => {
+      trusted = await generateKeyPair('EdDSA', { extractable: true });
+      getJwks.mockResolvedValue({
+        keys: [{ ...(await exportJWK(trusted.publicKey)), kid: 'k1', alg: 'EdDSA' }],
+      });
+    });
+
+    async function expectBearerChallenge(token: string) {
+      const response = await postMcp(`Bearer ${token}`);
+
+      expect(response.status).toBe(401);
+      expect(response.headers.get('www-authenticate')).toContain(
+        '/.well-known/oauth-protected-resource/mcp',
+      );
+    }
+
+    it('rejects a token for another audience', async () => {
+      const token = await signAccessToken(trusted.privateKey, {
+        audience: 'http://localhost:5173/other',
+      });
+
+      await expectBearerChallenge(token);
+    });
+
+    it('rejects a token with the wrong typ', async () => {
+      const token = await signAccessToken(trusted.privateKey, { typ: 'JWT' });
+
+      await expectBearerChallenge(token);
+    });
+
+    it('rejects a token signed with an unknown key', async () => {
+      const unknown = await generateKeyPair('EdDSA');
+      const token = await signAccessToken(unknown.privateKey, {});
+
+      await expectBearerChallenge(token);
     });
   });
 });

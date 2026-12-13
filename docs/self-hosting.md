@@ -76,7 +76,7 @@ will not work unmodified on your infrastructure:
 | `TRUSTED_PROXY_HOPS: "1"` on the backend | Correct for Traefik → nginx → backend *because* the bundled nginx runs the realip module and appends the resolved client to `X-Forwarded-For`. That needs `NGINX_REAL_IP_FROM`, which compose requires on the nginx service. Raise the hop count by one per extra proxy only if you remove that requirement and leave realip off. |
 | `NGINX_REAL_IP_FROM` on nginx | Required, no default: the CIDR of the reverse proxy's Docker network. Earlier versions trusted all of RFC1918 here, which let any container on the shared network forge `X-Forwarded-For`. |
 | `WEBAUTHN_RP_ID` on the backend | Now referenced upstream, but with no default: compose refuses to start until you set it to your bare domain (no scheme, no port). A default would be silently wrong — unset, the backend falls back to `localhost` and browsers reject every passkey registration against an https origin. |
-| `BETTER_AUTH_SECRET` on the backend | Now set upstream (it was only on the mcp-server). It is required and must be the same value for both, or MCP bearer tokens are rejected. |
+| `BETTER_AUTH_SECRET` on the backend | Now set upstream (it was only on the mcp-server). It is required and must be the same value for both, or the backend can fail to sign MCP access tokens (the first signing key in `auth.jwks` is encrypted with the secret of the service that created it). |
 
 ## Configuration
 
@@ -129,7 +129,7 @@ matter in production:
 |----------|----------|-------|
 | `DATABASE_URL` | yes | The same database as the backend |
 | `ENV` | yes | `production`. No default — the MCP server refuses to boot without it, deliberately |
-| `BETTER_AUTH_SECRET` | yes | **Byte-identical to the backend's.** It co-locates a Better Auth instance to validate OAuth tokens; a different secret means every token lookup fails |
+| `BETTER_AUTH_SECRET` | yes | **Byte-identical to the backend's.** It co-locates a Better Auth instance that reads the OAuth signing keys and can create the first one; a key created with a different secret cannot be used by the backend to sign tokens |
 | `BETTER_AUTH_URL` | yes (`ENV=production`) | Same value as the backend's. The MCP server refuses to boot in production without it: otherwise it would build the OAuth challenge URL from the client-supplied `Host` header. `docker-compose.prod.yml` sets it from `PUBLIC_HOST` |
 | `MCP_PORT` | no | `3100` by default |
 
@@ -434,7 +434,9 @@ seconds before `curl` reflects it.
 | Logs are pretty-printed and colourful in production | `ENV` is not `production` on the backend |
 | Passkey registration fails | `WEBAUTHN_RP_ID` does not match the browser's origin — it must be the bare domain, no scheme and no port. Compose refuses to start when it is unset, so it cannot simply be absent |
 | claude.ai cannot connect, but Claude Desktop with an app password can | OAuth discovery — check the `issuer` with the `curl` above, and that both containers share `BETTER_AUTH_URL` and `BETTER_AUTH_SECRET` |
-| MCP bearer tokens are always rejected | The MCP server's `BETTER_AUTH_SECRET` differs from the backend's, or it points at a different database |
+| MCP bearer tokens are always rejected | The MCP server points at a different database, or its `BETTER_AUTH_URL` differs from the backend's (issuer and audience no longer match) |
+| Token requests fail and the backend logs "Failed to decrypt private key" | `BETTER_AUTH_SECRET` changed, or the MCP server created the signing key with a different secret. Make both secrets equal, then run `DELETE FROM auth.jwks;` (see [Rotating `BETTER_AUTH_SECRET`](#rotating-better_auth_secret)) |
+| One AI assistant gets 401 on `/mcp` while others work | The client sends no `resource` parameter, so it received an opaque access token; the MCP server accepts only JWT access tokens |
 | Rate limiting throttles everyone at once | `TRUST_PROXY` is unset, so every request looks like it comes from the proxy — or `TRUSTED_PROXY_HOPS` does not match your chain, so the key is an inner proxy's address rather than the client's. With the bundled nginx resolving the client (`NGINX_REAL_IP_FROM`), `1` is correct even behind Traefik |
 | Notification channels show `****` and digests stop arriving | `BETTER_AUTH_SECRET` changed, so the stored channel credentials no longer decrypt — users must re-enter them, see [Rotating `BETTER_AUTH_SECRET`](#rotating-better_auth_secret) |
 | Password-reset mails never arrive | `SMTP_HOST` is unset (nothing is sent at all), or the relay rejects the default `no-reply@<domain>` sender — set `SMTP_FROM`. Delivery failures are logged at `error` with `kind: "password-reset"` |

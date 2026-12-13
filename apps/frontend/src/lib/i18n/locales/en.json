@@ -313,7 +313,8 @@
       "registerLink": "Create one",
       "error": {
         "invalidCredentials": "Invalid email or password",
-        "generic": "Login failed. Please try again."
+        "generic": "Login failed. Please try again.",
+        "oauthLinkExpired": "This sign-in link from your AI assistant has expired. Start the connection again in the assistant."
       }
     },
     "register": {

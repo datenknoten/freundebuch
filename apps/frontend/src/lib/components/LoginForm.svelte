@@ -5,7 +5,10 @@ import { getAppContext } from '$lib/app-context.js';
 import AlertBanner from '$lib/components/AlertBanner.svelte';
 import Button from '$lib/components/ui/Button.svelte';
 import FormInput from '$lib/components/ui/FormInput.svelte';
+import { OAuthLinkExpiredError } from '$lib/errors/oauth-link-expired.error.js';
 import { createI18n } from '$lib/i18n/i18n.js';
+import { buildSignedOAuthQuery } from '$lib/oauth/build-signed-oauth-query.js';
+import { isInvalidOAuthSignature } from '$lib/oauth/is-invalid-oauth-signature.js';
 
 const { authClient, stores } = getAppContext();
 const auth = stores.auth;
@@ -45,7 +48,7 @@ function handleSuccess() {
     return;
   }
 
-  if (new URLSearchParams(window.location.search).has('sig') === true) {
+  if (buildSignedOAuthQuery(window.location.search) !== undefined) {
     // An OAuth authorization is in progress: the sign-in response carried the
     // next URL and Better Auth's redirect plugin is already navigating there.
     return;
@@ -63,6 +66,11 @@ async function handleSubmit(e: SubmitEvent) {
     await auth.login(email, password);
     handleSuccess();
   } catch (err) {
+    if (err instanceof OAuthLinkExpiredError) {
+      error = $i18n.t('auth.login.error.oauthLinkExpired');
+      isLoading = false;
+      return;
+    }
     error =
       err instanceof Error && err.message !== ''
         ? err.message
@@ -79,7 +87,10 @@ async function handlePasskeySignIn() {
     const result = await authClient.signIn.passkey();
     const failure = result?.error;
     if (failure !== null && failure !== undefined) {
-      error = messageOr(failure.message, $i18n.t('profile.passkeys.signInFailed'));
+      error =
+        isInvalidOAuthSignature(failure) === true
+          ? $i18n.t('auth.login.error.oauthLinkExpired')
+          : messageOr(failure.message, $i18n.t('profile.passkeys.signInFailed'));
       isPasskeyLoading = false;
     } else {
       // Refresh the auth store so the app has the user data

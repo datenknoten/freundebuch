@@ -16,4 +16,8 @@ describe('buildSignedOAuthQuery', () => {
   it('returns undefined when the URL carries no signed query', () => {
     expect(buildSignedOAuthQuery('?client_id=c')).toBeUndefined();
   });
+
+  it('returns undefined when sig has no ba_param list', () => {
+    expect(buildSignedOAuthQuery('?client_id=c&sig=s')).toBeUndefined();
+  });
 });

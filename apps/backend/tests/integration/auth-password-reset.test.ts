@@ -280,6 +280,8 @@ describe('Better Auth password reset', () => {
         `INSERT INTO auth.oauth_access_token
            (id, token, client_id, user_id, refresh_id, expires_at, scopes)
          VALUES ('access-row', 'access-hash', 'client', $1, 'refresh-row',
+                 NOW() + interval '15 minutes', '["openid"]'::jsonb),
+                ('opaque-row', 'opaque-hash', 'client', $1, NULL,
                  NOW() + interval '15 minutes', '["openid"]'::jsonb)`,
         [user.id],
       );

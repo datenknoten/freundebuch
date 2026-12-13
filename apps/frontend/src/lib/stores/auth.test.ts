@@ -5,6 +5,7 @@ import type { UserWithPreferencesResponse } from '$shared';
 import { ApiClient } from '../api/api-client.js';
 import { AuthApi } from '../api/auth.js';
 import { createAppAuthClient } from '../auth-client.js';
+import { OAuthLinkExpiredError } from '../errors/oauth-link-expired.error.js';
 import { AuthStore } from './auth.js';
 import { SessionStore } from './session.js';
 
@@ -94,6 +95,16 @@ describe('AuthStore', () => {
 
       await expect(auth.login('ada@example.com', 'pw')).rejects.toThrow('bad creds');
       expect(get(auth).error).toBe('bad creds');
+      expect(get(auth.isAuthenticated)).toBe(false);
+    });
+
+    it('throws OAuthLinkExpiredError when the signed OAuth query is invalid', async () => {
+      const { auth } = createAuthStore();
+      betterAuthAnswers.set('/api/auth/sign-in/email', json({ error: 'invalid_signature' }, 400));
+
+      await expect(auth.login('ada@example.com', 'pw')).rejects.toBeInstanceOf(
+        OAuthLinkExpiredError,
+      );
       expect(get(auth.isAuthenticated)).toBe(false);
     });
   });

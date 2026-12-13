@@ -73,7 +73,7 @@ async function main() {
       sessions,
       pool,
       auth,
-      betterAuthUrl: config.BETTER_AUTH_URL,
+      betterAuthUrl: publicBaseUrl,
       oauth: { issuer: `${publicBaseUrl}/api/auth`, audience: `${publicBaseUrl}/mcp` },
     }),
   );

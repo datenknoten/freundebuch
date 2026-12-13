@@ -313,7 +313,8 @@
       "registerLink": "Jetzt registrieren",
       "error": {
         "invalidCredentials": "Ungültige E-Mail oder Passwort",
-        "generic": "Anmeldung fehlgeschlagen. Bitte versuche es erneut."
+        "generic": "Anmeldung fehlgeschlagen. Bitte versuche es erneut.",
+        "oauthLinkExpired": "Dieser Anmeldelink deines KI-Assistenten ist abgelaufen. Starte die Verbindung im Assistenten neu."
       }
     },
     "register": {

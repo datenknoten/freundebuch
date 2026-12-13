@@ -4,6 +4,8 @@ import type { UserPreferences, UserResponse, UserWithPreferencesResponse } from 
 import type { AuthApi } from '../api/auth.js';
 import type { AuthClient } from '../auth-client.js';
 import { AuthError } from '../errors/auth.error.js';
+import { OAuthLinkExpiredError } from '../errors/oauth-link-expired.error.js';
+import { isInvalidOAuthSignature } from '../oauth/is-invalid-oauth-signature.js';
 import { retryWithBackoff } from '../utils/retry.js';
 import type { SessionStore } from './session.js';
 
@@ -124,6 +126,9 @@ export class AuthStore {
     try {
       const result = await this.authClient.signIn.email({ email, password });
       if (result.error !== null) {
+        if (isInvalidOAuthSignature(result.error) === true) {
+          throw new OAuthLinkExpiredError();
+        }
         throw new AuthError(result.error.message ?? 'Login failed');
       }
       return await this.signedIn();

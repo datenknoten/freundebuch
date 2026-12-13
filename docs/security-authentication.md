@@ -72,7 +72,7 @@ The MCP server decides on the `Authorization` header's scheme: `Bearer` goes thr
 
 ### Issuer configuration
 
-`BETTER_AUTH_URL` is the deployment's public origin. The OAuth issuer is `${BETTER_AUTH_URL}/api/auth`, and `${BETTER_AUTH_URL}/mcp` is the RFC 9728 `resource` and the access-token audience. Backend and MCP server must be given the same value (and the same `BETTER_AUTH_SECRET` and database), or token verification and discovery fail. When unset it falls back to `FRONTEND_URL`, which is correct for local development.
+`BETTER_AUTH_URL` is the deployment's public origin. The OAuth issuer is `${BETTER_AUTH_URL}/api/auth`, and `${BETTER_AUTH_URL}/mcp` is the RFC 9728 `resource` and the access-token audience. Backend and MCP server must be given the same value and the same database, or token verification and discovery fail. They also need the same `BETTER_AUTH_SECRET`: either service creates the first signing key in `auth.jwks` and encrypts its private key with its own secret, so with different secrets the backend cannot sign access tokens. When unset it falls back to `FRONTEND_URL`, which is correct for local development.
 
 ## Security Properties
 
