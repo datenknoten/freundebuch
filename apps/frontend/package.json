@@ -1,6 +1,6 @@
 {
   "name": "@freundebuch/frontend",
-  "version": "4.0.1",
+  "version": "5.0.0",
   "dependencies": {
     "@better-auth/core": "1.7.30",
     "@better-auth/oauth-provider": "1.7.30",

@@ -1,3 +1,20 @@
+## [5.0.0](https://gitlab.com/datenknoten/freundebuch/-/compare/v4.0.1...v5.0.0) (2026-12-13)
+
+### ⚠ BREAKING CHANGES
+
+* **backend:** the OAuth endpoints move from /api/auth/mcp/* to
+/api/auth/oauth2/* and existing OAuth clients, tokens and consents are
+dropped; MCP clients register again on their next connection and users
+consent once more.
+
+### Features
+
+* **backend:** Move the MCP OAuth server to better-auth 1.7 ([83442b4](https://gitlab.com/datenknoten/freundebuch/-/commit/83442b4c34075d2a6b825266e7676d7bed09ba82))
+
+### Bug Fixes
+
+* **all:** Close the review findings of the better-auth 1.7 migration ([c288ae0](https://gitlab.com/datenknoten/freundebuch/-/commit/c288ae014a336105cca2e91fbdbf725dd1b33a92))
+
 ## [4.0.1](https://gitlab.com/datenknoten/freundebuch/-/compare/v4.0.0...v4.0.1) (2026-12-13)
 
 ### Bug Fixes
