@@ -14,7 +14,7 @@ function checkPhoneNumber(value: string, ctx: Traversal) {
  * object) so validation errors point at `phone_number` and quote only the
  * offending value instead of dumping the entire request body.
  */
-const PhoneNumberSchema = type('string > 0').narrow(checkPhoneNumber);
+export const PhoneNumberSchema = type('string > 0').narrow(checkPhoneNumber);
 
 export const PhoneInputSchema = type({
   phone_number: PhoneNumberSchema,

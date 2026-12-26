@@ -117,6 +117,7 @@ export * from './friends/friend-search-result-response.js';
 export * from './friends/friend-sort-by.js';
 export * from './friends/friend-update-input.js';
 export * from './friends/global-search-result-response.js';
+export * from './friends/max-sub-resources.js';
 export * from './friends/met-info-input.js';
 export * from './friends/met-info-response.js';
 export * from './friends/network-graph-link-response.js';
