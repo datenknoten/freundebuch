@@ -1,3 +1,15 @@
+## [5.1.0](https://gitlab.com/datenknoten/freundebuch/-/compare/v5.0.0...v5.1.0) (2026-12-26)
+
+### Features
+
+* **backend:** Store and sync whether a friend has died ([d589695](https://gitlab.com/datenknoten/freundebuch/-/commit/d5896959ee22e2a35ce749afe9a57bf59763a014))
+* **database:** Add the deceased state to friends ([f2da7e2](https://gitlab.com/datenknoten/freundebuch/-/commit/f2da7e2e2b100c6548cf57c81793d6f97432eb10))
+* **frontend:** Mark deceased friends and set the date of death ([719fa27](https://gitlab.com/datenknoten/freundebuch/-/commit/719fa276d926331dbcf95c326981aa251ea64793))
+
+### Bug Fixes
+
+* **shared:** Reject impossible calendar dates in date inputs ([20cbec2](https://gitlab.com/datenknoten/freundebuch/-/commit/20cbec250ad6ba091e33a988688caa7e0a71a01b))
+
 ## [5.0.0](https://gitlab.com/datenknoten/freundebuch/-/compare/v4.0.1...v5.0.0) (2026-12-13)
 
 ### ⚠ BREAKING CHANGES
