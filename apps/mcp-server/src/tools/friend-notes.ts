@@ -1,6 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { type } from 'arktype';
 import type { Services } from '../utils/service-factory.js';
+import { ADDITIVE_TOOL, READ_ONLY_TOOL } from './tool-annotations.js';
 import { jsonResult } from './tool-result.js';
 
 const ListFriendNotesInputSchema = type({
@@ -58,6 +59,7 @@ export function registerFriendNotesTools(
       description:
         'List all notes about a friend, newest first. Each note has its Markdown text, creation time, the encounter where it was learned, the friend who told it, and supersede links (supersedesNoteId / supersededByNoteId; a superseded note is outdated).',
       inputSchema: ListFriendNotesInputSchema,
+      annotations: READ_ONLY_TOOL,
     },
     listFriendNotes,
   );
@@ -68,6 +70,7 @@ export function registerFriendNotesTools(
       description:
         'Add a note about a friend: a fact or detail the user learned. Optionally link the encounter where it was learned, the friend who told it, and an older note of the same friend that this note replaces. Returns the created note.',
       inputSchema: CreateFriendNoteInputSchema,
+      annotations: ADDITIVE_TOOL,
     },
     createFriendNote,
   );

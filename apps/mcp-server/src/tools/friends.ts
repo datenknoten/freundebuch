@@ -13,7 +13,7 @@ import { type Traversal, type } from 'arktype';
 import type { Services } from '../utils/service-factory.js';
 import { toAgentFriend, toEditedFriend } from './agent-output.js';
 import { FriendDetailSchemas } from './friend-detail-schemas.js';
-import { ADDITIVE_TOOL, IDEMPOTENT_EDIT_TOOL } from './tool-annotations.js';
+import { ADDITIVE_TOOL, IDEMPOTENT_EDIT_TOOL, READ_ONLY_TOOL } from './tool-annotations.js';
 import { jsonResult, textResult } from './tool-result.js';
 import { toolScope } from './tool-scope.js';
 
@@ -291,7 +291,7 @@ export function registerFriendsTools(
     if (friend === undefined) {
       return textResult('Friend not found.');
     }
-    return jsonResult(friend);
+    return jsonResult(toAgentFriend(friend));
   }
 
   async function createFriend(input: typeof CreateFriendInputSchema.infer) {
@@ -346,6 +346,7 @@ export function registerFriendsTools(
       description:
         'List friends with pagination, sorting, and filtering. Returns a paginated list of friend summaries with basic info like name, primary email/phone, city, and circle memberships.',
       inputSchema: ListFriendsInputSchema,
+      annotations: READ_ONLY_TOOL,
     },
     listFriends,
   );
@@ -356,6 +357,7 @@ export function registerFriendsTools(
       description:
         'Get complete details for a single friend including all sub-resources: phones, emails, addresses, URLs, dates, relationships, professional history, social profiles, met info, and circle memberships.',
       inputSchema: GetFriendInputSchema,
+      annotations: READ_ONLY_TOOL,
     },
     getFriend,
   );
@@ -388,6 +390,7 @@ export function registerFriendsTools(
       description:
         'Full-text search across all friend data. Searches names, nicknames, organization, job title, emails, phones, notes, addresses, and met context. Returns results ranked by relevance with highlighted matches.',
       inputSchema: SearchFriendsInputSchema,
+      annotations: READ_ONLY_TOOL,
     },
     searchFriends,
   );
@@ -398,6 +401,7 @@ export function registerFriendsTools(
       description:
         'Advanced search with filtering by location, profession, relationship category, and circles. Optionally includes facet counts for understanding data distribution.',
       inputSchema: FacetedSearchInputSchema,
+      annotations: READ_ONLY_TOOL,
     },
     facetedSearch,
   );
@@ -408,6 +412,7 @@ export function registerFriendsTools(
       description:
         'Get upcoming birthdays, anniversaries, and other important dates across all friends. Useful for reminders and planning.',
       inputSchema: GetUpcomingDatesInputSchema,
+      annotations: READ_ONLY_TOOL,
     },
     getUpcomingDates,
   );
@@ -417,6 +422,7 @@ export function registerFriendsTools(
     {
       description:
         'Get the relationship network graph showing how friends are connected to each other. Returns nodes (friends) and links (relationships between them). Useful for understanding social connections.',
+      annotations: READ_ONLY_TOOL,
     },
     getNetworkGraph,
   );

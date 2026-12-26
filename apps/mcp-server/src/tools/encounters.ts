@@ -7,6 +7,7 @@ import {
 import type { McpServer } from '@modelcontextprotocol/server';
 import { type } from 'arktype';
 import type { Services } from '../utils/service-factory.js';
+import { ADDITIVE_TOOL, IDEMPOTENT_EDIT_TOOL, READ_ONLY_TOOL } from './tool-annotations.js';
 import { jsonResult, textResult } from './tool-result.js';
 
 const ListEncountersInputSchema = type({
@@ -156,6 +157,7 @@ export function registerEncountersTools(
       description:
         'List encounters (meetings, events, interactions) with pagination and filtering. Can filter by friend, date range, or search text. Each encounter shows the title, date, location, and a preview of associated friends.',
       inputSchema: ListEncountersInputSchema,
+      annotations: READ_ONLY_TOOL,
     },
     listEncounters,
   );
@@ -166,6 +168,7 @@ export function registerEncountersTools(
       description:
         'Get complete details for a single encounter including its title, date, location, description, and all associated friends.',
       inputSchema: GetEncounterInputSchema,
+      annotations: READ_ONLY_TOOL,
     },
     getEncounter,
   );
@@ -176,6 +179,7 @@ export function registerEncountersTools(
       description:
         'Create a new encounter (meeting, event, or interaction) and associate it with one or more friends. Requires a date and at least one friend. Returns the created encounter with its ID and associated friends.',
       inputSchema: CreateEncounterInputSchema,
+      annotations: ADDITIVE_TOOL,
     },
     createEncounter,
   );
@@ -186,6 +190,7 @@ export function registerEncountersTools(
       description:
         'Update an existing encounter. Only the fields you pass are changed; omitted fields keep their current value. Pass null for title, locationText, or description to clear them. Passing friendIds replaces the full list of associated friends. Returns the updated encounter.',
       inputSchema: EditEncounterInputSchema,
+      annotations: IDEMPOTENT_EDIT_TOOL,
     },
     editEncounter,
   );

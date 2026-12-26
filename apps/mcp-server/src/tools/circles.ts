@@ -1,6 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { type } from 'arktype';
 import type { Services } from '../utils/service-factory.js';
+import { READ_ONLY_TOOL } from './tool-annotations.js';
 import { jsonResult, textResult } from './tool-result.js';
 
 const GetCircleInputSchema = type({
@@ -29,6 +30,7 @@ export function registerCirclesTools(
     {
       description:
         'List all circles (categorization groups) for the user. Each circle has a name, color, and friend count. Circles are used to organize friends into groups.',
+      annotations: READ_ONLY_TOOL,
     },
     listCircles,
   );
@@ -39,6 +41,7 @@ export function registerCirclesTools(
       description:
         'Get details for a single circle including its name, color, description, and friend count.',
       inputSchema: GetCircleInputSchema,
+      annotations: READ_ONLY_TOOL,
     },
     getCircle,
   );

@@ -92,6 +92,20 @@ const ToolInputSchemasBodySchema = type({
   },
 });
 
+const ToolAnnotationsBodySchema = type({
+  result: {
+    tools: type({
+      name: 'string',
+      'annotations?': {
+        'readOnlyHint?': 'boolean',
+        'destructiveHint?': 'boolean',
+        'idempotentHint?': 'boolean',
+        'openWorldHint?': 'boolean',
+      },
+    }).array(),
+  },
+});
+
 const OAUTH_RESOURCE = 'http://localhost:5173/mcp';
 const OAUTH_REDIRECT_URI = 'https://client.example/cb';
 const CODE_VERIFIER = 'mcp-oauth-test-verifier-0123456789-abcdefghijklmnop';
@@ -724,6 +738,25 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
       expect(saveFriendDetail?.inputSchema.required).not.toContain('detailId');
     });
 
+    it('marks the effect of each tool', async () => {
+      const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
+      const { body } = await mcpRequest(
+        baseUrl,
+        { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} },
+        { email, password, sessionId },
+      );
+
+      const { result } = parseWith(ToolAnnotationsBodySchema, body);
+      function annotationsOf(name: string) {
+        return result.tools.find((tool) => tool.name === name)?.annotations;
+      }
+      expect(annotationsOf('get_friend')?.readOnlyHint).toBe(true);
+      expect(annotationsOf('create_friend')?.destructiveHint).toBe(false);
+      expect(annotationsOf('edit_friend')?.idempotentHint).toBe(true);
+      expect(annotationsOf('remove_friend_detail')?.destructiveHint).toBe(true);
+      expect(result.tools.filter((tool) => tool.annotations?.openWorldHint !== false)).toEqual([]);
+    });
+
     it('rejects arguments that fail the schema before the handler runs', async () => {
       const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
       const { body } = await callTool(
@@ -814,6 +847,7 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
         const friend = parseToolJson(FriendSchema, body);
         expect(friend.displayName).toBe('Detail Friend');
         expect(friend.nickname).toBe('Detaily');
+        expect(parseToolCall(body).text).not.toContain('\n');
       });
 
       it('answers an unknown friend with a not-found text', async () => {
@@ -854,6 +888,7 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
 
         const { body } = await callTool(baseUrl, 'get_friend', { friendId: created.id }, auth);
         const friend = parseToolJson(FriendDetailsSchema, body);
+        expect(friend.phones[0]).not.toHaveProperty('createdAt');
         expect(friend.displayName).toBe('Created Friend');
         expect(friend.nickname).toBe('Cre');
         expect(friend.phones).toHaveLength(1);

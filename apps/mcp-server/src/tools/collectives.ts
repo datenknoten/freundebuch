@@ -1,6 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { type } from 'arktype';
 import type { Services } from '../utils/service-factory.js';
+import { READ_ONLY_TOOL } from './tool-annotations.js';
 import { jsonResult, textResult } from './tool-result.js';
 
 const ListCollectivesInputSchema = type({
@@ -39,6 +40,7 @@ export function registerCollectivesTools(
       description:
         'List all collectives (families, companies, clubs, friend groups) with pagination. Each collective includes a member preview showing the first few members.',
       inputSchema: ListCollectivesInputSchema,
+      annotations: READ_ONLY_TOOL,
     },
     listCollectives,
   );
@@ -49,6 +51,7 @@ export function registerCollectivesTools(
       description:
         'Get complete details for a single collective including all members with their roles, addresses, phones, emails, URLs, and circle memberships.',
       inputSchema: GetCollectiveInputSchema,
+      annotations: READ_ONLY_TOOL,
     },
     getCollective,
   );
