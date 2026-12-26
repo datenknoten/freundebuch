@@ -1,4 +1,5 @@
 import { type } from 'arktype';
+import { DeceasedInputSchema } from './deceased-input.js';
 
 export const FriendUpdateInputSchema = type({
   'display_name?': 'string > 0',
@@ -11,6 +12,8 @@ export const FriendUpdateInputSchema = type({
   'maiden_name?': 'string | null',
   // Personal interests, not employment-related.
   'interests?': 'string | null',
+  // Absent: untouched. null: not deceased. Object: deceased, date optional.
+  'deceased?': DeceasedInputSchema.or('null'),
 });
 
 export type FriendUpdateInput = typeof FriendUpdateInputSchema.infer;

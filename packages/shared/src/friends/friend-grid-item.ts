@@ -20,6 +20,7 @@ export interface FriendGridItem {
   circles: CircleSummaryResponse[];
   isFavorite?: boolean;
   archivedAt?: string;
+  isDeceased?: boolean;
   createdAt?: string;
   updatedAt?: string;
   // Present only for search results.
@@ -46,6 +47,7 @@ export function toFriendGridItem(item: FriendListItemResponse) {
     circles: item.circles,
     isFavorite: item.isFavorite,
     archivedAt: item.archivedAt,
+    isDeceased: item.isDeceased,
     createdAt: item.createdAt,
     updatedAt: item.updatedAt,
   };
@@ -62,6 +64,7 @@ export function searchResultToFriendGridItem(result: GlobalSearchResultResponse)
     organization: result.organization,
     jobTitle: result.jobTitle,
     circles: result.circles,
+    isDeceased: result.isDeceased,
     rank: result.rank,
     headline: result.headline ?? undefined,
     matchSource: result.matchSource ?? undefined,

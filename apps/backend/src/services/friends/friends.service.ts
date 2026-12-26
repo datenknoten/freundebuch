@@ -1,11 +1,13 @@
-import type {
-  FacetedSearchOptions,
-  FriendListItemResponse,
-  FriendListOptions,
-  FriendListResponse,
-  FriendResponse,
-  MetInfoResponse,
-  SearchOptions,
+import {
+  type DeceasedDatePrecision,
+  type FacetedSearchOptions,
+  type FriendListItemResponse,
+  type FriendListOptions,
+  type FriendListResponse,
+  type FriendResponse,
+  type MetInfoResponse,
+  normalizeDeceasedDate,
+  type SearchOptions,
 } from '@freundebuch/shared/index.js';
 import type pg from 'pg';
 import type { Logger } from 'pino';
@@ -37,6 +39,7 @@ import { parseSocialProfilesJson } from '../../utils/db-json/parse-social-profil
 import { parseUrlsJson } from '../../utils/db-json/parse-urls-json.js';
 import { parseAddressType } from '../../utils/parse-address-type.js';
 import { parseDateType } from '../../utils/parse-date-type.js';
+import { parseDeceasedDatePrecision } from '../../utils/parse-deceased-date-precision.js';
 import { parseEmailType } from '../../utils/parse-email-type.js';
 import { parsePhoneType } from '../../utils/parse-phone-type.js';
 import { parseRelationshipCategory } from '../../utils/parse-relationship-category.js';
@@ -97,6 +100,8 @@ export interface FriendUpdateData {
   nameSuffix?: string | null;
   maidenName?: string | null;
   interests?: string | null;
+  /** `null`: not deceased. Object: deceased; date and precision both set or both null. */
+  deceased?: { date: string | null; datePrecision: DeceasedDatePrecision | null } | null;
 }
 
 export interface FriendsServiceOptions {
@@ -342,6 +347,7 @@ export class FriendsService {
       socialProfiles,
       relationships: [],
       isFavorite: false,
+      isDeceased: false,
       circles: [],
       createdAt: friend.created_at.toISOString(),
       updatedAt: friend.updated_at.toISOString(),
@@ -376,6 +382,16 @@ export class FriendsService {
         maidenName: data.maidenName ?? null,
         updateInterests: 'interests' in data,
         interests: data.interests ?? null,
+        updateDeceased: 'deceased' in data,
+        isDeceased: data.deceased !== undefined && data.deceased !== null,
+        deceasedDate:
+          data.deceased !== undefined &&
+          data.deceased !== null &&
+          data.deceased.date !== null &&
+          data.deceased.datePrecision !== null
+            ? normalizeDeceasedDate(data.deceased.date, data.deceased.datePrecision)
+            : null,
+        deceasedDatePrecision: data.deceased?.datePrecision ?? null,
       },
       this.db,
     );
@@ -633,6 +649,7 @@ export class FriendsService {
       birthday,
       isFavorite: row.is_favorite,
       archivedAt: row.archived_at?.toISOString() ?? undefined,
+      isDeceased: row.is_deceased,
       circles: circlesRaw.map((c) => ({
         id: c.external_id,
         name: c.name,
@@ -762,6 +779,12 @@ export class FriendsService {
       isFavorite: friend.is_favorite,
       archivedAt: friend.archived_at?.toISOString() ?? undefined,
       archiveReason: friend.archive_reason ?? undefined,
+      isDeceased: friend.is_deceased,
+      deceasedDate: formatDateOnly(friend.deceased_date),
+      deceasedDatePrecision:
+        friend.deceased_date_precision === null
+          ? undefined
+          : parseDeceasedDatePrecision(friend.deceased_date_precision),
       circles: circles.map((c) => ({
         id: c.external_id,
         name: c.name,

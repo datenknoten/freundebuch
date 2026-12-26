@@ -260,6 +260,7 @@ export class SearchService {
       headline: sanitizeSearchHeadline(row.headline),
       matchSource: parseMatchSource(row.match_source ?? null),
       circles: [], // Circles not included in this query
+      isDeceased: row.is_deceased,
     } satisfies GlobalSearchResultResponse;
   }
 
@@ -277,6 +278,7 @@ export class SearchService {
       headline: sanitizeSearchHeadline(row.headline),
       matchSource: parseMatchSource(row.match_source ?? null),
       circles: [], // Circles not included in this query
+      isDeceased: row.is_deceased,
     } satisfies GlobalSearchResultResponse;
   }
 
@@ -300,6 +302,7 @@ export class SearchService {
         name: c.name,
         color: c.color,
       })),
+      isDeceased: row.is_deceased,
     } satisfies GlobalSearchResultResponse;
   }
 
@@ -322,6 +325,7 @@ export class SearchService {
         name: c.name,
         color: c.color,
       })),
+      isDeceased: row.is_deceased,
     } satisfies GlobalSearchResultResponse;
   }
 

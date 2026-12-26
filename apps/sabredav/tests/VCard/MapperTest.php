@@ -174,6 +174,71 @@ class MapperTest extends TestCase
         $this->assertStringContainsString('BDAY:19900515', $vcard);
     }
 
+    /** @return array<string, array{string, string, string}> */
+    public static function deathDatePrecisions(): array
+    {
+        return [
+            'day' => ['2015-03-14', 'day', 'DEATHDATE:20150314'],
+            'month' => ['2015-03-01', 'month', 'DEATHDATE:2015-03'],
+            'year' => ['2015-01-01', 'year', 'DEATHDATE:2015'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('deathDatePrecisions')]
+    public function friendToVCardIncludesDeathDateForPrecision(string $date, string $precision, string $expected): void
+    {
+        $friend = [
+            'external_id' => 'test-uuid',
+            'display_name' => 'John Doe',
+            'is_deceased' => true,
+            'deceased_date' => $date,
+            'deceased_date_precision' => $precision,
+            'updated_at' => '2024-01-15T12:00:00Z',
+        ];
+
+        $vcard = $this->mapper->friendToVCard($friend);
+
+        $this->assertStringContainsString('X-FREUNDEBUCH-DECEASED:true', $vcard);
+        $this->assertStringContainsString($expected . "\r\n", $vcard);
+    }
+
+    #[Test]
+    public function friendToVCardMarksDeceasedWithoutDate(): void
+    {
+        $friend = [
+            'external_id' => 'test-uuid',
+            'display_name' => 'John Doe',
+            'is_deceased' => true,
+            'deceased_date' => null,
+            'deceased_date_precision' => null,
+            'updated_at' => '2024-01-15T12:00:00Z',
+        ];
+
+        $vcard = $this->mapper->friendToVCard($friend);
+
+        $this->assertStringContainsString('X-FREUNDEBUCH-DECEASED:true', $vcard);
+        $this->assertStringNotContainsString('DEATHDATE', $vcard);
+    }
+
+    #[Test]
+    public function friendToVCardOmitsDeceasedForLivingFriend(): void
+    {
+        $friend = [
+            'external_id' => 'test-uuid',
+            'display_name' => 'John Doe',
+            'is_deceased' => false,
+            'deceased_date' => null,
+            'deceased_date_precision' => null,
+            'updated_at' => '2024-01-15T12:00:00Z',
+        ];
+
+        $vcard = $this->mapper->friendToVCard($friend);
+
+        $this->assertStringNotContainsString('X-FREUNDEBUCH-DECEASED', $vcard);
+        $this->assertStringNotContainsString('DEATHDATE', $vcard);
+    }
+
     #[Test]
     public function friendToVCardIncludesBirthdayWithoutYear(): void
     {
@@ -434,6 +499,182 @@ VCARD;
         $this->assertEquals('1985-03-15', $friend['dates'][0]['date_value']);
         $this->assertEquals('birthday', $friend['dates'][0]['date_type']);
         $this->assertTrue($friend['dates'][0]['year_known']);
+    }
+
+    #[Test]
+    public function vcardToFriendParsesYearOnlyDeathDate(): void
+    {
+        $vcard = <<<VCARD
+BEGIN:VCARD
+VERSION:4.0
+UID:test-uuid
+FN:Jane Smith
+DEATHDATE:2015
+END:VCARD
+VCARD;
+
+        $friend = $this->mapper->vcardToFriend($vcard);
+
+        $this->assertTrue($friend['is_deceased']);
+        $this->assertSame('2015-01-01', $friend['deceased_date']);
+        $this->assertSame('year', $friend['deceased_date_precision']);
+    }
+
+    public static function deathDatesWithoutStorableDate(): array
+    {
+        return [
+            'year-less' => ['DEATHDATE:--0314'],
+            'text value' => ['DEATHDATE;VALUE=text:circa 1990'],
+            'impossible date' => ['DEATHDATE:20150230'],
+            'year zero' => ['DEATHDATE:0000'],
+            'year zero with month' => ['DEATHDATE:0000-03'],
+            'future' => ['DEATHDATE:29990101'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('deathDatesWithoutStorableDate')]
+    public function vcardToFriendKeepsDeceasedWithoutStorableDeathDate(string $line): void
+    {
+        $vcard = <<<VCARD
+BEGIN:VCARD
+VERSION:4.0
+UID:test-uuid
+FN:Jane Smith
+$line
+END:VCARD
+VCARD;
+
+        $friend = $this->mapper->vcardToFriend($vcard);
+
+        $this->assertTrue($friend['is_deceased']);
+        $this->assertNull($friend['deceased_date']);
+        $this->assertNull($friend['deceased_date_precision']);
+    }
+
+    public static function storableDeathDates(): array
+    {
+        return [
+            'basic day' => ['DEATHDATE:20150314', '2015-03-14', 'day'],
+            'extended day' => ['DEATHDATE:2015-03-14', '2015-03-14', 'day'],
+            'day with time' => ['DEATHDATE:20150314T120000Z', '2015-03-14', 'day'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('storableDeathDates')]
+    public function vcardToFriendParsesDayDeathDate(string $line, string $date, string $precision): void
+    {
+        $vcard = <<<VCARD
+BEGIN:VCARD
+VERSION:4.0
+UID:test-uuid
+FN:Jane Smith
+$line
+END:VCARD
+VCARD;
+
+        $friend = $this->mapper->vcardToFriend($vcard);
+
+        $this->assertTrue($friend['is_deceased']);
+        $this->assertSame($date, $friend['deceased_date']);
+        $this->assertSame($precision, $friend['deceased_date_precision']);
+    }
+
+    #[Test]
+    public function vcardToFriendClearsDeceasedWithFalseMarker(): void
+    {
+        $vcard = <<<VCARD
+BEGIN:VCARD
+VERSION:4.0
+UID:test-uuid
+FN:Jane Smith
+X-FREUNDEBUCH-DECEASED:false
+END:VCARD
+VCARD;
+
+        $friend = $this->mapper->vcardToFriend($vcard);
+
+        $this->assertFalse($friend['is_deceased']);
+        $this->assertNull($friend['deceased_date']);
+    }
+
+    #[Test]
+    public function vcardToFriendLetsDeathDateWinOverFalseMarker(): void
+    {
+        foreach ([
+            "X-FREUNDEBUCH-DECEASED:false\nDEATHDATE:2015",
+            "DEATHDATE:2015\nX-FREUNDEBUCH-DECEASED:false",
+        ] as $lines) {
+            $vcard = <<<VCARD
+BEGIN:VCARD
+VERSION:4.0
+UID:test-uuid
+FN:Jane Smith
+$lines
+END:VCARD
+VCARD;
+
+            $friend = $this->mapper->vcardToFriend($vcard);
+
+            $this->assertTrue($friend['is_deceased'], $lines);
+            $this->assertSame('2015-01-01', $friend['deceased_date'], $lines);
+        }
+    }
+
+    #[Test]
+    public function vcardToFriendParsesDeceasedMarkerWithoutDate(): void
+    {
+        $vcard = <<<VCARD
+BEGIN:VCARD
+VERSION:4.0
+UID:test-uuid
+FN:Jane Smith
+X-FREUNDEBUCH-DECEASED:true
+END:VCARD
+VCARD;
+
+        $friend = $this->mapper->vcardToFriend($vcard);
+
+        $this->assertTrue($friend['is_deceased']);
+        $this->assertNull($friend['deceased_date']);
+        $this->assertNull($friend['deceased_date_precision']);
+    }
+
+    #[Test]
+    public function vcardToFriendLeavesDeceasedUnsetWithoutMarkerOrDeathDate(): void
+    {
+        $vcard = <<<VCARD
+BEGIN:VCARD
+VERSION:4.0
+UID:test-uuid
+FN:Jane Smith
+END:VCARD
+VCARD;
+
+        $friend = $this->mapper->vcardToFriend($vcard);
+
+        $this->assertNull($friend['is_deceased']);
+        $this->assertNull($friend['deceased_date']);
+    }
+
+    #[Test]
+    public function deathDateRoundTripKeepsMonthPrecision(): void
+    {
+        $vcard = $this->mapper->friendToVCard([
+            'external_id' => 'test-uuid',
+            'display_name' => 'John Doe',
+            'is_deceased' => true,
+            'deceased_date' => '2015-03-01',
+            'deceased_date_precision' => 'month',
+            'updated_at' => '2024-01-15T12:00:00Z',
+        ]);
+
+        $friend = $this->mapper->vcardToFriend($vcard);
+
+        $this->assertTrue($friend['is_deceased']);
+        $this->assertSame('2015-03-01', $friend['deceased_date']);
+        $this->assertSame('month', $friend['deceased_date_precision']);
     }
 
     #[Test]

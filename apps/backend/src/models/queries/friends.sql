@@ -16,6 +16,9 @@ SELECT
     c.is_favorite,
     c.archived_at,
     c.archive_reason,
+    c.is_deceased,
+    c.deceased_date,
+    c.deceased_date_precision,
     c.created_at,
     c.updated_at,
     -- Epic 1A: Sub-resources
@@ -181,6 +184,7 @@ WITH friend_list AS (
         c.photo_thumbnail_url,
         c.is_favorite,
         c.archived_at,
+        c.is_deceased,
         c.created_at,
         c.updated_at
     FROM friends.friends c
@@ -209,6 +213,7 @@ SELECT
     cl.photo_thumbnail_url,
     cl.is_favorite,
     cl.archived_at,
+    cl.is_deceased,
     cl.created_at,
     cl.updated_at,
     (SELECT e.email_address FROM friends.friend_emails e WHERE e.friend_id = cl.id AND e.is_primary = true LIMIT 1) as primary_email,
@@ -300,7 +305,10 @@ SET
     name_last = CASE WHEN :updateNameLast THEN :nameLast ELSE c.name_last END,
     name_suffix = CASE WHEN :updateNameSuffix THEN :nameSuffix ELSE c.name_suffix END,
     maiden_name = CASE WHEN :updateMaidenName THEN :maidenName ELSE c.maiden_name END,
-    interests = CASE WHEN :updateInterests THEN :interests ELSE c.interests END
+    interests = CASE WHEN :updateInterests THEN :interests ELSE c.interests END,
+    is_deceased = CASE WHEN :updateDeceased THEN COALESCE(:isDeceased, false) ELSE c.is_deceased END,
+    deceased_date = CASE WHEN :updateDeceased THEN :deceasedDate::date ELSE c.deceased_date END,
+    deceased_date_precision = CASE WHEN :updateDeceased THEN :deceasedDatePrecision ELSE c.deceased_date_precision END
 FROM auth.users u
 WHERE c.external_id = :friendExternalId
   AND c.user_id = u.id

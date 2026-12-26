@@ -16,6 +16,7 @@ export const GlobalSearchResultResponseSchema = type({
   /** Null for filter-only results */
   matchSource: "'friend' | 'email' | 'phone' | 'notes' | null",
   circles: CircleSummaryResponseSchema.array(),
+  isDeceased: 'boolean',
 });
 
 export type GlobalSearchResultResponse = typeof GlobalSearchResultResponseSchema.infer;

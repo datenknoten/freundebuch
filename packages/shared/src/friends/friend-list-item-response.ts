@@ -18,6 +18,7 @@ export const FriendListItemResponseSchema = type({
   circles: CircleSummaryResponseSchema.array(),
   isFavorite: 'boolean',
   'archivedAt?': 'string',
+  isDeceased: 'boolean',
   createdAt: 'string',
   updatedAt: 'string',
 });

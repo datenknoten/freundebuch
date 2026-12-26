@@ -244,11 +244,13 @@ class FreundebuchCardDAVBackend extends AbstractBackend implements SyncSupport
                 INSERT INTO friends.friends (
                     user_id, external_id, display_name, name_prefix, name_first,
                     name_middle, name_last, name_suffix, nickname, photo_url,
-                    interests, vcard_raw_json, is_favorite
+                    interests, vcard_raw_json, is_favorite,
+                    is_deceased, deceased_date, deceased_date_precision
                 ) VALUES (
                     :user_id, :external_id, :display_name, :name_prefix, :name_first,
                     :name_middle, :name_last, :name_suffix, :nickname, :photo_url,
-                    :interests, :vcard_raw_json, :is_favorite
+                    :interests, :vcard_raw_json, :is_favorite,
+                    :is_deceased, :deceased_date, :deceased_date_precision
                 )
                 RETURNING id, updated_at
             ');
@@ -266,6 +268,9 @@ class FreundebuchCardDAVBackend extends AbstractBackend implements SyncSupport
                 'interests' => $friendData['interests'] ?? null,
                 'vcard_raw_json' => json_encode($vcardJson, JSON_THROW_ON_ERROR),
                 'is_favorite' => self::pgBool(!empty($friendData['is_favorite'])),
+                'is_deceased' => self::pgBool($friendData['is_deceased'] === true),
+                'deceased_date' => $friendData['deceased_date'] ?? null,
+                'deceased_date_precision' => $friendData['deceased_date_precision'] ?? null,
             ]);
             $result = $stmt->fetch();
             $friendId = (int) $result['id'];
@@ -317,7 +322,7 @@ class FreundebuchCardDAVBackend extends AbstractBackend implements SyncSupport
         // the collection, so a PUT to it must miss rather than silently edit a
         // card the client cannot read back.
         $stmt = $this->pdo->prepare('
-            SELECT id, photo_url FROM friends.friends
+            SELECT id, photo_url, is_deceased, deceased_date, deceased_date_precision FROM friends.friends
             WHERE user_id = :user_id
               AND external_id = :external_id
               AND deleted_at IS NULL
@@ -336,6 +341,15 @@ class FreundebuchCardDAVBackend extends AbstractBackend implements SyncSupport
 
         $friendId = (int) $existing['id'];
 
+        // The mapper leaves is_deceased null when the card carries neither
+        // X-FREUNDEBUCH-DECEASED nor DEATHDATE. A client that drops unknown
+        // X- properties would otherwise clear "deceased, date unknown" on every
+        // save, so the stored state stays, as photo_url does below.
+        $keepDeceased = $friendData['is_deceased'] === null;
+        $isDeceased = $keepDeceased ? $existing['is_deceased'] === true : $friendData['is_deceased'] === true;
+        $deceasedDate = $keepDeceased ? $existing['deceased_date'] : $friendData['deceased_date'];
+        $deceasedDatePrecision = $keepDeceased ? $existing['deceased_date_precision'] : $friendData['deceased_date_precision'];
+
         $this->pdo->beginTransaction();
 
         try {
@@ -352,7 +366,10 @@ class FreundebuchCardDAVBackend extends AbstractBackend implements SyncSupport
                     photo_url = :photo_url,
                     interests = :interests,
                     vcard_raw_json = :vcard_raw_json,
-                    is_favorite = :is_favorite
+                    is_favorite = :is_favorite,
+                    is_deceased = :is_deceased,
+                    deceased_date = :deceased_date,
+                    deceased_date_precision = :deceased_date_precision
                 WHERE id = :id
                 RETURNING updated_at
             ');
@@ -374,6 +391,9 @@ class FreundebuchCardDAVBackend extends AbstractBackend implements SyncSupport
                 'interests' => $friendData['interests'] ?? null,
                 'vcard_raw_json' => json_encode($vcardJson, JSON_THROW_ON_ERROR),
                 'is_favorite' => self::pgBool(!empty($friendData['is_favorite'])),
+                'is_deceased' => self::pgBool($isDeceased),
+                'deceased_date' => $deceasedDate,
+                'deceased_date_precision' => $deceasedDatePrecision,
             ]);
             $result = $stmt->fetch();
 

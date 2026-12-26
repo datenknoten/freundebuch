@@ -1285,6 +1285,86 @@ describe('Friend search API', () => {
     });
   });
 
+  describe('deceased marker', () => {
+    async function createDeceasedAda() {
+      const { pool, testUser } = getContext();
+      const friendId = await createFriendWithOrganization(
+        pool,
+        testUser.externalId,
+        'Ada Lovelace',
+        'Acme Corp',
+      );
+      await pool.query('UPDATE friends.friends SET is_deceased = true WHERE external_id = $1', [
+        friendId,
+      ]);
+      return friendId;
+    }
+
+    async function fetchJson(path: string) {
+      const { app, testUser } = getContext();
+      const response = await app.fetch(
+        new Request(`http://localhost${path}`, {
+          method: 'GET',
+          headers: authHeaders(testUser.sessionCookies),
+        }),
+      );
+      expect(response.status).toBe(200);
+      return response.json();
+    }
+
+    it('marks a deceased friend in full search results', async () => {
+      const friendId = await createDeceasedAda();
+
+      const body = parseWith(
+        GlobalSearchResultResponseSchema.array(),
+        await fetchJson('/api/friends/search/full?q=Ada'),
+      );
+
+      expect(body.find((r) => r.id === friendId)?.isDeceased).toBe(true);
+    });
+
+    it('marks a deceased friend in paginated search results', async () => {
+      const friendId = await createDeceasedAda();
+
+      const body = parseWith(
+        PaginatedSearchResponseSchema,
+        await fetchJson('/api/friends/search/paginated?q=Ada'),
+      );
+
+      expect(body.data.find((r) => r.id === friendId)?.isDeceased).toBe(true);
+    });
+
+    it('marks a deceased friend in faceted search results', async () => {
+      const friendId = await createDeceasedAda();
+
+      const body = parseWith(
+        FacetedSearchResponseSchema,
+        await fetchJson('/api/friends/search/faceted?q=Ada&organization=Acme Corp'),
+      );
+
+      expect(body.data.find((r) => r.id === friendId)?.isDeceased).toBe(true);
+    });
+
+    it('marks only the deceased friend in a filter-only listing', async () => {
+      const { pool, testUser } = getContext();
+      const friendId = await createDeceasedAda();
+      const livingId = await createFriendWithOrganization(
+        pool,
+        testUser.externalId,
+        'Charles Babbage',
+        'Acme Corp',
+      );
+
+      const body = parseWith(
+        FacetedSearchResponseSchema,
+        await fetchJson('/api/friends/search/faceted?organization=Acme Corp'),
+      );
+
+      expect(body.data.find((r) => r.id === friendId)?.isDeceased).toBe(true);
+      expect(body.data.find((r) => r.id === livingId)?.isDeceased).toBe(false);
+    });
+  });
+
   describe('GET /api/friends/search/recent', () => {
     describe('when no search was stored', () => {
       it('returns empty array when no recent searches', async () => {

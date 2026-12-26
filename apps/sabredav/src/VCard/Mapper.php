@@ -133,6 +133,15 @@ class Mapper
             }
         }
 
+        // Deceased state. DEATHDATE (RFC 6474) alone cannot say "deceased,
+        // date unknown", so the marker carries the state and DEATHDATE the date.
+        if (!empty($friend['is_deceased'])) {
+            $lines[] = 'X-FREUNDEBUCH-DECEASED:true';
+            if (!empty($friend['deceased_date']) && !empty($friend['deceased_date_precision'])) {
+                $lines[] = 'DEATHDATE:' . $this->formatDeathDate($friend['deceased_date'], $friend['deceased_date_precision']);
+            }
+        }
+
         // Photo - embed as base64 data URI for iOS/CardDAV client compatibility
         if (!empty($friend['photo_url'])) {
             $photoData = $this->fetchAndEncodeImage($friend['photo_url']);
@@ -282,6 +291,10 @@ class Mapper
             // Epic 4: Circles and favorites
             'categories' => [], // Circle names from CATEGORIES
             'is_favorite' => false,
+            // null: the card carries neither X-FREUNDEBUCH-DECEASED nor DEATHDATE; the backend keeps the stored state on update
+            'is_deceased' => null,
+            'deceased_date' => null,
+            'deceased_date_precision' => null,
         ];
 
         // Temporary storage for professional info from vCard
@@ -402,6 +415,12 @@ class Mapper
                     ];
                     break;
 
+                case 'DEATHDATE':
+                    // Any DEATHDATE means deceased, even one we cannot store as a date.
+                    $friend['is_deceased'] = true;
+                    [$friend['deceased_date'], $friend['deceased_date_precision']] = $this->parseDeathDate($value, $params);
+                    break;
+
                 case 'PHOTO':
                     // friends.photo_url holds a URL the frontend puts in <img
                     // src>. Apple clients answer our exported inline photo with
@@ -464,6 +483,17 @@ class Mapper
                 // Epic 4: Parse favorite status
                 case 'X-FREUNDEBUCH-FAVORITE':
                     $friend['is_favorite'] = strtolower($value) === 'true';
+                    break;
+
+                // true marks deceased; false clears it unless a DEATHDATE (or a true
+                // marker) on the same card already said otherwise.
+                case 'X-FREUNDEBUCH-DECEASED':
+                    $marker = strtolower($value);
+                    if ($marker === 'true') {
+                        $friend['is_deceased'] = true;
+                    } elseif ($marker === 'false' && $friend['is_deceased'] === null) {
+                        $friend['is_deceased'] = false;
+                    }
                     break;
             }
         }
@@ -1047,6 +1077,72 @@ class Mapper
         $mm = substr($clean, 4, 2);
         $dd = substr($clean, 6, 2);
         return [$yyyy . '-' . $mm . '-' . $dd, true];
+    }
+
+    /**
+     * DEATHDATE in the RFC 6350 reduced-accuracy form matching the precision:
+     * 20150314 (day), 2015-03 (month), 2015 (year).
+     */
+    private function formatDeathDate(string $date, string $precision): string
+    {
+        return match ($precision) {
+            'month' => substr($date, 0, 7),
+            'year' => substr($date, 0, 4),
+            default => str_replace('-', '', $date),
+        };
+    }
+
+    /**
+     * Parse a DEATHDATE value into [date, precision], with the date normalized
+     * to its precision (YYYY-MM-01 for month, YYYY-01-01 for year). Returns
+     * [null, null] for text values and forms we cannot store, such as the
+     * year-less --MMDD, year 0 and future dates.
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    private function parseDeathDate(string $value, array $params): array
+    {
+        if (strtolower($params['VALUE'] ?? '') === 'text') {
+            return [null, null];
+        }
+
+        $v = explode('T', trim($value))[0];
+
+        if (preg_match('/^(\d{4})(\d{2})(\d{2})$/', $v, $m) || preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $v, $m)) {
+            if (!checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+                return [null, null];
+            }
+            return $this->unlessFuture("{$m[1]}-{$m[2]}-{$m[3]}", 'day');
+        }
+
+        if (preg_match('/^(\d{4})-(\d{2})$/', $v, $m)) {
+            $month = (int) $m[2];
+            // Postgres DATE has no year 0.
+            if ((int) $m[1] === 0 || $month < 1 || $month > 12) {
+                return [null, null];
+            }
+            return $this->unlessFuture("{$m[1]}-{$m[2]}-01", 'month');
+        }
+
+        if (preg_match('/^(\d{4})$/', $v, $m)) {
+            if ((int) $m[1] === 0) {
+                return [null, null];
+            }
+            return $this->unlessFuture("{$m[1]}-01-01", 'year');
+        }
+
+        return [null, null];
+    }
+
+    /**
+     * [date, precision], or [null, null] for a date after today anywhere on
+     * Earth (UTC+14); the API rejects those too.
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    private function unlessFuture(string $date, string $precision): array
+    {
+        return $date > gmdate('Y-m-d', time() + 14 * 3600) ? [null, null] : [$date, $precision];
     }
 
     private function parseSocialPlatform(array $params): string

@@ -20,6 +20,7 @@ function aHit(id: string) {
     headline: null,
     matchSource: null,
     circles: [],
+    isDeceased: false,
   };
   return hit;
 }

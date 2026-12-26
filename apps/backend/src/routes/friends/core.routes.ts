@@ -48,6 +48,13 @@ function mapFriendUpdateInput(input: FriendUpdateInput) {
   if ('interests' in input) {
     data.interests = input.interests;
   }
+  if ('deceased' in input) {
+    const deceased = input.deceased;
+    data.deceased =
+      deceased === undefined || deceased === null
+        ? null
+        : { date: deceased.date, datePrecision: deceased.date_precision };
+  }
   return data;
 }
 

@@ -362,6 +362,148 @@ describe('Friends API', () => {
 
       expect(response.status).toBe(404);
     });
+
+    describe('deceased', () => {
+      async function putFriend(friendId: string, body: unknown) {
+        const { app, testUser } = getContext();
+        return app.fetch(
+          new Request(`http://localhost/api/friends/${friendId}`, {
+            method: 'PUT',
+            headers: authHeaders(testUser.sessionCookies),
+            body: JSON.stringify(body),
+          }),
+        );
+      }
+
+      it('marks a friend as deceased with the date normalized to its precision', async () => {
+        const { app, pool, testUser } = getContext();
+        const friendId = await createTestFriend(pool, testUser.externalId, 'Ada');
+
+        const response = await putFriend(friendId, {
+          deceased: { date: '2015-03-14', date_precision: 'month' },
+        });
+        const body = parseWith(FriendResponseSchema, await response.json());
+
+        expect(response.status).toBe(200);
+        expect(body.isDeceased).toBe(true);
+        expect(body.deceasedDate).toBe('2015-03-01');
+        expect(body.deceasedDatePrecision).toBe('month');
+
+        const listResponse = await app.fetch(
+          new Request('http://localhost/api/friends', {
+            method: 'GET',
+            headers: authHeaders(testUser.sessionCookies),
+          }),
+        );
+        const list = parseWith(FriendListResponseSchema, await listResponse.json());
+        expect(list.data.find((f) => f.id === friendId)?.isDeceased).toBe(true);
+      });
+
+      it('logs the change for CardDAV sync as an update', async () => {
+        const { pool, testUser } = getContext();
+        const friendId = await createTestFriend(pool, testUser.externalId, 'Ada');
+
+        const response = await putFriend(friendId, {
+          deceased: { date: '2015-03-14', date_precision: 'day' },
+        });
+        const body = parseWith(FriendResponseSchema, await response.json());
+        expect(body.deceasedDate).toBe('2015-03-14');
+        expect(body.deceasedDatePrecision).toBe('day');
+
+        const { rows } = await pool.query<{ change_type: string }>(
+          'SELECT change_type FROM friends.friend_changes WHERE friend_external_id = $1 ORDER BY id DESC LIMIT 1',
+          [friendId],
+        );
+        expect(rows[0]?.change_type).toBe('update');
+      });
+
+      it('marks a friend as deceased without a date', async () => {
+        const { pool, testUser } = getContext();
+        const friendId = await createTestFriend(pool, testUser.externalId, 'Ada');
+
+        const response = await putFriend(friendId, {
+          deceased: { date: null, date_precision: null },
+        });
+        const body = parseWith(FriendResponseSchema, await response.json());
+
+        expect(response.status).toBe(200);
+        expect(body.isDeceased).toBe(true);
+        expect(body.deceasedDate).toBeUndefined();
+        expect(body.deceasedDatePrecision).toBeUndefined();
+      });
+
+      it('clears the state when deceased is null', async () => {
+        const { pool, testUser } = getContext();
+        const friendId = await createTestFriend(pool, testUser.externalId, 'Ada');
+        await putFriend(friendId, { deceased: { date: '2015-03-14', date_precision: 'day' } });
+
+        const response = await putFriend(friendId, { deceased: null });
+        const body = parseWith(FriendResponseSchema, await response.json());
+
+        expect(response.status).toBe(200);
+        expect(body.isDeceased).toBe(false);
+        expect(body.deceasedDate).toBeUndefined();
+        expect(body.deceasedDatePrecision).toBeUndefined();
+      });
+
+      it('leaves the state untouched when the key is absent', async () => {
+        const { pool, testUser } = getContext();
+        const friendId = await createTestFriend(pool, testUser.externalId, 'Ada');
+        await putFriend(friendId, { deceased: { date: '2015-03-14', date_precision: 'year' } });
+
+        const response = await putFriend(friendId, { display_name: 'Ada Lovelace' });
+        const body = parseWith(FriendResponseSchema, await response.json());
+
+        expect(response.status).toBe(200);
+        expect(body.isDeceased).toBe(true);
+        expect(body.deceasedDate).toBe('2015-01-01');
+        expect(body.deceasedDatePrecision).toBe('year');
+      });
+
+      it('rejects a date without a precision', async () => {
+        const { pool, testUser } = getContext();
+        const friendId = await createTestFriend(pool, testUser.externalId, 'Ada');
+
+        const response = await putFriend(friendId, {
+          deceased: { date: '2015-03-14', date_precision: null },
+        });
+
+        expect(response.status).toBe(400);
+      });
+
+      it('rejects a precision without a date', async () => {
+        const { pool, testUser } = getContext();
+        const friendId = await createTestFriend(pool, testUser.externalId, 'Ada');
+
+        const response = await putFriend(friendId, {
+          deceased: { date: null, date_precision: 'day' },
+        });
+
+        expect(response.status).toBe(400);
+      });
+
+      it('rejects an impossible date', async () => {
+        const { pool, testUser } = getContext();
+        const friendId = await createTestFriend(pool, testUser.externalId, 'Ada');
+
+        const response = await putFriend(friendId, {
+          deceased: { date: '2015-02-30', date_precision: 'day' },
+        });
+
+        expect(response.status).toBe(400);
+      });
+
+      it('rejects a date of death in the future', async () => {
+        const { pool, testUser } = getContext();
+        const friendId = await createTestFriend(pool, testUser.externalId, 'Ada');
+
+        const response = await putFriend(friendId, {
+          deceased: { date: '2999-01-01', date_precision: 'year' },
+        });
+
+        expect(response.status).toBe(400);
+      });
+    });
   });
 
   describe('DELETE /api/friends/:id', () => {

@@ -1,6 +1,7 @@
 import { type } from 'arktype';
 import { CircleSummaryResponseSchema } from '../circles/circle-summary-response.js';
 import { AddressResponseSchema } from './address-response.js';
+import { DeceasedDatePrecisionSchema } from './deceased-date-precision.js';
 import { EmailResponseSchema } from './email-response.js';
 import { FriendDateResponseSchema } from './friend-date-response.js';
 import { MetInfoResponseSchema } from './met-info-response.js';
@@ -37,6 +38,9 @@ export const FriendResponseSchema = type({
   isFavorite: 'boolean',
   'archivedAt?': 'string',
   'archiveReason?': 'string',
+  isDeceased: 'boolean',
+  'deceasedDate?': 'string',
+  'deceasedDatePrecision?': DeceasedDatePrecisionSchema,
   createdAt: 'string',
   updatedAt: 'string',
 });

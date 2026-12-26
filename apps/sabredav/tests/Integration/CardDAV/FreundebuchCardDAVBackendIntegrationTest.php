@@ -233,6 +233,39 @@ VCARD;
     }
 
     #[Test]
+    public function createCardStoresDeathDate(): void
+    {
+        $user = $this->createTestUser();
+
+        $externalId = '22222222-3333-4444-5555-666666666666';
+        $vcard = <<<VCARD
+BEGIN:VCARD
+VERSION:4.0
+UID:$externalId
+FN:Departed Friend
+DEATHDATE:2015-03
+END:VCARD
+VCARD;
+
+        $this->backend->createCard($user['id'], $externalId . '.vcf', $vcard);
+
+        $stmt = $this->getPdo()->prepare('
+            SELECT is_deceased, deceased_date, deceased_date_precision FROM friends.friends
+            WHERE user_id = :user_id AND external_id = :external_id
+        ');
+        $stmt->execute([
+            'user_id' => $user['id'],
+            'external_id' => $externalId,
+        ]);
+        $friend = $stmt->fetch();
+
+        $this->assertNotFalse($friend);
+        $this->assertTrue($friend['is_deceased']);
+        $this->assertEquals('2015-03-01', $friend['deceased_date']);
+        $this->assertEquals('month', $friend['deceased_date_precision']);
+    }
+
+    #[Test]
     public function updateCardUpdatesExistingFriend(): void
     {
         $user = $this->createTestUser();
@@ -374,6 +407,27 @@ VCARD;
         // Update the friend
         $this->getPdo()->prepare('UPDATE friends.friends SET display_name = :name WHERE id = :id')
             ->execute(['name' => 'Updated Name', 'id' => $friend['id']]);
+
+        // Get changes since initial sync
+        $changes = $this->backend->getChangesForAddressBook($user['id'], $initial['syncToken'], 1);
+
+        $this->assertContains($friend['external_id'] . '.vcf', $changes['modified']);
+        $this->assertEmpty($changes['added']);
+        $this->assertEmpty($changes['deleted']);
+    }
+
+    #[Test]
+    public function getChangesForAddressBookTracksDeceasedFriends(): void
+    {
+        $user = $this->createTestUser();
+        $friend = $this->createTestFriend((int) $user['id']);
+
+        // Get initial sync token (after creation)
+        $initial = $this->backend->getChangesForAddressBook($user['id'], '', 1);
+
+        // Mark the friend as deceased
+        $this->getPdo()->prepare('UPDATE friends.friends SET is_deceased = true WHERE id = :id')
+            ->execute(['id' => $friend['id']]);
 
         // Get changes since initial sync
         $changes = $this->backend->getChangesForAddressBook($user['id'], $initial['syncToken'], 1);
@@ -803,6 +857,104 @@ VCARD;
             'https://cdn.example.com/uploads/has-photo.jpg',
             $stmt->fetch()['photo_url']
         );
+    }
+
+    /**
+     * Stores the given deceased state on a new friend, PUTs $cardLines as its
+     * card, and returns the deceased columns as stored afterwards.
+     *
+     * @return array{is_deceased: bool, deceased_date: ?string, deceased_date_precision: ?string}
+     */
+    private function updateDeceasedFriendWithCard(
+        string $email,
+        string $storedState,
+        string $cardLines,
+    ): array {
+        $user = $this->createTestUser($email);
+        $friend = $this->createTestFriend((int) $user['id'], ['display_name' => 'Ada']);
+        $this->getPdo()->prepare("UPDATE friends.friends SET $storedState WHERE id = :id")
+            ->execute(['id' => $friend['id']]);
+
+        $vcard = <<<VCARD
+BEGIN:VCARD
+VERSION:4.0
+UID:{$friend['external_id']}
+FN:Ada
+$cardLines
+END:VCARD
+VCARD;
+
+        $this->assertNotNull(
+            $this->backend->updateCard($user['id'], $friend['external_id'] . '.vcf', $vcard)
+        );
+
+        $stmt = $this->getPdo()->prepare('
+            SELECT is_deceased, deceased_date, deceased_date_precision
+            FROM friends.friends WHERE id = :id
+        ');
+        $stmt->execute(['id' => $friend['id']]);
+
+        return $stmt->fetch();
+    }
+
+    /**
+     * A client that drops unknown X- properties sends the card back without
+     * X-FREUNDEBUCH-DECEASED; that must not clear "deceased, date unknown".
+     */
+    #[Test]
+    public function updateCardKeepsDeceasedStateWhenTheCardOmitsIt(): void
+    {
+        $stored = $this->updateDeceasedFriendWithCard(
+            'deceased-keep@example.com',
+            'is_deceased = true, deceased_date = NULL, deceased_date_precision = NULL',
+            'NOTE:edited elsewhere',
+        );
+
+        $this->assertTrue($stored['is_deceased']);
+        $this->assertNull($stored['deceased_date']);
+        $this->assertNull($stored['deceased_date_precision']);
+    }
+
+    #[Test]
+    public function updateCardKeepsTheStoredDeathDateWhenTheCardOmitsIt(): void
+    {
+        $stored = $this->updateDeceasedFriendWithCard(
+            'deceased-keep-date@example.com',
+            "is_deceased = true, deceased_date = '2015-03-01', deceased_date_precision = 'month'",
+            'NOTE:edited elsewhere',
+        );
+
+        $this->assertTrue($stored['is_deceased']);
+        $this->assertEquals('2015-03-01', $stored['deceased_date']);
+        $this->assertEquals('month', $stored['deceased_date_precision']);
+    }
+
+    #[Test]
+    public function updateCardClearsDeceasedWithAFalseMarker(): void
+    {
+        $stored = $this->updateDeceasedFriendWithCard(
+            'deceased-clear@example.com',
+            "is_deceased = true, deceased_date = '2015-03-01', deceased_date_precision = 'month'",
+            'X-FREUNDEBUCH-DECEASED:false',
+        );
+
+        $this->assertFalse($stored['is_deceased']);
+        $this->assertNull($stored['deceased_date']);
+        $this->assertNull($stored['deceased_date_precision']);
+    }
+
+    #[Test]
+    public function updateCardStoresADeathDate(): void
+    {
+        $stored = $this->updateDeceasedFriendWithCard(
+            'deceased-set@example.com',
+            'is_deceased = false, deceased_date = NULL, deceased_date_precision = NULL',
+            'DEATHDATE:20150314',
+        );
+
+        $this->assertTrue($stored['is_deceased']);
+        $this->assertEquals('2015-03-14', $stored['deceased_date']);
+        $this->assertEquals('day', $stored['deceased_date_precision']);
     }
 
     #[Test]

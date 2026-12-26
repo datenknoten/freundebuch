@@ -94,6 +94,8 @@ export * from './friends/circle-facet-value-response.js';
 export * from './friends/dashboard-response.js';
 export * from './friends/date-input.js';
 export * from './friends/date-type.js';
+export * from './friends/deceased-date-precision.js';
+export * from './friends/deceased-input.js';
 export * from './friends/email-input.js';
 export * from './friends/email-response.js';
 export * from './friends/email-type.js';

@@ -10,6 +10,7 @@ WITH matching_friends AS (
         c.external_id,
         c.display_name,
         c.photo_thumbnail_url,
+        c.is_deceased,
         -- Get primary professional info
         (SELECT ph.organization FROM friends.friend_professional_history ph WHERE ph.friend_id = c.id AND ph.is_primary = true LIMIT 1) as organization,
         (SELECT ph.job_title FROM friends.friend_professional_history ph WHERE ph.friend_id = c.id AND ph.is_primary = true LIMIT 1) as job_title,
@@ -69,6 +70,7 @@ SELECT
     sr.external_id,
     sr.display_name,
     sr.photo_thumbnail_url,
+    sr.is_deceased,
     sr.organization,
     sr.job_title,
     sr.fts_rank as rank,
@@ -99,6 +101,7 @@ WITH matching_friends AS (
         c.external_id,
         c.display_name,
         c.photo_thumbnail_url,
+        c.is_deceased,
         -- Get primary professional info
         (SELECT ph.organization FROM friends.friend_professional_history ph WHERE ph.friend_id = c.id AND ph.is_primary = true LIMIT 1) as organization,
         (SELECT ph.job_title FROM friends.friend_professional_history ph WHERE ph.friend_id = c.id AND ph.is_primary = true LIMIT 1) as job_title,
@@ -176,6 +179,7 @@ SELECT
     sr.external_id,
     sr.display_name,
     sr.photo_thumbnail_url,
+    sr.is_deceased,
     sr.organization,
     sr.job_title,
     sr.fts_rank as rank,
@@ -329,6 +333,7 @@ matching_friends AS (
         c.external_id,
         c.display_name,
         c.photo_thumbnail_url,
+        c.is_deceased,
         -- Get primary professional info
         (SELECT ph.organization FROM friends.friend_professional_history ph WHERE ph.friend_id = c.id AND ph.is_primary = true LIMIT 1) as organization,
         (SELECT ph.job_title FROM friends.friend_professional_history ph WHERE ph.friend_id = c.id AND ph.is_primary = true LIMIT 1) as job_title,
@@ -382,6 +387,7 @@ SELECT
     sr.external_id,
     sr.display_name,
     sr.photo_thumbnail_url,
+    sr.is_deceased,
     sr.organization,
     sr.job_title,
     sr.fts_rank as rank,
@@ -584,6 +590,7 @@ sorted_results AS (
         c.external_id,
         c.display_name,
         c.photo_thumbnail_url,
+        c.is_deceased,
         -- Get primary professional info
         (SELECT ph.organization FROM friends.friend_professional_history ph WHERE ph.friend_id = c.id AND ph.is_primary = true LIMIT 1) as organization,
         (SELECT ph.job_title FROM friends.friend_professional_history ph WHERE ph.friend_id = c.id AND ph.is_primary = true LIMIT 1) as job_title,
@@ -623,6 +630,7 @@ SELECT
     sr.external_id,
     sr.display_name,
     sr.photo_thumbnail_url,
+    sr.is_deceased,
     sr.organization,
     sr.job_title,
     sr.primary_email,
