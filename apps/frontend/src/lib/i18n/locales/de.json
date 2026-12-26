@@ -551,6 +551,21 @@
     "metLocationPlaceholder": "Konferenz, Café",
     "metContext": "Geschichte",
     "metContextPlaceholder": "Zusammenhang oder Geschichte eures Kennenlernens...",
+    "deceasedHeading": "Verstorben",
+    "isDeceased": "Diese Person ist verstorben",
+    "deceasedDate": "Todesdatum",
+    "deceasedPrecision": {
+      "unknown": "Unbekannt",
+      "day": "Genaues Datum",
+      "month": "Monat und Jahr",
+      "year": "Nur Jahr"
+    },
+    "deceasedMonth": "Monat",
+    "deceasedYear": "Jahr",
+    "deceasedDay": "Datum",
+    "deceasedDateInvalid": "Bitte gib ein vollständiges Todesdatum ein oder wähle „Unbekannt“.",
+    "deceasedMonthPlaceholder": "Monat wählen",
+    "deceasedDateInFuture": "Das Todesdatum darf nicht in der Zukunft liegen.",
     "photo": {
       "uploadTitle": "Klicken, um ein Foto hochzuladen",
       "saveFirstTitle": "Freund zuerst speichern, um ein Foto hochzuladen",
@@ -1174,6 +1189,12 @@
     "labels": {
       "home": "Privat",
       "primary": "Primär"
+    },
+    "deceased": "Verstorben",
+    "deceasedOn": {
+      "day": "Verstorben am {{date}}",
+      "month": "Verstorben im {{date}}",
+      "year": "Verstorben {{date}}"
     }
   },
   "userMenu": {
@@ -1290,7 +1311,8 @@
     "getStarted": "Beginne, indem du deinen ersten Freund hinzufügst.",
     "addFriend": "Freund hinzufügen",
     "matchLabel": "Treffer",
-    "archived": "Archiviert"
+    "archived": "Archiviert",
+    "deceased": "Verstorben"
   },
   "relationshipSection": {
     "relationships": "Beziehungen",

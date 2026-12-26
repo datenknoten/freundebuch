@@ -425,5 +425,20 @@ describe('FriendGrid', () => {
       expect(plain.queryByText('Archived')).toBeNull();
       expect(plain.queryByText('Notes')).toBeNull();
     });
+
+    it('marks deceased friends in the card and the table row', () => {
+      renderGrid({
+        items: [anItem({ isDeceased: true }), anItem({ displayName: 'Grace Hopper' })],
+      });
+      const items = card()
+        .getAllByRole('listitem')
+        .map((item) => within(item));
+      const rows = bodyRows().map((row) => within(row));
+
+      expect(itemAt(items, 0).getByText('Deceased')).toBeTruthy();
+      expect(itemAt(rows, 0).getByText('Deceased')).toBeTruthy();
+      expect(itemAt(items, 1).queryByText('Deceased')).toBeNull();
+      expect(itemAt(rows, 1).queryByText('Deceased')).toBeNull();
+    });
   });
 });

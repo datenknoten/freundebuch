@@ -10,8 +10,10 @@ import FabCreateMenu, {
   type FabCreateChoice,
   navigateForCreateChoice,
 } from '$lib/components/FabCreateMenu.svelte';
+import { formatDeceasedDate } from '$lib/components/friends/deceased-date.js';
 import Button from '$lib/components/ui/Button.svelte';
 import ConfirmDialog from '$lib/components/ui/ConfirmDialog.svelte';
+import { CHIP_CLASSES } from '$lib/components/ui/chip-classes.js';
 import Fab from '$lib/components/ui/Fab.svelte';
 import { HEADING_CLASSES } from '$lib/components/ui/heading-classes.js';
 import MarkdownView from '$lib/editor/MarkdownView.svelte';
@@ -225,7 +227,12 @@ onMount(registerShortcutListeners);
     />
 
     <div class="flex-1 text-center sm:text-left">
-      <h1 class={HEADING_CLASSES.entity}>{friend.displayName}</h1>
+      <div class="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
+        <h1 class={HEADING_CLASSES.entity}>{friend.displayName}</h1>
+        {#if friend.isDeceased}
+          <span class="{CHIP_CLASSES.base} {CHIP_CLASSES.neutral}">{$i18n.t('friendDetail.deceased')}</span>
+        {/if}
+      </div>
 
       {#if friend.namePrefix || friend.nameFirst || friend.nameMiddle || friend.nameLast || friend.nameSuffix}
         <p class="text-gray-600 font-body mt-1">
@@ -236,6 +243,13 @@ onMount(registerShortcutListeners);
       {/if}
       {#if friend.nickname}
         <p class="text-gray-700 font-body text-sm mt-1">"{friend.nickname}"</p>
+      {/if}
+      {#if friend.isDeceased && friend.deceasedDate !== undefined && friend.deceasedDatePrecision !== undefined}
+        <p class="text-gray-600 font-body text-sm mt-1">
+          {$i18n.t(`friendDetail.deceasedOn.${friend.deceasedDatePrecision}`, {
+            date: formatDeceasedDate(friend.deceasedDate, friend.deceasedDatePrecision),
+          })}
+        </p>
       {/if}
 
       <!-- Last Encounter Badge -->

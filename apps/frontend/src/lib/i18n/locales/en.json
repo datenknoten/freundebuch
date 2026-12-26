@@ -551,6 +551,21 @@
     "metLocationPlaceholder": "Conference, Coffee shop",
     "metContext": "Story",
     "metContextPlaceholder": "Context or story of how you met...",
+    "deceasedHeading": "Deceased",
+    "isDeceased": "This person has died",
+    "deceasedDate": "Date of death",
+    "deceasedPrecision": {
+      "unknown": "Unknown",
+      "day": "Exact date",
+      "month": "Month and year",
+      "year": "Year only"
+    },
+    "deceasedMonth": "Month",
+    "deceasedYear": "Year",
+    "deceasedDay": "Date",
+    "deceasedDateInvalid": "Please enter a complete date of death or choose \"Unknown\".",
+    "deceasedMonthPlaceholder": "Choose a month",
+    "deceasedDateInFuture": "The date of death cannot be in the future.",
     "photo": {
       "uploadTitle": "Click to upload photo",
       "saveFirstTitle": "Save friend first to upload photo",
@@ -1174,6 +1189,12 @@
     "labels": {
       "home": "Home",
       "primary": "Primary"
+    },
+    "deceased": "Deceased",
+    "deceasedOn": {
+      "day": "Died on {{date}}",
+      "month": "Died in {{date}}",
+      "year": "Died in {{date}}"
     }
   },
   "userMenu": {
@@ -1290,7 +1311,8 @@
     "getStarted": "Get started by adding your first friend.",
     "addFriend": "Add Friend",
     "matchLabel": "Match",
-    "archived": "Archived"
+    "archived": "Archived",
+    "deceased": "Deceased"
   },
   "relationshipSection": {
     "relationships": "Relationships",

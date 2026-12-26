@@ -1,6 +1,7 @@
 import {
   ContactCollectiveSummaryResponseSchema,
   DashboardResponseSchema,
+  type DeceasedDatePrecision,
   FriendListResponseSchema,
   FriendResponseSchema,
   type FriendSortBy,
@@ -39,6 +40,8 @@ export interface FriendUpdateData {
   nameSuffix?: string | null;
   maidenName?: string | null;
   interests?: string | null;
+  /** `null`: not deceased. Object: deceased; date and precision both set or both null. */
+  deceased?: { date: string | null; datePrecision: DeceasedDatePrecision | null } | null;
 }
 
 const ContactCollectiveSummaryResponseListSchema = ContactCollectiveSummaryResponseSchema.array();
@@ -54,6 +57,10 @@ function mapFriendUpdateInput(data: FriendUpdateData) {
     name_suffix: data.nameSuffix,
     maiden_name: data.maidenName,
     interests: data.interests,
+    deceased:
+      data.deceased === undefined || data.deceased === null
+        ? data.deceased
+        : { date: data.deceased.date, date_precision: data.deceased.datePrecision },
   } satisfies typeof FriendUpdateInputSchema.inferIn;
 }
 

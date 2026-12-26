@@ -7,11 +7,17 @@ import { renderWithContext } from '$lib/test/render-with-context.js';
 import { createTestAppContext } from '$lib/test/test-app-context.js';
 import type { FriendResponse } from '$shared';
 
+const navigation = vi.hoisted(() => ({ goto: vi.fn() }));
+vi.mock('$app/navigation', () => navigation);
+
 function renderFriendForm(friend?: FriendResponse) {
   const context = createTestAppContext();
   const deletePhoto = vi.spyOn(context.stores.friends, 'deletePhoto').mockResolvedValue(undefined);
+  const updateFriend = vi
+    .spyOn(context.stores.friends, 'updateFriend')
+    .mockResolvedValue(friend ?? aFriend());
   renderWithContext(FriendForm, { props: { friend }, context });
-  return { deletePhoto };
+  return { deletePhoto, updateFriend };
 }
 
 const ADA_WITH_PHOTO = aFriend({ id: 'f1', displayName: 'Ada', photoUrl: '/photos/ada.jpg' });
@@ -119,6 +125,139 @@ describe('FriendForm', () => {
           'Storage is read-only',
         ),
       );
+    });
+  });
+
+  describe('deceased', () => {
+    const DECEASED_IN_2015 = aFriend({
+      id: 'f1',
+      displayName: 'Ada',
+      isDeceased: true,
+      deceasedDate: '2015-01-01',
+      deceasedDatePrecision: 'year',
+    });
+
+    function save() {
+      return fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+    }
+
+    it('sends the saved date of death back with its precision', async () => {
+      const { updateFriend } = renderFriendForm(DECEASED_IN_2015);
+
+      await save();
+
+      await waitFor(() =>
+        expect(updateFriend).toHaveBeenCalledWith(
+          'f1',
+          expect.objectContaining({ deceased: { date: '2015-01-01', datePrecision: 'year' } }),
+        ),
+      );
+    });
+
+    it('clears the state when the checkbox is unchecked', async () => {
+      const { updateFriend } = renderFriendForm(DECEASED_IN_2015);
+
+      await fireEvent.click(control('isDeceased'));
+      await save();
+
+      await waitFor(() =>
+        expect(updateFriend).toHaveBeenCalledWith(
+          'f1',
+          expect.objectContaining({ deceased: null }),
+        ),
+      );
+    });
+
+    it('refuses to save an incomplete date', async () => {
+      const { updateFriend } = renderFriendForm(DECEASED_IN_2015);
+
+      await fireEvent.input(control('deceasedYear'), { target: { value: '' } });
+      await save();
+
+      await waitFor(() =>
+        expect(screen.getByRole('alert').textContent).toContain(
+          'Please enter a complete date of death',
+        ),
+      );
+      expect(updateFriend).not.toHaveBeenCalled();
+    });
+
+    it('sends a changed month with month precision', async () => {
+      const { updateFriend } = renderFriendForm(
+        aFriend({
+          id: 'f1',
+          displayName: 'Ada',
+          isDeceased: true,
+          deceasedDate: '2015-03-01',
+          deceasedDatePrecision: 'month',
+        }),
+      );
+
+      await fireEvent.change(control('deceasedMonth'), { target: { value: '7' } });
+      await save();
+
+      await waitFor(() =>
+        expect(updateFriend).toHaveBeenCalledWith(
+          'f1',
+          expect.objectContaining({ deceased: { date: '2015-07-01', datePrecision: 'month' } }),
+        ),
+      );
+    });
+
+    it('sends an exact date with day precision', async () => {
+      const { updateFriend } = renderFriendForm(
+        aFriend({
+          id: 'f1',
+          displayName: 'Ada',
+          isDeceased: true,
+          deceasedDate: '2015-03-14',
+          deceasedDatePrecision: 'day',
+        }),
+      );
+
+      await fireEvent.input(control('deceasedDay'), { target: { value: '2015-03-15' } });
+      await save();
+
+      await waitFor(() =>
+        expect(updateFriend).toHaveBeenCalledWith(
+          'f1',
+          expect.objectContaining({ deceased: { date: '2015-03-15', datePrecision: 'day' } }),
+        ),
+      );
+    });
+
+    it('asks for a month after switching from year to month precision', async () => {
+      const { updateFriend } = renderFriendForm(DECEASED_IN_2015);
+
+      await fireEvent.change(control('deceasedPrecision'), { target: { value: 'month' } });
+      await save();
+
+      await waitFor(() =>
+        expect(screen.getByRole('alert').textContent).toContain(
+          'Please enter a complete date of death',
+        ),
+      );
+      expect(updateFriend).not.toHaveBeenCalled();
+    });
+
+    it('refuses a date of death in the future', async () => {
+      const { updateFriend } = renderFriendForm(DECEASED_IN_2015);
+
+      await fireEvent.input(control('deceasedYear'), { target: { value: '2999' } });
+      await save();
+
+      await waitFor(() =>
+        expect(screen.getByRole('alert').textContent).toContain(
+          'The date of death cannot be in the future.',
+        ),
+      );
+      expect(updateFriend).not.toHaveBeenCalled();
+    });
+
+    it('is not offered when creating a friend', () => {
+      renderFriendForm();
+
+      expect(document.querySelector('#isDeceased')).toBeNull();
     });
   });
 });

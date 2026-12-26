@@ -107,6 +107,16 @@ describe('FriendsApi', () => {
 
       expect(sentJson()).toEqual({ display_name: 'Ada', nickname: null });
     });
+
+    it('sends the date of death with its precision', async () => {
+      fetchMock.mockResolvedValueOnce(jsonResponse(aFriend()));
+
+      await createFriendsApi().updateFriend('f-1', {
+        deceased: { date: '2015-03-01', datePrecision: 'month' },
+      });
+
+      expect(sentJson()).toEqual({ deceased: { date: '2015-03-01', date_precision: 'month' } });
+    });
   });
 
   describe('deleteFriend', () => {

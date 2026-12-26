@@ -262,16 +262,21 @@ function findCellValue(item: FriendGridItem, columnId: ColumnId) {
                   size="sm"
                 />
               {:else if columnId === 'displayName'}
-                <a
-                  href={getFriendDetailUrl(item.id)}
-                  onclick={handleLinkClick}
-                  class="font-body text-gray-900 hover:text-forest hover:underline rounded {FOCUS_RING}"
-                  data-sveltekit-preload-data="tap"
-                  data-shortcut="o {getKeyboardHint(index)}"
-                  data-shortcut-label="shortcuts.panels.openFriend"
-                >
-                  {item.displayName}
-                </a>
+                <span class="inline-flex items-center gap-2">
+                  <a
+                    href={getFriendDetailUrl(item.id)}
+                    onclick={handleLinkClick}
+                    class="font-body text-gray-900 hover:text-forest hover:underline rounded {FOCUS_RING}"
+                    data-sveltekit-preload-data="tap"
+                    data-shortcut="o {getKeyboardHint(index)}"
+                    data-shortcut-label="shortcuts.panels.openFriend"
+                  >
+                    {item.displayName}
+                  </a>
+                  {#if item.isDeceased === true}
+                    <span class="{CHIP_CLASSES.base} {CHIP_CLASSES.neutral}">{$i18n.t('friendList.deceased')}</span>
+                  {/if}
+                </span>
               {:else if columnId === 'circles'}
                 <CircleChips circles={item.circles} size="sm" maxVisible={2} />
               {:else if columnId === 'primaryEmail'}
@@ -365,6 +370,9 @@ function findCellValue(item: FriendGridItem, columnId: ColumnId) {
           <div class="flex items-center gap-2 shrink-0">
             {#if item.isFavorite}
               <Star class="w-4 h-4 text-amber-500" variation="solid" />
+            {/if}
+            {#if item.isDeceased === true}
+              <span class="{CHIP_CLASSES.base} {CHIP_CLASSES.neutral}">{$i18n.t('friendList.deceased')}</span>
             {/if}
             {#if item.archivedAt}
               <span class="{CHIP_CLASSES.base} {CHIP_CLASSES.neutral}">{$i18n.t('friendList.archived')}</span>

@@ -5,11 +5,20 @@ import { goto } from '$app/navigation';
 import type { FriendCreateData } from '$lib/api/friend-create-data.js';
 import { getAppContext } from '$lib/app-context.js';
 import AlertBanner from '$lib/components/AlertBanner.svelte';
+import {
+  type DeceasedPrecisionChoice,
+  isDeceasedDateInFuture,
+  localToday,
+  toDeceasedFormFields,
+  toDeceasedInput,
+} from '$lib/components/friends/deceased-date.js';
 import FriendAvatar from '$lib/components/friends/FriendAvatar.svelte';
 import ImageCropModal from '$lib/components/friends/ImageCropModal.svelte';
 import Button from '$lib/components/ui/Button.svelte';
 import ConfirmDialog from '$lib/components/ui/ConfirmDialog.svelte';
+import FormCheckbox from '$lib/components/ui/FormCheckbox.svelte';
 import FormInput from '$lib/components/ui/FormInput.svelte';
+import FormSelect from '$lib/components/ui/FormSelect.svelte';
 import { FOCUS_RING } from '$lib/components/ui/focus-ring.js';
 import { HEADING_CLASSES } from '$lib/components/ui/heading-classes.js';
 import Spinner from '$lib/components/ui/Spinner.svelte';
@@ -121,6 +130,40 @@ let interests = $state((() => friend?.interests ?? '')());
 let metDate = $state((() => friend?.metInfo?.metDate ?? '')());
 let metLocation = $state((() => friend?.metInfo?.metLocation ?? '')());
 let metContext = $state((() => friend?.metInfo?.metContext ?? '')());
+
+// Deceased state, edit mode only - initialize with a function to capture initial values
+const initialDeceased = (() => toDeceasedFormFields(friend))();
+let isDeceased = $state((() => friend?.isDeceased ?? false)());
+let deceasedPrecision = $state<DeceasedPrecisionChoice>(initialDeceased.precision);
+let deceasedDay = $state(initialDeceased.day);
+let deceasedMonth = $state(initialDeceased.month);
+let deceasedYear = $state(initialDeceased.year);
+
+const precisionChoices: DeceasedPrecisionChoice[] = ['unknown', 'day', 'month', 'year'];
+const precisionOptions = $derived(
+  precisionChoices.map((value) => ({
+    value,
+    label: $i18n.t(`friendForm.deceasedPrecision.${value}`),
+  })),
+);
+
+const monthKeys = [
+  'months.january',
+  'months.february',
+  'months.march',
+  'months.april',
+  'months.may',
+  'months.june',
+  'months.july',
+  'months.august',
+  'months.september',
+  'months.october',
+  'months.november',
+  'months.december',
+];
+const months = $derived(
+  monthKeys.map((key, index) => ({ value: String(index + 1), label: $i18n.t(key) })),
+);
 
 let internalIsLoading = $state(false);
 const isLoading = $derived(externalIsLoading ?? internalIsLoading);
@@ -287,6 +330,22 @@ async function handleSubmit(e: Event) {
 // Core fields only: sub-resources (phones, emails, professional history, …) are
 // edited inline on the detail page.
 async function updateAndNavigate(friendId: string, metInfo: FriendCreateData['metInfo']) {
+  const deceased =
+    isDeceased === true
+      ? toDeceasedInput({
+          precision: deceasedPrecision,
+          day: deceasedDay,
+          month: deceasedMonth,
+          year: deceasedYear,
+        })
+      : null;
+  if (deceased === undefined) {
+    throw new Error($i18n.t('friendForm.deceasedDateInvalid'));
+  }
+  if (deceased !== null && isDeceasedDateInFuture(deceased, localToday()) === true) {
+    throw new Error($i18n.t('friendForm.deceasedDateInFuture'));
+  }
+
   await friends.updateFriend(friendId, {
     displayName,
     nickname: emptyToNull(nickname),
@@ -297,6 +356,7 @@ async function updateAndNavigate(friendId: string, metInfo: FriendCreateData['me
     nameSuffix: emptyToNull(nameSuffix),
     maidenName: emptyToNull(maidenName),
     interests: emptyToNull(interests),
+    deceased,
   });
   if (metInfo !== undefined) {
     await friends.setMetInfo(friendId, metInfo);
@@ -512,6 +572,63 @@ async function findDefaultRoleId(collectiveId: string) {
       disabled={isLoading}
     />
   </div>
+
+  {#if isEditing}
+    <div class="space-y-4">
+      <h3 class={HEADING_CLASSES.sub}>{$i18n.t('friendForm.deceasedHeading')}</h3>
+      <FormCheckbox
+        id="isDeceased"
+        label={$i18n.t('friendForm.isDeceased')}
+        bind:checked={isDeceased}
+        disabled={isLoading}
+      />
+      {#if isDeceased}
+        <FormSelect
+          id="deceasedPrecision"
+          label={$i18n.t('friendForm.deceasedDate')}
+          bind:value={deceasedPrecision}
+          options={precisionOptions}
+          disabled={isLoading}
+        />
+        {#if deceasedPrecision === 'day'}
+          <FormInput
+            id="deceasedDay"
+            type="date"
+            label={$i18n.t('friendForm.deceasedDay')}
+            bind:value={deceasedDay}
+            max={localToday()}
+            disabled={isLoading}
+          />
+        {:else if deceasedPrecision === 'month'}
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <FormSelect
+              id="deceasedMonth"
+              label={$i18n.t('friendForm.deceasedMonth')}
+              bind:value={deceasedMonth}
+              options={months}
+              placeholderOption={$i18n.t('friendForm.deceasedMonthPlaceholder')}
+              disabled={isLoading}
+            />
+            <FormInput
+              id="deceasedYear"
+              type="number"
+              label={$i18n.t('friendForm.deceasedYear')}
+              bind:value={deceasedYear}
+              disabled={isLoading}
+            />
+          </div>
+        {:else if deceasedPrecision === 'year'}
+          <FormInput
+            id="deceasedYear"
+            type="number"
+            label={$i18n.t('friendForm.deceasedYear')}
+            bind:value={deceasedYear}
+            disabled={isLoading}
+          />
+        {/if}
+      {/if}
+    </div>
+  {/if}
 
   <!-- Form actions -->
   <div

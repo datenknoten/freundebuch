@@ -20,6 +20,8 @@ interface Props {
   minlength?: number;
   /** Native maximum length, mirrored by server-side validation. */
   maxlength?: number;
+  /** Native upper bound (date or number inputs). */
+  max?: string;
   /** Validation message; also marks the control invalid. */
   error?: string;
   /** Static hint (format, password rules) rendered below the control. */
@@ -41,6 +43,7 @@ let {
   autocomplete,
   minlength,
   maxlength,
+  max,
   error,
   helper,
   size = 'md',
@@ -69,6 +72,7 @@ const describedBy = $derived(
     {autocomplete}
     {minlength}
     {maxlength}
+    {max}
     class="{size === 'sm' ? FORM_CLASSES.inputSm : FORM_CLASSES.input}{error !== undefined
       ? ` ${FORM_CLASSES.inputError}`
       : ''}"
