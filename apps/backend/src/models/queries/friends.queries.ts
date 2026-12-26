@@ -866,3 +866,46 @@ const unarchiveFriendIR: any = {"usedParamSet":{"friendExternalId":true,"userExt
 export const unarchiveFriend = new PreparedQuery<IUnarchiveFriendParams,IUnarchiveFriendResult>(unarchiveFriendIR);
 
 
+/** 'LockFriendForEdit' parameters type */
+export interface ILockFriendForEditParams {
+  friendExternalId?: string | null | void;
+  userExternalId?: string | null | void;
+}
+
+/** 'LockFriendForEdit' return type */
+export interface ILockFriendForEditResult {
+  /** When this friend was archived (null if not archived) */
+  archived_at: Date | null;
+  has_met_info: boolean | null;
+  /** Whether this friend is marked as a favorite */
+  is_favorite: boolean;
+}
+
+/** 'LockFriendForEdit' query type */
+export interface ILockFriendForEditQuery {
+  params: ILockFriendForEditParams;
+  result: ILockFriendForEditResult;
+}
+
+const lockFriendForEditIR: any = {"usedParamSet":{"friendExternalId":true,"userExternalId":true},"params":[{"name":"friendExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":242,"b":258}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":282,"b":296}]}],"statement":"SELECT\n    c.is_favorite,\n    c.archived_at,\n    EXISTS (\n        SELECT 1 FROM friends.friend_met_info m WHERE m.friend_id = c.id\n    ) AS has_met_info\nFROM friends.friends c\nINNER JOIN auth.users u ON c.user_id = u.id\nWHERE c.external_id = :friendExternalId\n  AND u.external_id = :userExternalId\n  AND c.deleted_at IS NULL\nFOR UPDATE OF c"};
+
+/**
+ * Query generated from SQL:
+ * ```
+ * SELECT
+ *     c.is_favorite,
+ *     c.archived_at,
+ *     EXISTS (
+ *         SELECT 1 FROM friends.friend_met_info m WHERE m.friend_id = c.id
+ *     ) AS has_met_info
+ * FROM friends.friends c
+ * INNER JOIN auth.users u ON c.user_id = u.id
+ * WHERE c.external_id = :friendExternalId
+ *   AND u.external_id = :userExternalId
+ *   AND c.deleted_at IS NULL
+ * FOR UPDATE OF c
+ * ```
+ */
+export const lockFriendForEdit = new PreparedQuery<ILockFriendForEditParams,ILockFriendForEditResult>(lockFriendForEditIR);
+
+

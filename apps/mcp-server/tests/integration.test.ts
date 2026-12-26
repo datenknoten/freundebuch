@@ -39,6 +39,30 @@ const PaginatedListSchema = type({
   pagination: { totalCount: 'number' },
 });
 const FriendSchema = type({ displayName: 'string', nickname: 'string | null' });
+const FriendDetailsSchema = type({
+  id: 'string',
+  displayName: 'string',
+  'nickname?': 'string',
+  'nameLast?': 'string',
+  phones: type({ id: 'string', phoneNumber: 'string', isPrimary: 'boolean' }).array(),
+  emails: type({ id: 'string', emailAddress: 'string', isPrimary: 'boolean' }).array(),
+  urls: type({ id: 'string', url: 'string' }).array(),
+  dates: type({ id: 'string', dateType: 'string', dateValue: 'string' }).array(),
+  'metInfo?': { 'metLocation?': 'string' },
+  isFavorite: 'boolean',
+  'archivedAt?': 'string',
+  'archiveReason?': 'string',
+});
+const EditedFriendSchema = type({
+  id: 'string',
+  displayName: 'string',
+  'nickname?': 'string',
+  'nameLast?': 'string',
+  'metInfo?': { 'metLocation?': 'string' },
+  isFavorite: 'boolean',
+  'archivedAt?': 'string',
+  'archiveReason?': 'string',
+});
 const FriendNotesSchema = type({
   content: 'string',
   sourceFriend: type({ id: 'string' }).or('null'),
@@ -628,7 +652,7 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
   });
 
   describe('tools', () => {
-    it('lists all 16 tools', async () => {
+    it('lists all 18 tools', async () => {
       const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
 
       const { body } = await mcpRequest(
@@ -638,11 +662,13 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
       );
 
       const toolNames = parseToolNames(body) ?? [];
-      expect(toolNames.length).toBeGreaterThanOrEqual(16);
+      expect(toolNames.length).toBeGreaterThanOrEqual(18);
       expect(toolNames).toEqual(
         expect.arrayContaining([
           'list_friends',
           'get_friend',
+          'create_friend',
+          'edit_friend',
           'search_friends',
           'faceted_search',
           'get_upcoming_dates',
@@ -674,6 +700,21 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
       expect(getCircle?.inputSchema.type).toBe('object');
       expect(getCircle?.inputSchema.required).toEqual(['circleId']);
       expect(getCircle?.inputSchema.properties?.circleId?.description).toBe('The circle ID (UUID)');
+    });
+
+    it('advertises the narrowed friend schemas in tools/list', async () => {
+      const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
+      const { body } = await mcpRequest(
+        baseUrl,
+        { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} },
+        { email, password, sessionId },
+      );
+
+      const { result } = parseWith(ToolInputSchemasBodySchema, body);
+      const createFriend = result.tools.find((tool) => tool.name === 'create_friend');
+      const editFriend = result.tools.find((tool) => tool.name === 'edit_friend');
+      expect(createFriend?.inputSchema.required).toEqual(['displayName']);
+      expect(editFriend?.inputSchema.required).toEqual(['friendId']);
     });
 
     it('rejects arguments that fail the schema before the handler runs', async () => {
@@ -774,6 +815,209 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
           baseUrl,
           'get_friend',
           { friendId: MISSING_ID },
+          { email, password, sessionId },
+        );
+
+        expect(parseToolCall(body).text).toBe('Friend not found.');
+      });
+    });
+
+    describe('create_friend', () => {
+      it('creates a friend with its contact details', async () => {
+        const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
+        const auth = { email, password, sessionId };
+        const { body: createBody } = await callTool(
+          baseUrl,
+          'create_friend',
+          {
+            displayName: 'Created Friend',
+            nickname: 'Cre',
+            phones: [{ phoneNumber: '+49 30 1234567', phoneType: 'mobile' }],
+            emails: [{ emailAddress: 'created@example.org', emailType: 'personal' }],
+            dates: [{ dateValue: '1990-04-12', dateType: 'birthday' }],
+            metInfo: { metLocation: 'Leipzig' },
+          },
+          auth,
+        );
+        const created = parseToolJson(
+          type({ id: 'string', phones: type({ 'createdAt?': 'string' }).array() }),
+          createBody,
+        );
+        expect(created.phones[0]?.createdAt).toBeUndefined();
+
+        const { body } = await callTool(baseUrl, 'get_friend', { friendId: created.id }, auth);
+        const friend = parseToolJson(FriendDetailsSchema, body);
+        expect(friend.displayName).toBe('Created Friend');
+        expect(friend.nickname).toBe('Cre');
+        expect(friend.phones).toHaveLength(1);
+        expect(friend.phones[0]?.isPrimary).toBe(true);
+        expect(friend.emails).toHaveLength(1);
+        expect(friend.dates).toHaveLength(1);
+        expect(friend.dates[0]?.dateType).toBe('birthday');
+        expect(friend.metInfo?.metLocation).toBe('Leipzig');
+      });
+
+      it('rejects an empty met info', async () => {
+        const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
+        const { body } = await callTool(
+          baseUrl,
+          'create_friend',
+          { displayName: 'Empty Met', metInfo: {} },
+          { email, password, sessionId },
+        );
+
+        const { isError, text } = parseToolCall(body);
+        expect(isError).toBe(true);
+        expect(text).toContain('at least one of metDate, metLocation, or metContext');
+      });
+
+      it('rejects two primary phones', async () => {
+        const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
+        const { body } = await callTool(
+          baseUrl,
+          'create_friend',
+          {
+            displayName: 'Two Primaries',
+            phones: [
+              { phoneNumber: '+49 30 1234567', phoneType: 'mobile', isPrimary: true },
+              { phoneNumber: '+49 30 7654321', phoneType: 'work', isPrimary: true },
+            ],
+          },
+          { email, password, sessionId },
+        );
+
+        const { isError, text } = parseToolCall(body);
+        expect(isError).toBe(true);
+        expect(text).toContain('Invalid arguments for tool create_friend');
+        expect(text).toContain('at most one primary phone');
+      });
+
+      it('rejects a phone number without country code', async () => {
+        const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
+        const { body } = await callTool(
+          baseUrl,
+          'create_friend',
+          {
+            displayName: 'Local Number',
+            phones: [{ phoneNumber: '030 1234567', phoneType: 'home' }],
+          },
+          { email, password, sessionId },
+        );
+
+        const { isError, text } = parseToolCall(body);
+        expect(isError).toBe(true);
+        expect(text).toContain('valid phone number');
+      });
+    });
+
+    describe('edit_friend', () => {
+      it('updates passed fields and clears nulls', async () => {
+        const friendId = await insertTestFriend('Editable Person', 'Eddy');
+
+        const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
+        const { body } = await callTool(
+          baseUrl,
+          'edit_friend',
+          { friendId, nickname: null, nameLast: 'Person', isFavorite: true, metInfo: null },
+          { email, password, sessionId },
+        );
+
+        const friend = parseToolJson(EditedFriendSchema, body);
+        expect(parseToolCall(body).text).not.toContain('"phones"');
+        expect(friend.nickname).toBeUndefined();
+        expect(friend.nameLast).toBe('Person');
+        expect(friend.displayName).toBe('Editable Person');
+        expect(friend.isFavorite).toBe(true);
+      });
+
+      it('keeps the favorite mark when isFavorite repeats', async () => {
+        const friendId = await insertTestFriend('Favorite Person');
+
+        const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
+        const auth = { email, password, sessionId };
+        await callTool(baseUrl, 'edit_friend', { friendId, isFavorite: true }, auth);
+        const { body: secondBody } = await callTool(
+          baseUrl,
+          'edit_friend',
+          { friendId, isFavorite: true },
+          auth,
+        );
+
+        expect(parseToolJson(EditedFriendSchema, secondBody).isFavorite).toBe(true);
+      });
+
+      it('archives and restores', async () => {
+        const friendId = await insertTestFriend('Editable Person', 'Eddy');
+
+        const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
+        const auth = { email, password, sessionId };
+        const { body: archiveBody } = await callTool(
+          baseUrl,
+          'edit_friend',
+          { friendId, archived: true, archiveReason: 'Moved away' },
+          auth,
+        );
+        const archived = parseToolJson(EditedFriendSchema, archiveBody);
+        expect(archived.archivedAt).toBeDefined();
+        expect(archived.archiveReason).toBe('Moved away');
+
+        const { body: restoreBody } = await callTool(
+          baseUrl,
+          'edit_friend',
+          { friendId, archived: false },
+          auth,
+        );
+        expect(parseToolJson(EditedFriendSchema, restoreBody).archivedAt).toBeUndefined();
+
+        const { body: repeatBody } = await callTool(
+          baseUrl,
+          'edit_friend',
+          { friendId, archived: false },
+          auth,
+        );
+        expect(parseToolJson(EditedFriendSchema, repeatBody).archivedAt).toBeUndefined();
+      });
+
+      it('removes met info with null', async () => {
+        const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
+        const auth = { email, password, sessionId };
+        const { body: createBody } = await callTool(
+          baseUrl,
+          'create_friend',
+          { displayName: 'Met Person', metInfo: { metLocation: 'Leipzig' } },
+          auth,
+        );
+        const created = parseToolJson(FriendDetailsSchema, createBody);
+        expect(created.metInfo?.metLocation).toBe('Leipzig');
+
+        const { body } = await callTool(
+          baseUrl,
+          'edit_friend',
+          { friendId: created.id, metInfo: null },
+          auth,
+        );
+        expect(parseToolJson(EditedFriendSchema, body).metInfo).toBeUndefined();
+      });
+
+      it('rejects archiveReason without archived', async () => {
+        const friendId = await insertTestFriend('Editable Person', 'Eddy');
+
+        const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
+        const { body } = await callTool(
+          baseUrl,
+          'edit_friend',
+          { friendId, archiveReason: 'Moved away' },
+          { email, password, sessionId },
+        );
+        expect(parseToolCall(body).isError).toBe(true);
+      });
+
+      it('answers an unknown friend with a not-found text', async () => {
+        const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
+        const { body } = await callTool(
+          baseUrl,
+          'edit_friend',
+          { friendId: MISSING_ID, nickname: 'Ghost' },
           { email, password, sessionId },
         );
 

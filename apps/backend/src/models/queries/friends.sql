@@ -404,3 +404,17 @@ WHERE c.external_id = :friendExternalId
   AND c.deleted_at IS NULL
   AND c.archived_at IS NOT NULL
 RETURNING c.external_id;
+
+/* @name LockFriendForEdit */
+SELECT
+    c.is_favorite,
+    c.archived_at,
+    EXISTS (
+        SELECT 1 FROM friends.friend_met_info m WHERE m.friend_id = c.id
+    ) AS has_met_info
+FROM friends.friends c
+INNER JOIN auth.users u ON c.user_id = u.id
+WHERE c.external_id = :friendExternalId
+  AND u.external_id = :userExternalId
+  AND c.deleted_at IS NULL
+FOR UPDATE OF c;

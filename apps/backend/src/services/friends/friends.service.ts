@@ -20,6 +20,8 @@ import {
   getFriendsByUserId,
   type IGetFriendByIdResult,
   type IGetFriendsByUserIdResult,
+  lockFriendForEdit,
+  setFavorite,
   softDeleteFriend,
   toggleFavorite,
   unarchiveFriend,
@@ -102,6 +104,55 @@ export interface FriendUpdateData {
   interests?: string | null;
   /** `null`: not deceased. Object: deceased; date and precision both set or both null. */
   deceased?: { date: string | null; datePrecision: DeceasedDatePrecision | null } | null;
+}
+
+/** Everything edit_friend may change; an absent key leaves that part untouched. */
+export interface FriendEditData {
+  fields: FriendUpdateData;
+  /** `null` removes the met-info record. */
+  metInfo?: MetInfoData | null;
+  isFavorite?: boolean;
+  archived?: boolean;
+  /** Stored only when `archived` is true and the friend is not archived yet. */
+  archiveReason?: string;
+}
+
+function toUpdateFriendParams(
+  userExternalId: string,
+  friendExternalId: string,
+  data: FriendUpdateData,
+) {
+  return {
+    userExternalId,
+    friendExternalId,
+    displayName: data.displayName ?? null,
+    updateNickname: 'nickname' in data,
+    nickname: data.nickname ?? null,
+    updateNamePrefix: 'namePrefix' in data,
+    namePrefix: data.namePrefix ?? null,
+    updateNameFirst: 'nameFirst' in data,
+    nameFirst: data.nameFirst ?? null,
+    updateNameMiddle: 'nameMiddle' in data,
+    nameMiddle: data.nameMiddle ?? null,
+    updateNameLast: 'nameLast' in data,
+    nameLast: data.nameLast ?? null,
+    updateNameSuffix: 'nameSuffix' in data,
+    nameSuffix: data.nameSuffix ?? null,
+    updateMaidenName: 'maidenName' in data,
+    maidenName: data.maidenName ?? null,
+    updateInterests: 'interests' in data,
+    interests: data.interests ?? null,
+    updateDeceased: 'deceased' in data,
+    isDeceased: data.deceased !== undefined && data.deceased !== null,
+    deceasedDate:
+      data.deceased !== undefined &&
+      data.deceased !== null &&
+      data.deceased.date !== null &&
+      data.deceased.datePrecision !== null
+        ? normalizeDeceasedDate(data.deceased.date, data.deceased.datePrecision)
+        : null,
+    deceasedDatePrecision: data.deceased?.datePrecision ?? null,
+  };
 }
 
 export interface FriendsServiceOptions {
@@ -362,37 +413,7 @@ export class FriendsService {
     this.logger.info({ userExternalId, friendExternalId }, 'Updating friend');
 
     const [updated] = await updateFriend.run(
-      {
-        userExternalId,
-        friendExternalId,
-        displayName: data.displayName ?? null,
-        updateNickname: 'nickname' in data,
-        nickname: data.nickname ?? null,
-        updateNamePrefix: 'namePrefix' in data,
-        namePrefix: data.namePrefix ?? null,
-        updateNameFirst: 'nameFirst' in data,
-        nameFirst: data.nameFirst ?? null,
-        updateNameMiddle: 'nameMiddle' in data,
-        nameMiddle: data.nameMiddle ?? null,
-        updateNameLast: 'nameLast' in data,
-        nameLast: data.nameLast ?? null,
-        updateNameSuffix: 'nameSuffix' in data,
-        nameSuffix: data.nameSuffix ?? null,
-        updateMaidenName: 'maidenName' in data,
-        maidenName: data.maidenName ?? null,
-        updateInterests: 'interests' in data,
-        interests: data.interests ?? null,
-        updateDeceased: 'deceased' in data,
-        isDeceased: data.deceased !== undefined && data.deceased !== null,
-        deceasedDate:
-          data.deceased !== undefined &&
-          data.deceased !== null &&
-          data.deceased.date !== null &&
-          data.deceased.datePrecision !== null
-            ? normalizeDeceasedDate(data.deceased.date, data.deceased.datePrecision)
-            : null,
-        deceasedDatePrecision: data.deceased?.datePrecision ?? null,
-      },
+      toUpdateFriendParams(userExternalId, friendExternalId, data),
       this.db,
     );
 
@@ -403,6 +424,67 @@ export class FriendsService {
     this.logger.info({ friendExternalId }, 'Friend updated successfully');
 
     return this.getFriend(userExternalId, friendExternalId);
+  }
+
+  /**
+   * Applies a partial edit in one transaction. The friend row stays locked from
+   * the first read to the commit, so the favorite and archive comparisons cannot
+   * race a concurrent edit. Returns undefined when the friend does not exist.
+   */
+  public async editFriend(userExternalId: string, friendExternalId: string, data: FriendEditData) {
+    this.logger.info({ userExternalId, friendExternalId }, 'Editing friend');
+
+    const client = await this.db.connect();
+    try {
+      await client.query('BEGIN');
+      const [locked] = await lockFriendForEdit.run({ userExternalId, friendExternalId }, client);
+      if (locked === undefined) {
+        await client.query('ROLLBACK');
+        return undefined;
+      }
+      // An empty update would only bump updated_at.
+      if (Object.keys(data.fields).length > 0) {
+        await updateFriend.run(
+          toUpdateFriendParams(userExternalId, friendExternalId, data.fields),
+          client,
+        );
+      }
+      if (data.metInfo !== undefined && data.metInfo !== null) {
+        await this.metInfoService.set(userExternalId, friendExternalId, data.metInfo, client);
+      }
+      // The delete throws when no row exists, so it runs only for an existing record.
+      if (data.metInfo === null && locked.has_met_info === true) {
+        await this.metInfoService.delete(userExternalId, friendExternalId, client);
+      }
+      if (data.isFavorite !== undefined && data.isFavorite !== locked.is_favorite) {
+        await setFavorite.run(
+          { userExternalId, friendExternalId, isFavorite: data.isFavorite },
+          client,
+        );
+      }
+      if (data.archived === true && locked.archived_at === null) {
+        await archiveFriend.run(
+          { userExternalId, friendExternalId, archiveReason: data.archiveReason ?? null },
+          client,
+        );
+      }
+      if (data.archived === false && locked.archived_at !== null) {
+        await unarchiveFriend.run({ userExternalId, friendExternalId }, client);
+      }
+      await client.query('COMMIT');
+    } catch (error) {
+      try {
+        await client.query('ROLLBACK');
+      } catch {
+        // Ignore rollback failure to preserve the original error.
+      }
+      throw error;
+    } finally {
+      client.release();
+    }
+
+    this.logger.info({ friendExternalId }, 'Friend edited successfully');
+    return this.findFriend(userExternalId, friendExternalId);
   }
 
   public async deleteFriend(userExternalId: string, friendExternalId: string) {

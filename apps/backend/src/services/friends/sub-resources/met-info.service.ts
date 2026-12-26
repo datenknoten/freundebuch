@@ -55,10 +55,17 @@ export class MetInfoService {
     return this.mapMetInfo(metInfo);
   }
 
-  public async delete(userExternalId: string, friendExternalId: string) {
+  public async delete(
+    userExternalId: string,
+    friendExternalId: string,
+    client?: pg.Pool | pg.PoolClient,
+  ) {
     this.logger.debug({ friendExternalId }, 'Deleting met info');
 
-    const deleted = await deleteMetInfo.run({ userExternalId, friendExternalId }, this.db);
+    const deleted = await deleteMetInfo.run(
+      { userExternalId, friendExternalId },
+      client ?? this.db,
+    );
     if (deleted.length === 0) {
       throw new ResourceNotFoundError('Met info', friendExternalId);
     }
