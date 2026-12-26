@@ -62,7 +62,12 @@ async function main() {
   });
   const authPool = createAuthPool({ config, logger: logger.child({ module: 'auth-db' }) });
   const auth = createAuth({ config, pool: authPool, logger: logger.child({ module: 'auth' }) });
-  const services = createServices({ db: pool, logger, photoConfig: config });
+  const services = createServices({
+    db: pool,
+    logger,
+    photoConfig: config,
+    addressLookupConfig: config,
+  });
   const sessions = new Map<string, Session>();
   const publicBaseUrl = resolvePublicBaseUrl(config);
 

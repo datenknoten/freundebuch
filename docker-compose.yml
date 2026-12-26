@@ -98,6 +98,8 @@ services:
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-dev-better-auth-secret-change-this-before-prod}
       # Public origin (nginx) for the OAuth resource metadata URL.
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:8080}
+      POSTGIS_ADDRESS_ENABLED: ${POSTGIS_ADDRESS_ENABLED:-false}
+      POSTGIS_ADDRESS_DACH_ONLY: ${POSTGIS_ADDRESS_DACH_ONLY:-true}
     ports:
       - "127.0.0.1:3100:3100"
     volumes:

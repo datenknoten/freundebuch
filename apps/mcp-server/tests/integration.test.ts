@@ -652,7 +652,7 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
   });
 
   describe('tools', () => {
-    it('lists all 18 tools', async () => {
+    it('lists all 20 tools', async () => {
       const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
 
       const { body } = await mcpRequest(
@@ -662,13 +662,15 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
       );
 
       const toolNames = parseToolNames(body) ?? [];
-      expect(toolNames.length).toBeGreaterThanOrEqual(18);
+      expect(toolNames.length).toBeGreaterThanOrEqual(20);
       expect(toolNames).toEqual(
         expect.arrayContaining([
           'list_friends',
           'get_friend',
           'create_friend',
           'edit_friend',
+          'save_friend_detail',
+          'remove_friend_detail',
           'search_friends',
           'faceted_search',
           'get_upcoming_dates',
@@ -715,6 +717,11 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
       const editFriend = result.tools.find((tool) => tool.name === 'edit_friend');
       expect(createFriend?.inputSchema.required).toEqual(['displayName']);
       expect(editFriend?.inputSchema.required).toEqual(['friendId']);
+      const saveFriendDetail = result.tools.find((tool) => tool.name === 'save_friend_detail');
+      expect(saveFriendDetail?.inputSchema.required).toEqual(
+        expect.arrayContaining(['friendId', 'detail']),
+      );
+      expect(saveFriendDetail?.inputSchema.required).not.toContain('detailId');
     });
 
     it('rejects arguments that fail the schema before the handler runs', async () => {
@@ -1022,6 +1029,226 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
         );
 
         expect(parseToolCall(body).text).toBe('Friend not found.');
+      });
+
+      it('does not change a friend of another user', async () => {
+        const { pool, services, otherUser } = getContext();
+        const friendId = await insertFriend(pool, otherUser.externalId, 'Other Person', 'Oth');
+
+        const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
+        const auth = { email, password, sessionId };
+        const { body: editBody } = await callTool(
+          baseUrl,
+          'edit_friend',
+          { friendId, nickname: 'Hijack' },
+          auth,
+        );
+        expect(parseToolCall(editBody).text).toBe('Friend not found.');
+
+        const { body: addBody } = await callTool(
+          baseUrl,
+          'save_friend_detail',
+          { friendId, detail: { kind: 'url', url: 'https://example.org', urlType: 'personal' } },
+          auth,
+        );
+        expect(parseToolCall(addBody).isError).toBe(true);
+
+        const other = await services.friends.getFriend(otherUser.externalId, friendId);
+        expect(other.nickname).toBe('Oth');
+        expect(other.urls).toEqual([]);
+      });
+    });
+
+    describe('friend details', () => {
+      it('adds a phone that get_friend returns', async () => {
+        const friendId = await insertTestFriend('Detail Person');
+
+        const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
+        const auth = { email, password, sessionId };
+        const { body: addBody } = await callTool(
+          baseUrl,
+          'save_friend_detail',
+          { friendId, detail: { kind: 'phone', phoneNumber: '+49 30 7654321', phoneType: 'work' } },
+          auth,
+        );
+        const phone = parseToolJson(
+          type({ id: 'string', phoneNumber: 'string', isPrimary: 'boolean' }),
+          addBody,
+        );
+        expect(phone.isPrimary).toBe(true);
+        expect(parseToolCall(addBody).text).not.toContain('createdAt');
+
+        const { body } = await callTool(baseUrl, 'get_friend', { friendId }, auth);
+        const friend = parseToolJson(FriendDetailsSchema, body);
+        expect(friend.phones.map((entry) => entry.id)).toEqual([phone.id]);
+      });
+
+      it('changes only the passed email fields', async () => {
+        const friendId = await insertTestFriend('Detail Person');
+
+        const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
+        const auth = { email, password, sessionId };
+        const { body: addBody } = await callTool(
+          baseUrl,
+          'save_friend_detail',
+          {
+            friendId,
+            detail: { kind: 'email', emailAddress: 'old@example.org', emailType: 'personal' },
+          },
+          auth,
+        );
+        const added = parseToolJson(type({ id: 'string' }), addBody);
+
+        const { body } = await callTool(
+          baseUrl,
+          'save_friend_detail',
+          {
+            friendId,
+            detailId: added.id,
+            detail: { kind: 'email', emailAddress: 'new@example.org' },
+          },
+          auth,
+        );
+        const updated = parseToolJson(
+          type({ emailAddress: 'string', emailType: 'string', isPrimary: 'boolean' }),
+          body,
+        );
+        expect(updated.emailAddress).toBe('new@example.org');
+        expect(updated.emailType).toBe('personal');
+        expect(updated.isPrimary).toBe(true);
+      });
+
+      it('clears an optional field with null', async () => {
+        const friendId = await insertTestFriend('Detail Person');
+
+        const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
+        const auth = { email, password, sessionId };
+        const { body: addBody } = await callTool(
+          baseUrl,
+          'save_friend_detail',
+          {
+            friendId,
+            detail: {
+              kind: 'phone',
+              phoneNumber: '+49 30 7654321',
+              phoneType: 'work',
+              label: 'Office',
+            },
+          },
+          auth,
+        );
+        const added = parseToolJson(type({ id: 'string', phoneNumber: 'string' }), addBody);
+
+        const { body } = await callTool(
+          baseUrl,
+          'save_friend_detail',
+          { friendId, detailId: added.id, detail: { kind: 'phone', label: null } },
+          auth,
+        );
+        const updated = parseToolJson(type({ phoneNumber: 'string', 'label?': 'string' }), body);
+        expect(updated.label).toBeUndefined();
+        expect(updated.phoneNumber).toBe(added.phoneNumber);
+      });
+
+      it('rejects an added detail without its required fields', async () => {
+        const friendId = await insertTestFriend('Detail Person');
+
+        const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
+        const { body } = await callTool(
+          baseUrl,
+          'save_friend_detail',
+          { friendId, detail: { kind: 'phone', phoneType: 'mobile' } },
+          { email, password, sessionId },
+        );
+
+        const { isError, text } = parseToolCall(body);
+        expect(isError).toBe(true);
+        expect(text).toContain('phoneNumber');
+      });
+
+      it('removes a url', async () => {
+        const friendId = await insertTestFriend('Detail Person');
+
+        const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
+        const auth = { email, password, sessionId };
+        const { body: addBody } = await callTool(
+          baseUrl,
+          'save_friend_detail',
+          { friendId, detail: { kind: 'url', url: 'https://example.org', urlType: 'personal' } },
+          auth,
+        );
+        const added = parseToolJson(type({ id: 'string' }), addBody);
+
+        const { body: removeBody } = await callTool(
+          baseUrl,
+          'remove_friend_detail',
+          { friendId, kind: 'url', detailId: added.id },
+          auth,
+        );
+        expect(parseToolCall(removeBody).text).toBe('Detail removed.');
+
+        const { body } = await callTool(baseUrl, 'get_friend', { friendId }, auth);
+        expect(parseToolJson(FriendDetailsSchema, body).urls).toEqual([]);
+      });
+
+      it('rejects a social profile without url or username', async () => {
+        const friendId = await insertTestFriend('Detail Person');
+
+        const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
+        const { body } = await callTool(
+          baseUrl,
+          'save_friend_detail',
+          { friendId, detail: { kind: 'social_profile', platform: 'github' } },
+          { email, password, sessionId },
+        );
+
+        const { isError, text } = parseToolCall(body);
+        expect(isError).toBe(true);
+        expect(text).toContain('either profileUrl or username');
+      });
+
+      it('names camelCase fields in professional history errors', async () => {
+        const friendId = await insertTestFriend('Detail Person');
+
+        const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
+        const { body } = await callTool(
+          baseUrl,
+          'save_friend_detail',
+          {
+            friendId,
+            detail: {
+              kind: 'professional_history',
+              organization: 'ACME',
+              fromMonth: 1,
+              fromYear: 2020,
+              toYear: 2021,
+            },
+          },
+          { email, password, sessionId },
+        );
+
+        const { isError, text } = parseToolCall(body);
+        expect(isError).toBe(true);
+        expect(text).toContain('both toMonth and toYear');
+      });
+
+      it('returns a tool error for an unknown detail', async () => {
+        const friendId = await insertTestFriend('Detail Person');
+
+        const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
+        const { body } = await callTool(
+          baseUrl,
+          'save_friend_detail',
+          {
+            friendId,
+            detailId: MISSING_ID,
+            detail: { kind: 'url', url: 'https://example.org' },
+          },
+          { email, password, sessionId },
+        );
+        const { isError, text } = parseToolCall(body);
+        expect(isError).toBe(true);
+        expect(text).toContain(`URL not found: ${MISSING_ID}`);
       });
     });
 

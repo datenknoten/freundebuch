@@ -2,7 +2,7 @@ import type pg from 'pg';
 import type { Logger } from 'pino';
 import type { Config } from './config.js';
 import type { Auth } from './lib/auth.js';
-import { AddressLookupService } from './services/address-lookup.service.js';
+import type { AddressLookupService } from './services/address-lookup.service.js';
 import { AppPasswordsService } from './services/app-passwords.service.js';
 import { CirclesService } from './services/circles.service.js';
 import { CollectiveTypesService } from './services/collectives/collective-types.service.js';
@@ -13,10 +13,8 @@ import { CollectiveCircleService } from './services/collectives/sub-resources/ci
 import { CollectiveEmailService } from './services/collectives/sub-resources/email.service.js';
 import { CollectivePhoneService } from './services/collectives/sub-resources/phone.service.js';
 import { CollectiveUrlService } from './services/collectives/sub-resources/url.service.js';
+import { createAddressLookupService } from './services/create-address-lookup-service.js';
 import { EncountersService } from './services/encounters.service.js';
-import { NominatimClient } from './services/external/nominatim.client.js';
-import { OverpassClient } from './services/external/overpass.client.js';
-import { PostGISAddressClient } from './services/external/postgis-address.client.js';
 import { FriendsService } from './services/friends/friends.service.js';
 import { NetworkGraphService } from './services/friends/network-graph.service.js';
 import { RelationshipService } from './services/friends/relationship.service.js';
@@ -34,7 +32,6 @@ import { NotificationChannelsService } from './services/notification-channels.se
 import { PhotoService } from './services/photo.service.js';
 import { ReadinessService } from './services/readiness.service.js';
 import { UsersService } from './services/users.service.js';
-import { createHouseNumbersCache, createStreetsCache } from './utils/cache.js';
 import { createCredentialKeyring } from './utils/credential-keyring.js';
 
 export interface ServicesOptions {
@@ -78,30 +75,6 @@ export interface Services {
   appPasswordsService: AppPasswordsService;
   notificationChannelsService: NotificationChannelsService;
   readinessService: ReadinessService;
-}
-
-function createAddressLookupService(options: ServicesOptions) {
-  const { config, logger, pool } = options;
-  const addressLogger = logger.child({ module: 'address-lookup' });
-
-  return new AddressLookupService({
-    logger: addressLogger,
-    overpassClient: new OverpassClient({
-      primaryUrl: config.OVERPASS_API_URL,
-      fallbackUrl: config.OVERPASS_FALLBACK_URL,
-      logger: addressLogger,
-      streetCache: createStreetsCache({ db: pool, logger }),
-      houseNumberCache: createHouseNumbersCache({ db: pool, logger }),
-    }),
-    nominatimClient: new NominatimClient({
-      logger: addressLogger,
-      contactEmail: config.NOMINATIM_CONTACT_EMAIL,
-    }),
-    ...(config.POSTGIS_ADDRESS_ENABLED === true
-      ? { postgisClient: new PostGISAddressClient({ db: pool, logger: addressLogger }) }
-      : {}),
-    isPostgisDachOnly: config.POSTGIS_ADDRESS_DACH_ONLY,
-  });
 }
 
 /**

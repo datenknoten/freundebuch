@@ -386,7 +386,12 @@ export function setupMcpTestSuite() {
 
     const config = loadConfig({ ...TEST_ENV, DATABASE_URL: databaseUri });
     const logger = pino({ level: 'silent' });
-    const services = createServices({ db: pool, logger, photoConfig: config });
+    const services = createServices({
+      db: pool,
+      logger,
+      photoConfig: config,
+      addressLookupConfig: config,
+    });
     const authPool = createAuthPool({ config, logger });
     const auth = createAuth({ config, pool: authPool, logger });
 

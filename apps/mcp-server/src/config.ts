@@ -49,6 +49,12 @@ const ConfigSchema = type({
   // The backend's FriendsService needs a PhotoService; same defaults as the backend.
   BACKEND_URL: 'string = "http://localhost:3000"',
   UPLOAD_DIR: type('string').default(() => path.join(process.cwd(), 'uploads', 'friends')),
+  // Geocoding for addresses written by the MCP tools; same keys and defaults as the backend.
+  OVERPASS_API_URL: 'string = "https://overpass-api.de/api/interpreter"',
+  OVERPASS_FALLBACK_URL: 'string = "https://overpass.kumi.systems/api/interpreter"',
+  'NOMINATIM_CONTACT_EMAIL?': 'string',
+  POSTGIS_ADDRESS_ENABLED: BooleanString.default('false'),
+  POSTGIS_ADDRESS_DACH_ONLY: BooleanString.default('true'),
   '+': 'delete',
 });
 

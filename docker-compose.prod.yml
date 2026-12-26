@@ -23,6 +23,10 @@ services:
       # Public origin, for the OAuth resource metadata URL. Must match the
       # backend's issuer.
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-https://${PUBLIC_HOST:?set PUBLIC_HOST to your bare domain, e.g. freundebuch.example.com}}
+      # Geocoding for addresses written through MCP tools; same values as the backend.
+      NOMINATIM_CONTACT_EMAIL: ${NOMINATIM_CONTACT_EMAIL:-}
+      POSTGIS_ADDRESS_ENABLED: ${POSTGIS_ADDRESS_ENABLED:-false}
+      POSTGIS_ADDRESS_DACH_ONLY: ${POSTGIS_ADDRESS_DACH_ONLY:-true}
     networks:
       - internal
     healthcheck:
