@@ -5,9 +5,12 @@ import { IsoDateStringSchema } from './iso-date-string-schema.js';
 
 describe('IsoDateStringSchema', () => {
   describe('with a YYYY-MM-DD string', () => {
-    it('accepts the date unchanged', () => {
-      expect(IsoDateStringSchema('2024-02-29')).toBe('2024-02-29');
-    });
+    it.each(['2024-02-29', '2000-02-29', '0001-01-01', '9999-12-31', '2023-04-30', '2023-12-31'])(
+      'accepts %j unchanged',
+      (value) => {
+        expect(IsoDateStringSchema(value)).toBe(value);
+      },
+    );
   });
 
   describe('with any other shape', () => {
@@ -21,6 +24,29 @@ describe('IsoDateStringSchema', () => {
     it('describes the expected format in the error', () => {
       expect(String(IsoDateStringSchema('nope'))).toContain('YYYY-MM-DD');
     });
+  });
+
+  describe('with a well-formed but impossible date', () => {
+    it.each([
+      '2023-02-29',
+      '1900-02-29',
+      '2023-02-30',
+      '2024-04-31',
+      '2024-13-01',
+      '2024-00-10',
+      '2024-01-00',
+      '2024-01-32',
+      '0000-01-01',
+      '0000-02-29',
+    ])('rejects %j', (value) => {
+      expect(IsoDateStringSchema(value)).toBeInstanceOf(type.errors);
+    });
+  });
+
+  // The MCP server lists tool input schemas as JSON Schema; a predicate
+  // (.narrow) would make the conversion throw and break tools/list.
+  it('converts to JSON Schema', () => {
+    expect(IsoDateStringSchema.toJsonSchema()).toMatchObject({ type: 'string' });
   });
 });
 
