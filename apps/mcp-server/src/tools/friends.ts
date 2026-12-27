@@ -16,8 +16,9 @@ import { FriendDetailSchemas } from './friend-detail-schemas.js';
 import { ADDITIVE_TOOL, IDEMPOTENT_EDIT_TOOL, READ_ONLY_TOOL } from './tool-annotations.js';
 import { jsonResult, textResult } from './tool-result.js';
 import { toolScope } from './tool-scope.js';
+import { UuidSchema } from './uuid-schema.js';
 
-const ListFriendsInputSchema = type({
+const ListFriendsInputSchema = toolScope.type({
   page: type('number.integer >= 1').describe('Page number (1-based)', 'self').default(1),
   pageSize: type('1 <= number.integer <= 100')
     .describe('Number of friends per page', 'self')
@@ -37,8 +38,8 @@ const ListFriendsInputSchema = type({
   ),
 });
 
-const GetFriendInputSchema = type({
-  friendId: type('string.uuid').describe('The friend ID (UUID)', 'self'),
+const GetFriendInputSchema = toolScope.type({
+  friendId: UuidSchema.describe('The friend ID (UUID)', 'self'),
 });
 
 const MetInfoFieldsSchema = type({
@@ -151,7 +152,7 @@ function checkSingleFlags(data: typeof CreateFriendFieldsSchema.infer, ctx: Trav
 const CreateFriendInputSchema = CreateFriendFieldsSchema.narrow(checkSingleFlags);
 
 const EditFriendFieldsSchema = toolScope.type({
-  friendId: type('string.uuid').describe('The friend ID (UUID) to update', 'self'),
+  friendId: UuidSchema.describe('The friend ID (UUID) to update', 'self'),
   'displayName?': type('string > 0').describe('New name shown everywhere for this friend', 'self'),
   'nickname?': type('string | null').describe('New nickname; pass null to clear it', 'self'),
   'namePrefix?': type('string | null').describe('New name prefix; pass null to clear it', 'self'),
@@ -217,14 +218,14 @@ function toFriendUpdateData(input: typeof EditFriendInputSchema.infer) {
   return update;
 }
 
-const SearchFriendsInputSchema = type({
+const SearchFriendsInputSchema = toolScope.type({
   query: type('string > 0').describe('Search query text', 'self'),
   limit: type('1 <= number.integer <= 50')
     .describe('Maximum number of results', 'self')
     .default(10),
 });
 
-const FacetedSearchInputSchema = type({
+const FacetedSearchInputSchema = toolScope.type({
   'query?': type('string').describe('Optional search query text', 'self'),
   page: type('number.integer >= 1').describe('Page number', 'self').default(1),
   pageSize: type('1 <= number.integer <= 100')
@@ -251,7 +252,7 @@ const FacetedSearchInputSchema = type({
       .enumerated(...RELATIONSHIP_CATEGORIES)
       .array()
       .describe('Filter by relationship categories: family, professional, or social', 'self'),
-    'circles?': type('string.uuid[]').describe('Filter by circle IDs', 'self'),
+    'circles?': UuidSchema.array().describe('Filter by circle IDs', 'self'),
     'favorites?': type('boolean').describe('Filter to favorites only', 'self'),
     'archived?': type.enumerated(...ARCHIVED_FILTERS).describe('Archived filter', 'self'),
   })
@@ -262,7 +263,7 @@ const FacetedSearchInputSchema = type({
     .default(false),
 });
 
-const GetUpcomingDatesInputSchema = type({
+const GetUpcomingDatesInputSchema = toolScope.type({
   days: type('1 <= number.integer <= 365')
     .describe('Number of days ahead to look', 'self')
     .default(30),

@@ -3,13 +3,15 @@ import { type } from 'arktype';
 import type { Services } from '../utils/service-factory.js';
 import { ADDITIVE_TOOL, READ_ONLY_TOOL } from './tool-annotations.js';
 import { jsonResult } from './tool-result.js';
+import { toolScope } from './tool-scope.js';
+import { UuidSchema } from './uuid-schema.js';
 
-const ListFriendNotesInputSchema = type({
-  friendId: type('string.uuid').describe('The friend ID (UUID)', 'self'),
+const ListFriendNotesInputSchema = toolScope.type({
+  friendId: UuidSchema.describe('The friend ID (UUID)', 'self'),
 });
 
-const CreateFriendNoteInputSchema = type({
-  friendId: type('string.uuid').describe('The friend ID (UUID) that the note is about', 'self'),
+const CreateFriendNoteInputSchema = toolScope.type({
+  friendId: UuidSchema.describe('The friend ID (UUID) that the note is about', 'self'),
   // Plain describe(): a 'self' description does not survive into the
   // JSON Schema of a morph's input side.
   content: type('string.trim')
@@ -17,15 +19,15 @@ const CreateFriendNoteInputSchema = type({
     .describe(
       'The note text as Markdown. Mention a friend, collective or encounter with a link such as [Anna](/friends/{id}), [Club](/collectives/{id}) or [Lunch](/encounters/{id}).',
     ),
-  'encounterId?': type('string.uuid | null').describe(
+  'encounterId?': UuidSchema.or('null').describe(
     'The encounter ID (UUID) where the user learned this',
     'self',
   ),
-  'sourceFriendId?': type('string.uuid | null').describe(
+  'sourceFriendId?': UuidSchema.or('null').describe(
     'The friend ID (UUID) of the friend who told the user this',
     'self',
   ),
-  'supersedesNoteId?': type('string.uuid | null').describe(
+  'supersedesNoteId?': UuidSchema.or('null').describe(
     'The ID (UUID) of an older note of the same friend that this note replaces',
     'self',
   ),

@@ -12,6 +12,7 @@ import {
 import { DELETE_TOOL, WRITE_TOOL } from './tool-annotations.js';
 import { jsonResult, textResult } from './tool-result.js';
 import { toolScope } from './tool-scope.js';
+import { UuidSchema } from './uuid-schema.js';
 
 const FriendDetailPatchSchema = type({ kind: "'phone'" })
   .and(FriendDetailPatchSchemas.phone)
@@ -23,11 +24,11 @@ const FriendDetailPatchSchema = type({ kind: "'phone'" })
   .or(type({ kind: "'professional_history'" }).and(FriendDetailPatchSchemas.professional_history))
   .describe('The detail; kind chooses the type and the other fields depend on it', 'self');
 
-const FriendIdSchema = type('string.uuid').describe('The friend ID (UUID)', 'self');
+const FriendIdSchema = UuidSchema.describe('The friend ID (UUID)', 'self');
 
 const SaveFriendDetailInputSchema = toolScope.type({
   friendId: FriendIdSchema,
-  'detailId?': type('string.uuid').describe(
+  'detailId?': UuidSchema.describe(
     'ID (UUID) of the detail to change, from get_friend; omit it to add a new detail',
     'self',
   ),
@@ -37,10 +38,7 @@ const SaveFriendDetailInputSchema = toolScope.type({
 const RemoveFriendDetailInputSchema = toolScope.type({
   friendId: FriendIdSchema,
   kind: type.enumerated(...FRIEND_DETAIL_KINDS).describe('Type of the detail', 'self'),
-  detailId: type('string.uuid').describe(
-    'The ID (UUID) of the detail to remove, from get_friend',
-    'self',
-  ),
+  detailId: UuidSchema.describe('The ID (UUID) of the detail to remove, from get_friend', 'self'),
 });
 
 type FriendDetailKind = (typeof FRIEND_DETAIL_KINDS)[number];

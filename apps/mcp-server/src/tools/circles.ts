@@ -1,11 +1,12 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { type } from 'arktype';
 import type { Services } from '../utils/service-factory.js';
 import { READ_ONLY_TOOL } from './tool-annotations.js';
 import { jsonResult, textResult } from './tool-result.js';
+import { toolScope } from './tool-scope.js';
+import { UuidSchema } from './uuid-schema.js';
 
-const GetCircleInputSchema = type({
-  circleId: type('string.uuid').describe('The circle ID (UUID)', 'self'),
+const GetCircleInputSchema = toolScope.type({
+  circleId: UuidSchema.describe('The circle ID (UUID)', 'self'),
 });
 
 export function registerCirclesTools(

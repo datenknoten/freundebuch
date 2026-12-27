@@ -9,13 +9,15 @@ import { type } from 'arktype';
 import type { Services } from '../utils/service-factory.js';
 import { ADDITIVE_TOOL, IDEMPOTENT_EDIT_TOOL, READ_ONLY_TOOL } from './tool-annotations.js';
 import { jsonResult, textResult } from './tool-result.js';
+import { toolScope } from './tool-scope.js';
+import { UuidSchema } from './uuid-schema.js';
 
-const ListEncountersInputSchema = type({
+const ListEncountersInputSchema = toolScope.type({
   page: type('number.integer >= 1').describe('Page number (1-based)', 'self').default(1),
   pageSize: type('1 <= number.integer <= 100')
     .describe('Number of encounters per page', 'self')
     .default(20),
-  'friendId?': type('string.uuid').describe('Filter to encounters with a specific friend', 'self'),
+  'friendId?': UuidSchema.describe('Filter to encounters with a specific friend', 'self'),
   // Validated like the create/edit dates: a malformed value would otherwise
   // reach the date cast in SQL and fail there with a 500.
   'fromDate?': IsoDateStringSchema.describe(
@@ -29,19 +31,21 @@ const ListEncountersInputSchema = type({
   'search?': type('string').describe('Search by encounter title, description, or location', 'self'),
 });
 
-const GetEncounterInputSchema = type({
-  encounterId: type('string.uuid').describe('The encounter ID (UUID)', 'self'),
+const GetEncounterInputSchema = toolScope.type({
+  encounterId: UuidSchema.describe('The encounter ID (UUID)', 'self'),
 });
 
-const CreateEncounterInputSchema = type({
+const CreateEncounterInputSchema = toolScope.type({
   encounterDate: IsoDateStringSchema.describe(
     'Date the encounter took place (ISO 8601 date, e.g. "2024-06-15")',
     'self',
   ),
-  friendIds: type('string.uuid[] > 0').describe(
-    'IDs (UUIDs) of the friends involved in the encounter; at least one is required',
-    'self',
-  ),
+  friendIds: UuidSchema.array()
+    .atLeastLength(1)
+    .describe(
+      'IDs (UUIDs) of the friends involved in the encounter; at least one is required',
+      'self',
+    ),
   encounterType: type
     .enumerated(...ENCOUNTER_TYPES)
     .describe('Kind of contact: in_person, phone_call, video_call, or message', 'self')
@@ -62,16 +66,18 @@ const CreateEncounterInputSchema = type({
   ),
 });
 
-const EditEncounterInputSchema = type({
-  encounterId: type('string.uuid').describe('The encounter ID (UUID) to update', 'self'),
+const EditEncounterInputSchema = toolScope.type({
+  encounterId: UuidSchema.describe('The encounter ID (UUID) to update', 'self'),
   'encounterDate?': IsoDateStringSchema.describe(
     'New date the encounter took place (ISO 8601 date, e.g. "2024-06-15")',
     'self',
   ),
-  'friendIds?': type('string.uuid[] > 0').describe(
-    'Replacement list of friend IDs (UUIDs); replaces all current friends, so include everyone who was involved',
-    'self',
-  ),
+  'friendIds?': UuidSchema.array()
+    .atLeastLength(1)
+    .describe(
+      'Replacement list of friend IDs (UUIDs); replaces all current friends, so include everyone who was involved',
+      'self',
+    ),
   'encounterType?': type
     .enumerated(...ENCOUNTER_TYPES)
     .describe('New kind of contact: in_person, phone_call, video_call, or message', 'self'),

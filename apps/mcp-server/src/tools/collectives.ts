@@ -3,18 +3,20 @@ import { type } from 'arktype';
 import type { Services } from '../utils/service-factory.js';
 import { READ_ONLY_TOOL } from './tool-annotations.js';
 import { jsonResult, textResult } from './tool-result.js';
+import { toolScope } from './tool-scope.js';
+import { UuidSchema } from './uuid-schema.js';
 
-const ListCollectivesInputSchema = type({
+const ListCollectivesInputSchema = toolScope.type({
   page: type('number.integer >= 1').describe('Page number (1-based)', 'self').default(1),
   pageSize: type('1 <= number.integer <= 100')
     .describe('Number of collectives per page', 'self')
     .default(20),
-  'typeId?': type('string.uuid').describe('Filter by collective type ID (UUID)', 'self'),
+  'typeId?': UuidSchema.describe('Filter by collective type ID (UUID)', 'self'),
   'search?': type('string').describe('Search by collective name', 'self'),
 });
 
-const GetCollectiveInputSchema = type({
-  collectiveId: type('string.uuid').describe('The collective ID (UUID)', 'self'),
+const GetCollectiveInputSchema = toolScope.type({
+  collectiveId: UuidSchema.describe('The collective ID (UUID)', 'self'),
 });
 
 export function registerCollectivesTools(

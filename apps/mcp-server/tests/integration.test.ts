@@ -86,7 +86,7 @@ const ToolInputSchemasBodySchema = type({
       inputSchema: {
         'type?': 'string',
         'required?': 'string[]',
-        'properties?': { '[string]': { 'description?': 'string' } },
+        'properties?': { '[string]': { 'type?': 'string', 'description?': 'string' } },
       },
     }).array(),
   },
@@ -715,7 +715,10 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
       const getCircle = result.tools.find((tool) => tool.name === 'get_circle');
       expect(getCircle?.inputSchema.type).toBe('object');
       expect(getCircle?.inputSchema.required).toEqual(['circleId']);
-      expect(getCircle?.inputSchema.properties?.circleId?.description).toBe('The circle ID (UUID)');
+      expect(getCircle?.inputSchema.properties?.circleId).toEqual({
+        type: 'string',
+        description: 'The circle ID (UUID)',
+      });
     });
 
     it('advertises the narrowed friend schemas in tools/list', async () => {
