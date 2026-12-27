@@ -1,42 +1,22 @@
 import type { FriendUpdateData } from '@freundebuch/backend/services/friends/friends.service.js';
 import {
   ARCHIVED_FILTERS,
-  FRIEND_SORT_BY_FIELDS,
   IsoDateStringSchema,
   MAX_SUB_RESOURCES,
   RELATIONSHIP_CATEGORIES,
   SEARCH_SORT_BY_FIELDS,
   SORT_ORDERS,
+  searchSortOrderFor,
 } from '@freundebuch/shared/index.js';
 import type { McpServer } from '@modelcontextprotocol/server';
 import { type Traversal, type } from 'arktype';
 import type { Services } from '../utils/service-factory.js';
-import { toAgentFriend, toEditedFriend } from './agent-output.js';
+import { toAgentFriend, toAgentSearchResult, toEditedFriend } from './agent-output.js';
 import { FriendDetailSchemas } from './friend-detail-schemas.js';
 import { ADDITIVE_TOOL, IDEMPOTENT_EDIT_TOOL, READ_ONLY_TOOL } from './tool-annotations.js';
 import { jsonResult, textResult } from './tool-result.js';
 import { toolScope } from './tool-scope.js';
 import { UuidSchema } from './uuid-schema.js';
-
-const ListFriendsInputSchema = toolScope.type({
-  page: type('number.integer >= 1').describe('Page number (1-based)', 'self').default(1),
-  pageSize: type('1 <= number.integer <= 100')
-    .describe('Number of friends per page', 'self')
-    .default(25),
-  sortBy: type
-    .enumerated(...FRIEND_SORT_BY_FIELDS)
-    .describe('Field to sort by', 'self')
-    .default('display_name'),
-  sortOrder: type
-    .enumerated(...SORT_ORDERS)
-    .describe('Sort direction', 'self')
-    .default('asc'),
-  'favorites?': type('boolean').describe('Filter to only favorites', 'self'),
-  'archived?': type('boolean | "only"').describe(
-    'true = include archived, "only" = only archived, omit = exclude archived',
-    'self',
-  ),
-});
 
 const GetFriendInputSchema = toolScope.type({
   friendId: UuidSchema.describe('The friend ID (UUID)', 'self'),
@@ -218,27 +198,21 @@ function toFriendUpdateData(input: typeof EditFriendInputSchema.infer) {
   return update;
 }
 
-const SearchFriendsInputSchema = toolScope.type({
-  query: type('string > 0').describe('Search query text', 'self'),
-  limit: type('1 <= number.integer <= 50')
-    .describe('Maximum number of results', 'self')
-    .default(10),
-});
-
-const FacetedSearchInputSchema = toolScope.type({
+const FindFriendsInputSchema = toolScope.type({
   'query?': type('string').describe('Optional search query text', 'self'),
   page: type('number.integer >= 1').describe('Page number', 'self').default(1),
   pageSize: type('1 <= number.integer <= 100')
     .describe('Number of results per page', 'self')
     .default(25),
-  sortBy: type
+  'sortBy?': type
     .enumerated(...SEARCH_SORT_BY_FIELDS)
-    .describe('Sort field (relevance only works with a query)', 'self')
-    .default('display_name'),
-  sortOrder: type
+    .describe(
+      'Sort field; default relevance with a query, display_name without; relevance needs a query',
+      'self',
+    ),
+  'sortOrder?': type
     .enumerated(...SORT_ORDERS)
-    .describe('Sort direction', 'self')
-    .default('asc'),
+    .describe('Sort direction; default desc for relevance, asc otherwise', 'self'),
   filters: type({
     'country?': type('string[]').describe(
       'Filter by ISO 3166-1 alpha-2 country codes, e.g. "DE"',
@@ -275,18 +249,6 @@ export function registerFriendsTools(
   services: Services,
   getUserId: () => string,
 ) {
-  async function listFriends(input: typeof ListFriendsInputSchema.infer) {
-    const result = await services.friends.listFriends(getUserId(), {
-      page: input.page,
-      pageSize: input.pageSize,
-      sortBy: input.sortBy,
-      sortOrder: input.sortOrder,
-      isFavoritesOnly: input.favorites,
-      archived: input.archived,
-    });
-    return jsonResult(result);
-  }
-
   async function getFriend({ friendId }: typeof GetFriendInputSchema.infer) {
     const friend = await services.friends.findFriend(getUserId(), friendId);
     if (friend === undefined) {
@@ -313,24 +275,23 @@ export function registerFriendsTools(
     return jsonResult(toEditedFriend(friend));
   }
 
-  async function searchFriends({ query, limit }: typeof SearchFriendsInputSchema.infer) {
-    return jsonResult(await services.friends.fullTextSearch(getUserId(), query, limit));
-  }
-
-  async function facetedSearch(input: typeof FacetedSearchInputSchema.infer) {
+  async function findFriends(input: typeof FindFriendsInputSchema.infer) {
+    const hasQuery = input.query !== undefined && input.query.trim() !== '';
+    const sortBy = input.sortBy ?? (hasQuery === true ? 'relevance' : 'display_name');
     const options = {
       query: input.query,
       page: input.page,
       pageSize: input.pageSize,
-      sortBy: input.sortBy,
-      sortOrder: input.sortOrder,
+      sortBy,
+      sortOrder: input.sortOrder ?? searchSortOrderFor(sortBy),
       filters: input.filters,
       shouldIncludeFacets: input.includeFacets,
     };
-    if (input.query === undefined || input.query === '') {
-      return jsonResult(await services.friends.filterOnlyList(getUserId(), options));
-    }
-    return jsonResult(await services.friends.facetedSearch(getUserId(), options));
+    const result =
+      hasQuery === true
+        ? await services.friends.facetedSearch(getUserId(), options)
+        : await services.friends.filterOnlyList(getUserId(), options);
+    return jsonResult({ ...result, data: result.data.map(toAgentSearchResult) });
   }
 
   async function getUpcomingDates(input: typeof GetUpcomingDatesInputSchema.infer) {
@@ -342,14 +303,14 @@ export function registerFriendsTools(
   }
 
   server.registerTool(
-    'list_friends',
+    'find_friends',
     {
       description:
-        'List friends with pagination, sorting, and filtering. Returns a paginated list of friend summaries with basic info like name, primary email/phone, city, and circle memberships.',
-      inputSchema: ListFriendsInputSchema,
+        'Find friends. Without query it lists friends, filtered and sorted (all friends when no filter is set). With query it runs a full-text search over names, nicknames, organization, job title, emails, phones, notes, addresses and met context, ranked by relevance with highlighted matches. Filters narrow by country, city, organization, job title, department, relationship category, circles, favorites and archived state. Returns a page of friend summaries with their IDs; call get_friend for all details.',
+      inputSchema: FindFriendsInputSchema,
       annotations: READ_ONLY_TOOL,
     },
-    listFriends,
+    findFriends,
   );
 
   server.registerTool(
@@ -383,28 +344,6 @@ export function registerFriendsTools(
       annotations: IDEMPOTENT_EDIT_TOOL,
     },
     editFriend,
-  );
-
-  server.registerTool(
-    'search_friends',
-    {
-      description:
-        'Full-text search across all friend data. Searches names, nicknames, organization, job title, emails, phones, notes, addresses, and met context. Returns results ranked by relevance with highlighted matches.',
-      inputSchema: SearchFriendsInputSchema,
-      annotations: READ_ONLY_TOOL,
-    },
-    searchFriends,
-  );
-
-  server.registerTool(
-    'faceted_search',
-    {
-      description:
-        'Advanced search with filtering by location, profession, relationship category, and circles. Optionally includes facet counts for understanding data distribution.',
-      inputSchema: FacetedSearchInputSchema,
-      annotations: READ_ONLY_TOOL,
-    },
-    facetedSearch,
   );
 
   server.registerTool(

@@ -395,8 +395,8 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
           id: 42,
           method: 'tools/call',
           params: {
-            name: 'search_friends',
-            arguments: { query: '🌮 café 日本語 €', limit: 1 },
+            name: 'find_friends',
+            arguments: { query: '🌮 café 日本語 €', pageSize: 1 },
           },
         },
         { email: testUser.email, password: testUser.appPassword, sessionId },
@@ -640,13 +640,13 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
 
       const { body: body1 } = await callTool(
         baseUrl,
-        'list_friends',
+        'find_friends',
         {},
         { email: testUser.email, password: testUser.appPassword, sessionId: session1 },
       );
       const { body: body2 } = await callTool(
         baseUrl,
-        'list_friends',
+        'find_friends',
         {},
         { email: otherUser.email, password: otherUser.appPassword, sessionId: session2 },
       );
@@ -666,7 +666,7 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
   });
 
   describe('tools', () => {
-    it('lists all 20 tools', async () => {
+    it('lists all 18 tools', async () => {
       const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
 
       const { body } = await mcpRequest(
@@ -676,17 +676,15 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
       );
 
       const toolNames = parseToolNames(body) ?? [];
-      expect(toolNames.length).toBeGreaterThanOrEqual(20);
+      expect(toolNames.length).toBeGreaterThanOrEqual(18);
       expect(toolNames).toEqual(
         expect.arrayContaining([
-          'list_friends',
+          'find_friends',
           'get_friend',
           'create_friend',
           'edit_friend',
           'save_friend_detail',
           'remove_friend_detail',
-          'search_friends',
-          'faceted_search',
           'get_upcoming_dates',
           'get_network_graph',
           'list_circles',
@@ -815,8 +813,8 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
       });
     });
 
-    describe('list_friends', () => {
-      it('returns a paginated list', async () => {
+    describe('find_friends', () => {
+      it('lists friends without a query', async () => {
         for (const name of ['Alice', 'Bob', 'Charlie']) {
           await insertTestFriend(name);
         }
@@ -824,7 +822,7 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
         const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
         const { body } = await callTool(
           baseUrl,
-          'list_friends',
+          'find_friends',
           { pageSize: 10 },
           { email, password, sessionId },
         );
@@ -832,6 +830,22 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
         const data = parseToolJson(PaginatedListSchema, body);
         expect(data.data.length).toBeGreaterThanOrEqual(3);
         expect(data.pagination.totalCount).toBeGreaterThanOrEqual(3);
+        expect(parseToolCall(body).text).not.toContain('"rank"');
+      });
+
+      it('finds a friend by a name fragment', async () => {
+        await insertTestFriend('Searchable Uniquename');
+
+        const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
+        const { body } = await callTool(
+          baseUrl,
+          'find_friends',
+          { query: 'Uniquename' },
+          { email, password, sessionId },
+        );
+
+        const results = parseToolJson(FriendListSchema, body);
+        expect(results.data.map((entry) => entry.displayName)).toContain('Searchable Uniquename');
       });
     });
 
@@ -1287,23 +1301,6 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
         const { isError, text } = parseToolCall(body);
         expect(isError).toBe(true);
         expect(text).toContain(`URL not found: ${MISSING_ID}`);
-      });
-    });
-
-    describe('search_friends', () => {
-      it('finds a friend by a name fragment', async () => {
-        await insertTestFriend('Searchable Uniquename');
-
-        const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
-        const { body } = await callTool(
-          baseUrl,
-          'search_friends',
-          { query: 'Uniquename', limit: 5 },
-          { email, password, sessionId },
-        );
-
-        const results = parseToolJson(type('unknown[]'), body);
-        expect(results.length).toBeGreaterThanOrEqual(1);
       });
     });
 
