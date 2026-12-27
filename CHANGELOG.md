@@ -1,3 +1,15 @@
+## [5.2.0](https://gitlab.com/datenknoten/freundebuch/-/compare/v5.1.0...v5.2.0) (2026-12-27)
+
+### Features
+
+* **mcp-server:** Add create_friend and edit_friend tools ([faee67d](https://gitlab.com/datenknoten/freundebuch/-/commit/faee67d5d39518236036b63bd3027284ad921edc))
+* **mcp-server:** Add tools to save and remove friend details ([0f3ad58](https://gitlab.com/datenknoten/freundebuch/-/commit/0f3ad5833efb59c67ea62075ac46cb0cf9c977e2))
+* **mcp-server:** Shrink tool results and annotate tool effects ([d9dec8a](https://gitlab.com/datenknoten/freundebuch/-/commit/d9dec8a58a5184c34609c6dd80879502289589a6))
+
+### Code Refactoring
+
+* **shared:** Export the phone, social profile and professional history rules ([0565b71](https://gitlab.com/datenknoten/freundebuch/-/commit/0565b71a7be71d49915c8e3cbb1859a9f7edc0ac))
+
 ## [5.1.0](https://gitlab.com/datenknoten/freundebuch/-/compare/v5.0.0...v5.1.0) (2026-12-26)
 
 ### Features
