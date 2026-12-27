@@ -5,9 +5,9 @@ import {
   IsoDateStringSchema,
 } from '@freundebuch/shared/index.js';
 import type { McpServer } from '@modelcontextprotocol/server';
-import { type } from 'arktype';
+import { type Traversal, type } from 'arktype';
 import type { Services } from '../utils/service-factory.js';
-import { ADDITIVE_TOOL, IDEMPOTENT_EDIT_TOOL, READ_ONLY_TOOL } from './tool-annotations.js';
+import { READ_ONLY_TOOL, WRITE_TOOL } from './tool-annotations.js';
 import { jsonResult, textResult } from './tool-result.js';
 import { toolScope } from './tool-scope.js';
 import { UuidSchema } from './uuid-schema.js';
@@ -35,65 +35,67 @@ const GetEncounterInputSchema = toolScope.type({
   encounterId: UuidSchema.describe('The encounter ID (UUID)', 'self'),
 });
 
-const CreateEncounterInputSchema = toolScope.type({
-  encounterDate: IsoDateStringSchema.describe(
-    'Date the encounter took place (ISO 8601 date, e.g. "2024-06-15")',
+const SaveEncounterFieldsSchema = toolScope.type({
+  'encounterId?': UuidSchema.describe(
+    'ID (UUID) of the encounter to change; omit it to create one',
     'self',
   ),
-  friendIds: UuidSchema.array()
-    .atLeastLength(1)
-    .describe(
-      'IDs (UUIDs) of the friends involved in the encounter; at least one is required',
-      'self',
-    ),
-  encounterType: type
-    .enumerated(...ENCOUNTER_TYPES)
-    .describe('Kind of contact: in_person, phone_call, video_call, or message', 'self')
-    .default('in_person'),
-  // Plain describe() on the trimmed fields: a 'self' description does not
-  // survive into the JSON Schema of a morph's input side.
-  'title?': type('string.trim')
-    .to(`0 < string <= ${ENCOUNTER_TITLE_MAX_LENGTH}`)
-    .or('null')
-    .describe('Optional title; if omitted the UI derives a label for calls/messages'),
-  'locationText?': type('string | null').describe(
-    'Optional free-text location where the encounter took place',
-    'self',
-  ),
-  'description?': type('string | null').describe(
-    'Optional notes or description of what happened',
-    'self',
-  ),
-});
-
-const EditEncounterInputSchema = toolScope.type({
-  encounterId: UuidSchema.describe('The encounter ID (UUID) to update', 'self'),
   'encounterDate?': IsoDateStringSchema.describe(
-    'New date the encounter took place (ISO 8601 date, e.g. "2024-06-15")',
+    'Date the encounter took place (ISO 8601 date, e.g. "2024-06-15"); required for a new encounter',
     'self',
   ),
   'friendIds?': UuidSchema.array()
     .atLeastLength(1)
     .describe(
-      'Replacement list of friend IDs (UUIDs); replaces all current friends, so include everyone who was involved',
+      'IDs (UUIDs) of the friends involved; required for a new encounter; on a change it replaces all friends, so include everyone',
       'self',
     ),
   'encounterType?': type
     .enumerated(...ENCOUNTER_TYPES)
-    .describe('New kind of contact: in_person, phone_call, video_call, or message', 'self'),
+    .describe(
+      'Kind of contact: in_person, phone_call, video_call, or message; default in_person for a new encounter',
+      'self',
+    ),
+  // Plain describe() on the trimmed field: a 'self' description does not
+  // survive into the JSON Schema of a morph's input side.
   'title?': type('string.trim')
     .to(`0 < string <= ${ENCOUNTER_TITLE_MAX_LENGTH}`)
     .or('null')
-    .describe('New title; pass null to clear it'),
+    .describe(
+      'Optional title; if omitted the UI derives a label for calls/messages; pass null to clear it',
+    ),
   'locationText?': type('string | null').describe(
-    'New free-text location; pass null to clear it',
+    'Free-text location where the encounter took place; pass null to clear it',
     'self',
   ),
   'description?': type('string | null').describe(
-    'New notes or description; pass null to clear it',
+    'Notes or description of what happened; pass null to clear it',
     'self',
   ),
 });
+
+type SaveEncounterFields = typeof SaveEncounterFieldsSchema.infer;
+type EncounterChange = SaveEncounterFields & { encounterId: string };
+type NewEncounter = SaveEncounterFields & {
+  encounterId?: undefined;
+  encounterDate: string;
+  friendIds: string[];
+};
+
+function checkNewEncounter(
+  data: SaveEncounterFields,
+  ctx: Traversal,
+): data is EncounterChange | NewEncounter {
+  if (
+    data.encounterId === undefined &&
+    (data.encounterDate === undefined || data.friendIds === undefined)
+  ) {
+    return ctx.mustBe('a new encounter with encounterDate and friendIds');
+  }
+  return true;
+}
+
+const SaveEncounterInputSchema = SaveEncounterFieldsSchema.narrow(checkNewEncounter);
 
 export function registerEncountersTools(
   server: McpServer,
@@ -112,11 +114,11 @@ export function registerEncountersTools(
     return jsonResult(encounter);
   }
 
-  async function createEncounter(input: typeof CreateEncounterInputSchema.infer) {
+  async function createEncounter(input: NewEncounter) {
     const encounter = await services.encounters.createEncounter(getUserId(), {
       encounterDate: input.encounterDate,
       friendIds: input.friendIds,
-      encounterType: input.encounterType,
+      encounterType: input.encounterType ?? 'in_person',
       // `title` has no null variant on create; treat an explicit null as unset.
       title: input.title ?? undefined,
       locationText: input.locationText,
@@ -125,7 +127,7 @@ export function registerEncountersTools(
     return jsonResult(encounter);
   }
 
-  async function editEncounter(input: typeof EditEncounterInputSchema.infer) {
+  async function editEncounter(input: EncounterChange) {
     const userId = getUserId();
     const existing = await services.encounters.findEncounter(userId, input.encounterId);
     if (existing === undefined) {
@@ -157,6 +159,13 @@ export function registerEncountersTools(
     return jsonResult(encounter);
   }
 
+  async function saveEncounter(input: typeof SaveEncounterInputSchema.infer) {
+    if (input.encounterId === undefined) {
+      return createEncounter(input);
+    }
+    return editEncounter(input);
+  }
+
   server.registerTool(
     'list_encounters',
     {
@@ -180,24 +189,13 @@ export function registerEncountersTools(
   );
 
   server.registerTool(
-    'create_encounter',
+    'save_encounter',
     {
       description:
-        'Create a new encounter (meeting, event, or interaction) and associate it with one or more friends. Requires a date and at least one friend. Returns the created encounter with its ID and associated friends.',
-      inputSchema: CreateEncounterInputSchema,
-      annotations: ADDITIVE_TOOL,
+        'Create an encounter (meeting, call, message or other contact with friends) or change one. Without encounterId it creates one: encounterDate and at least one friend are required. With encounterId (from list_encounters) only the fields you pass change; null clears title, locationText or description, and friendIds replaces all friends. To delete an encounter, use delete_record. Returns the encounter with its ID and friends.',
+      inputSchema: SaveEncounterInputSchema,
+      annotations: WRITE_TOOL,
     },
-    createEncounter,
-  );
-
-  server.registerTool(
-    'edit_encounter',
-    {
-      description:
-        'Update an existing encounter. Only the fields you pass are changed; omitted fields keep their current value. Pass null for title, locationText, or description to clear them. Passing friendIds replaces the full list of associated friends. Returns the updated encounter.',
-      inputSchema: EditEncounterInputSchema,
-      annotations: IDEMPOTENT_EDIT_TOOL,
-    },
-    editEncounter,
+    saveEncounter,
   );
 }

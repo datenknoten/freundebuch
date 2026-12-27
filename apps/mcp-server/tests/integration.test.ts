@@ -689,7 +689,7 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
   });
 
   describe('tools', () => {
-    it('lists all 16 tools', async () => {
+    it('lists all 15 tools', async () => {
       const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
 
       const { body } = await mcpRequest(
@@ -699,9 +699,8 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
       );
 
       const toolNames = parseToolNames(body) ?? [];
-      expect(toolNames.length).toBeGreaterThanOrEqual(16);
-      expect(toolNames).toEqual(
-        expect.arrayContaining([
+      expect([...toolNames].sort()).toEqual(
+        [
           'find_friends',
           'get_friend',
           'save_friend',
@@ -714,12 +713,23 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
           'get_collective',
           'list_encounters',
           'get_encounter',
-          'create_encounter',
-          'edit_encounter',
+          'save_encounter',
           'list_friend_notes',
-          'create_friend_note',
-        ]),
+          'save_friend_note',
+        ].sort(),
       );
+    });
+
+    it('keeps tools/list compact', async () => {
+      const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
+      const { body } = await mcpRequest(
+        baseUrl,
+        { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} },
+        { email, password, sessionId },
+      );
+
+      const { result } = parseWith(type({ result: { tools: 'unknown[]' } }), body);
+      expect(JSON.stringify(result.tools).length).toBeLessThanOrEqual(25000);
     });
 
     it('advertises arktype-derived input schemas in tools/list', async () => {
@@ -754,6 +764,7 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
       }
       expect(requiredOf('save_friend')).toEqual([]);
       expect(requiredOf('delete_record')).toEqual(expect.arrayContaining(['kind', 'id']));
+      expect(requiredOf('save_encounter')).toEqual([]);
     });
 
     it('marks the effect of each tool', async () => {
@@ -789,7 +800,7 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
       expect(text).toContain('circleId must be a UUID');
     });
 
-    describe('create_friend_note', () => {
+    describe('save_friend_note', () => {
       it('creates a note that list_friend_notes returns', async () => {
         const friendId = await insertTestFriend('Note Subject');
         const sourceFriendId = await insertTestFriend('Note Source');
@@ -797,7 +808,7 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
         const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
         const { body: createBody } = await callTool(
           baseUrl,
-          'create_friend_note',
+          'save_friend_note',
           { friendId, content: 'Moves to Leipzig', sourceFriendId },
           { email, password, sessionId },
         );
@@ -821,11 +832,40 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
         const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
         const { body } = await callTool(
           baseUrl,
-          'create_friend_note',
+          'save_friend_note',
           { friendId, content: 'Told by myself', sourceFriendId: friendId },
           { email, password, sessionId },
         );
         expect(parseToolCall(body).isError).toBe(true);
+      });
+
+      it('changes only the content of a note', async () => {
+        const friendId = await insertTestFriend('Note Subject');
+        const sourceFriendId = await insertTestFriend('Note Source');
+
+        const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
+        const auth = { email, password, sessionId };
+        const { body: createBody } = await callTool(
+          baseUrl,
+          'save_friend_note',
+          { friendId, content: 'Old text', sourceFriendId },
+          auth,
+        );
+        const created = parseToolJson(type({ id: 'string' }), createBody);
+
+        const { body: changeBody } = await callTool(
+          baseUrl,
+          'save_friend_note',
+          { friendId, noteId: created.id, content: 'New text' },
+          auth,
+        );
+        expect(parseToolCall(changeBody).isError).toBeUndefined();
+
+        const { body } = await callTool(baseUrl, 'list_friend_notes', { friendId }, auth);
+        const notes = parseToolJson(FriendNotesSchema, body);
+        expect(notes).toHaveLength(1);
+        expect(notes[0]?.content).toBe('New text');
+        expect(notes[0]?.sourceFriend?.id).toBe(sourceFriendId);
       });
     });
 
@@ -1561,6 +1601,61 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
         expect(parseToolCall(body).text).toBe('Friend not found.');
       });
 
+      it('deletes an encounter', async () => {
+        const friendId = await insertTestFriend('Encounter Friend');
+
+        const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
+        const auth = { email, password, sessionId };
+        const { body: createBody } = await callTool(
+          baseUrl,
+          'save_encounter',
+          { encounterDate: '2024-07-01', friendIds: [friendId] },
+          auth,
+        );
+        const encounter = parseToolJson(EncounterSchema, createBody);
+
+        const { body: deleteBody } = await callTool(
+          baseUrl,
+          'delete_record',
+          { kind: 'encounter', id: encounter.id },
+          auth,
+        );
+        expect(parseToolCall(deleteBody).text).toBe('Encounter deleted.');
+
+        const { body } = await callTool(
+          baseUrl,
+          'get_encounter',
+          { encounterId: encounter.id },
+          auth,
+        );
+        expect(parseToolCall(body).text).toBe('Encounter not found.');
+      });
+
+      it('deletes a note', async () => {
+        const friendId = await insertTestFriend('Note Subject');
+
+        const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
+        const auth = { email, password, sessionId };
+        const { body: createBody } = await callTool(
+          baseUrl,
+          'save_friend_note',
+          { friendId, content: 'Short-lived' },
+          auth,
+        );
+        const note = parseToolJson(type({ id: 'string' }), createBody);
+
+        const { body: deleteBody } = await callTool(
+          baseUrl,
+          'delete_record',
+          { kind: 'note', id: note.id, friendId },
+          auth,
+        );
+        expect(parseToolCall(deleteBody).text).toBe('Note deleted.');
+
+        const { body } = await callTool(baseUrl, 'list_friend_notes', { friendId }, auth);
+        expect(parseToolJson(FriendNotesSchema, body)).toEqual([]);
+      });
+
       it('rejects a detail kind without friendId', async () => {
         const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
         const { body } = await callTool(
@@ -1637,14 +1732,39 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
       });
     });
 
-    describe('create_encounter', () => {
+    describe('save_encounter', () => {
+      async function seedEncounter(auth: {
+        baseUrl: string;
+        sessionId: string;
+        email: string;
+        password: string;
+      }) {
+        const friendId = await insertTestFriend('Editable Friend');
+
+        const { body } = await callTool(
+          auth.baseUrl,
+          'save_encounter',
+          {
+            title: 'Original title',
+            encounterDate: '2024-07-01',
+            encounterType: 'in_person',
+            friendIds: [friendId],
+            locationText: 'The Diner',
+            description: 'Caught up over lunch.',
+          },
+          auth,
+        );
+        const created = parseToolJson(EncounterSchema, body);
+        return { friendId, encounterId: created.id };
+      }
+
       it('creates and persists an encounter with its friends', async () => {
         const friendId = await insertTestFriend('Encounter Friend');
 
         const { baseUrl, sessionId, email, password } = await getSessionAndAuth();
         const { body } = await callTool(
           baseUrl,
-          'create_encounter',
+          'save_encounter',
           {
             title: 'Lunch downtown',
             encounterDate: '2024-07-01',
@@ -1668,33 +1788,20 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
         const persisted = await selectEncounterRow(encounter.id);
         expect(persisted.title).toBe('Lunch downtown');
       });
-    });
 
-    describe('edit_encounter', () => {
-      async function seedEncounter(auth: {
-        baseUrl: string;
-        sessionId: string;
-        email: string;
-        password: string;
-      }) {
-        const friendId = await insertTestFriend('Editable Friend');
-
+      it('rejects a new encounter without friendIds', async () => {
+        const auth = await getSessionAndAuth();
         const { body } = await callTool(
           auth.baseUrl,
-          'create_encounter',
-          {
-            title: 'Original title',
-            encounterDate: '2024-07-01',
-            encounterType: 'in_person',
-            friendIds: [friendId],
-            locationText: 'The Diner',
-            description: 'Caught up over lunch.',
-          },
+          'save_encounter',
+          { encounterDate: '2024-07-01', title: 'Alone' },
           auth,
         );
-        const created = parseToolJson(EncounterSchema, body);
-        return { friendId, encounterId: created.id };
-      }
+
+        const { isError, text } = parseToolCall(body);
+        expect(isError).toBe(true);
+        expect(text).toContain('a new encounter with encounterDate and friendIds');
+      });
 
       it('updates only the fields that were passed', async () => {
         const auth = await getSessionAndAuth();
@@ -1702,7 +1809,7 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
 
         const { body } = await callTool(
           auth.baseUrl,
-          'edit_encounter',
+          'save_encounter',
           {
             encounterId,
             title: 'Updated title',
@@ -1732,7 +1839,7 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
 
         const { body } = await callTool(
           auth.baseUrl,
-          'edit_encounter',
+          'save_encounter',
           { encounterId, title: null, locationText: null, description: null },
           auth,
         );
@@ -1751,7 +1858,7 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
 
         const { body } = await callTool(
           auth.baseUrl,
-          'edit_encounter',
+          'save_encounter',
           { encounterId, friendIds: [replacementId] },
           auth,
         );
@@ -1765,7 +1872,7 @@ describe('MCP HTTP server', { timeout: 60000 }, () => {
         const auth = await getSessionAndAuth();
         const { body } = await callTool(
           auth.baseUrl,
-          'edit_encounter',
+          'save_encounter',
           { encounterId: MISSING_ID, title: 'Nope' },
           auth,
         );
