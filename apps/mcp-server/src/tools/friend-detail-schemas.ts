@@ -9,11 +9,13 @@ import {
   PhoneNumberSchema,
   PhoneTypeSchema,
   type ProfessionalHistoryProblem,
+  RelationshipTypeIdSchema,
   SocialPlatformSchema,
   type SocialProfileProblem,
   UrlTypeSchema,
 } from '@freundebuch/shared/index.js';
 import { type Traversal, type } from 'arktype';
+import { UuidSchema } from './uuid-schema.js';
 
 export const FRIEND_DETAIL_KINDS = [
   'phone',
@@ -23,7 +25,21 @@ export const FRIEND_DETAIL_KINDS = [
   'date',
   'social_profile',
   'professional_history',
+  'relationship',
 ] as const;
+
+export type FriendDetailKind = (typeof FRIEND_DETAIL_KINDS)[number];
+
+export const FRIEND_DETAIL_LABELS = {
+  phone: 'Phone',
+  email: 'Email',
+  address: 'Address',
+  url: 'URL',
+  date: 'Date',
+  social_profile: 'Social profile',
+  professional_history: 'Professional history entry',
+  relationship: 'Relationship',
+} as const satisfies Record<FriendDetailKind, string>;
 
 const LabelSchema = type('string').describe('Optional free-text label', 'self');
 const ClearableLabelSchema = type('string | null').describe('Optional free-text label', 'self');
@@ -119,6 +135,15 @@ const JobPrimaryField = type('boolean').describe(
   'Whether this is the main job (default false for a new one)',
   'self',
 );
+const RelatedFriendField = UuidSchema.describe(
+  'ID (UUID) of the other friend; only when adding',
+  'self',
+);
+const RelationshipTypeField = RelationshipTypeIdSchema.describe(
+  "Role of the other friend for this friend: child means the other friend is this friend's child. The reverse relationship is stored automatically. Only when adding",
+  'self',
+);
+const RELATIONSHIP_NOTES_TEXT = 'Free-text notes about the relationship';
 
 const SocialProfileFieldsSchema = type({
   platform: PlatformField,
@@ -194,11 +219,16 @@ export const FriendDetailSchemas = {
   }),
   social_profile: SocialProfileFieldsSchema.narrow(checkSocialProfile),
   professional_history: ProfessionalHistoryFieldsSchema.narrow(checkProfessionalHistory),
+  relationship: type({
+    relatedFriendId: RelatedFriendField,
+    relationshipTypeId: RelationshipTypeField,
+    'notes?': type('string').describe(RELATIONSHIP_NOTES_TEXT, 'self'),
+  }),
 };
 
 /**
- * The change schemas of save_friend_detail: every field is optional and null clears
- * an optional field. The tool checks the merged detail with FriendDetailSchemas.
+ * The change schemas of save_friend: every field is optional and null clears an
+ * optional field. The tool checks the merged detail with FriendDetailSchemas.
  */
 export const FriendDetailPatchSchemas = {
   phone: type({
@@ -247,4 +277,43 @@ export const FriendDetailPatchSchemas = {
     'toYear?': ToYearField,
     'isPrimary?': JobPrimaryField,
   }),
+  relationship: type({
+    'relatedFriendId?': RelatedFriendField,
+    'relationshipTypeId?': RelationshipTypeField,
+    'notes?': type('string | null').describe(RELATIONSHIP_NOTES_TEXT, 'self'),
+  }),
 };
+
+const DetailIdField = UuidSchema.describe(
+  'ID (UUID) of the detail to change, from get_friend; omit it to add a new one',
+  'self',
+);
+
+/** One entry of save_friend details; nest it only inside a `toolScope.type(...)` root. */
+export const FriendDetailEntrySchema = type({ kind: "'phone'", 'id?': DetailIdField })
+  .and(FriendDetailPatchSchemas.phone)
+  .or(type({ kind: "'email'", 'id?': DetailIdField }).and(FriendDetailPatchSchemas.email))
+  .or(type({ kind: "'address'", 'id?': DetailIdField }).and(FriendDetailPatchSchemas.address))
+  .or(type({ kind: "'url'", 'id?': DetailIdField }).and(FriendDetailPatchSchemas.url))
+  .or(type({ kind: "'date'", 'id?': DetailIdField }).and(FriendDetailPatchSchemas.date))
+  .or(
+    type({ kind: "'social_profile'", 'id?': DetailIdField }).and(
+      FriendDetailPatchSchemas.social_profile,
+    ),
+  )
+  .or(
+    type({ kind: "'professional_history'", 'id?': DetailIdField }).and(
+      FriendDetailPatchSchemas.professional_history,
+    ),
+  )
+  .or(
+    type({ kind: "'relationship'", 'id?': DetailIdField }).and(
+      FriendDetailPatchSchemas.relationship,
+    ),
+  )
+  .describe(
+    'One contact detail or relationship. kind chooses the type. Without id the entry adds a new one; with id it changes only the passed fields, and null clears an optional field. Required when adding: phone: phoneNumber, phoneType; email: emailAddress, emailType; address: addressType; url: url, urlType; date: dateValue, dateType; social_profile: platform plus profileUrl or username; professional_history: fromMonth, fromYear plus jobTitle or organization; relationship: relatedFriendId, relationshipTypeId. Only notes of a relationship can change.',
+    'self',
+  );
+
+export type FriendDetailEntry = typeof FriendDetailEntrySchema.infer;

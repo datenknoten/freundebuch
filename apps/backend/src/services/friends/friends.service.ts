@@ -106,7 +106,7 @@ export interface FriendUpdateData {
   deceased?: { date: string | null; datePrecision: DeceasedDatePrecision | null } | null;
 }
 
-/** Everything edit_friend may change; an absent key leaves that part untouched. */
+/** Everything editFriend may change; an absent key leaves that part untouched. */
 export interface FriendEditData {
   fields: FriendUpdateData;
   /** `null` removes the met-info record. */

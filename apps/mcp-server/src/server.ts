@@ -4,10 +4,11 @@ import { McpServer } from '@modelcontextprotocol/server';
 import { type } from 'arktype';
 import { registerCirclesTools } from './tools/circles.js';
 import { registerCollectivesTools } from './tools/collectives.js';
+import { registerDeleteRecordTool } from './tools/delete-record.js';
 import { registerEncountersTools } from './tools/encounters.js';
-import { registerFriendDetailsTools } from './tools/friend-details.js';
 import { registerFriendNotesTools } from './tools/friend-notes.js';
 import { registerFriendsTools } from './tools/friends.js';
+import { registerSaveFriendTool } from './tools/save-friend.js';
 import type { Services } from './utils/service-factory.js';
 
 const require = createRequire(import.meta.url);
@@ -24,7 +25,8 @@ export function createMcpServer(services: Services, getUserId: () => string) {
   });
 
   registerFriendsTools(server, services, getUserId);
-  registerFriendDetailsTools(server, services, getUserId);
+  registerSaveFriendTool(server, services, getUserId);
+  registerDeleteRecordTool(server, services, getUserId);
   registerCirclesTools(server, services, getUserId);
   registerCollectivesTools(server, services, getUserId);
   registerEncountersTools(server, services, getUserId);

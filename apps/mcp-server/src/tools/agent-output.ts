@@ -50,7 +50,7 @@ export function toAgentSearchResult(entry: GlobalSearchResultResponse) {
   };
 }
 
-/** The fields edit_friend can change; contact details stay with get_friend. */
+/** The core fields save_friend can change; contact details stay with get_friend. */
 export function toEditedFriend(friend: FriendResponse) {
   return {
     id: friend.id,
@@ -67,6 +67,9 @@ export function toEditedFriend(friend: FriendResponse) {
     isFavorite: friend.isFavorite,
     archivedAt: friend.archivedAt,
     archiveReason: friend.archiveReason,
+    isDeceased: friend.isDeceased,
+    deceasedDate: friend.deceasedDate,
+    deceasedDatePrecision: friend.deceasedDatePrecision,
     updatedAt: friend.updatedAt,
   };
 }
