@@ -1,3 +1,24 @@
+## [6.0.0](https://gitlab.com/datenknoten/freundebuch/-/compare/v5.2.0...v6.0.0) (2026-12-27)
+
+### ⚠ BREAKING CHANGES
+
+* **mcp-server:** create_encounter and edit_encounter are replaced by
+save_encounter; create_friend_note is replaced by save_friend_note.
+* **mcp-server:** create_friend, edit_friend and save_friend_detail are
+replaced by save_friend; remove_friend_detail is replaced by delete_record.
+* **mcp-server:** list_friends, search_friends and faceted_search are replaced by find_friends.
+
+### Features
+
+* **mcp-server:** Merge the encounter and note writes into save tools ([0d53b50](https://gitlab.com/datenknoten/freundebuch/-/commit/0d53b50b3203dfcc73b13151f8287bb5d05b9ee8))
+* **mcp-server:** Merge the friend list and search tools into find_friends ([d3e2b66](https://gitlab.com/datenknoten/freundebuch/-/commit/d3e2b6629736ef1ce7963cb9113101070ee1fce6))
+* **mcp-server:** Replace the friend write tools with save_friend and delete_record ([9ed176e](https://gitlab.com/datenknoten/freundebuch/-/commit/9ed176e8301533d66c57ecff9447497ccb77e636))
+
+### Code Refactoring
+
+* **mcp-server:** Advertise UUID fields without their regex ([34f3e9d](https://gitlab.com/datenknoten/freundebuch/-/commit/34f3e9d10c4e9ffcbd06093f2c9211df10b2c096))
+* **shared:** Export the date of death rule ([092eb6d](https://gitlab.com/datenknoten/freundebuch/-/commit/092eb6d7735fa87f9bef8247aff4c018f85c3c05))
+
 ## [5.2.0](https://gitlab.com/datenknoten/freundebuch/-/compare/v5.1.0...v5.2.0) (2026-12-27)
 
 ### Features
