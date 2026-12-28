@@ -11,6 +11,7 @@ import { createServices } from './create-services.js';
 import { DatabaseConnectionError } from './errors/database-connection.error.js';
 import type { Auth } from './lib/auth.js';
 import { createAuthMiddleware } from './middleware/auth.js';
+import { demoModeMiddleware } from './middleware/demo-mode.js';
 import { httpLoggerMiddleware } from './middleware/http-logger.js';
 import { createOnboardingMiddleware } from './middleware/onboarding.js';
 import { createRateLimitMiddleware, type LimiterName } from './middleware/rate-limit.js';
@@ -90,6 +91,10 @@ export async function createApp(options: AppOptions) {
   // Sentry tracing middleware - must come after CORS to access headers
   // This continues traces from the frontend for distributed tracing
   app.use('*', sentryTracingMiddleware);
+
+  if (config.DEMO_MODE === true) {
+    app.use('/api/*', demoModeMiddleware);
+  }
 
   app.route('/health', createHealthRoutes(services));
   app.route('/.well-known', createOAuthDiscoveryRoutes(services));

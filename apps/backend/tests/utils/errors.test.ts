@@ -16,6 +16,7 @@ import { CollectiveNotFoundError } from '../../src/errors/collective-not-found.e
 import { CredentialDecryptError } from '../../src/errors/credential-decrypt.error.js';
 import { DataIntegrityError } from '../../src/errors/data-integrity.error.js';
 import { DatabaseConnectionError } from '../../src/errors/database-connection.error.js';
+import { DemoModeError } from '../../src/errors/demo-mode.error.js';
 import { DuplicateMembershipError } from '../../src/errors/duplicate-membership.error.js';
 import { EncounterCreationError } from '../../src/errors/encounter-creation.error.js';
 import { EncounterNotFoundError } from '../../src/errors/encounter-not-found.error.js';
@@ -58,6 +59,7 @@ const EXPECTED: Record<string, { error: AppError; status: number; code?: string 
     code: 'ONBOARDING_REQUIRED',
   },
   SignupDisabledError: { error: new SignupDisabledError(), status: 403, code: 'SIGNUP_DISABLED' },
+  DemoModeError: { error: new DemoModeError(), status: 403, code: 'DEMO_MODE' },
   UserNotFoundError: { error: new UserNotFoundError(ID), status: 404, code: 'NOT_FOUND' },
   FriendNotFoundError: { error: new FriendNotFoundError(ID), status: 404, code: 'NOT_FOUND' },
   CircleNotFoundError: { error: new CircleNotFoundError(ID), status: 404, code: 'NOT_FOUND' },
