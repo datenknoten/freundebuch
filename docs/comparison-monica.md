@@ -1,7 +1,7 @@
 # Comparison: Freundebuch vs. Monica
 
-**Version:** 1.1
-**Date:** 12.06.2026
+**Version:** 1.2
+**Date:** 28.12.2026
 **Status:** Active
 
 ---
@@ -18,16 +18,21 @@ This is a living document - update it when either project ships something signif
 
 Monica is a PHP/Laravel + Vue application backed by MySQL (SQLite and PostgreSQL also work), licensed under AGPL-3.0 - same license as us. It's self-hostable via Docker for free, with a hosted SaaS option at $9/month.
 
-The crucial context: **Monica is currently two products - and both have stopped moving.**
+The crucial context: **when Freundebuch started, Monica had stopped moving. In late 2026 its development resumed.**
 
-- **Monica v4** - the original app, stable and feature-rich, but frozen since its last release (v4.1.2, May 2024). It is still the "latest" stable release.
-- **Monica v5 "Chandler"** - a from-scratch rewrite, in beta since June 2023. The newest tag of any kind is v5.0.0-beta.5 (April 2025); three years of beta with no stable release in sight. It introduces a new "vaults" data model and a journaling focus, but launched missing several v4 features that are only partially backfilled.
+- **Monica v4** - the original app, stable and feature-rich. Its last release is v4.1.2 (May 2024), and it is still the "latest" stable release.
+- **Monica v5 "Chandler"** - a from-scratch rewrite, in beta since June 2023. Its last tag is v5.0.0-beta.5 (April 2025).
+- **Monica v6** - since November 2026 the project ships a new major line as previews: v6.0.0-preview.1 (24 Nov 2026) to v6.0.0-preview.3 (20 Dec 2026), with commits almost daily.
 
-As of June 2026 the project is **effectively dormant**: the last commit to `main` was August 30, 2025 - over nine months of zero activity - with no official announcement, no shutdown notice, and no new maintainer. The last official blog post is still "Chandler is in beta" from June 2023. Telling detail: founder Régis Freyd's own successor project, [peopleOS](https://github.com/djaiss/peopleOS) ("the spiritual successor to Monica"), was archived on August 31, 2025 - one day after Monica's last commit. The hosted SaaS at monicahq.com remains live at unchanged pricing ($9/month, free tier capped at 10 contacts), and the repo is not archived, but nothing is being developed.
+The first version of this comparison (June 2026) called Monica **effectively dormant**, and that was true at the time: the last commit to `main` was August 30, 2025, there was no announcement and no new maintainer, and the hosted SaaS at monicahq.com stayed live. The resumed development changes that picture; this section was revised on 28 Dec 2026 to reflect it.
 
-There is **no automated migration path from v4 to v5**, and the maintainers said one would likely not come - community threads explicitly warn that upgrading means data loss. Monica's users are caught between a stable dead end and an unfinished, now-unmaintained rewrite.
+**Why Freundebuch exists: CardDAV sync with iOS.** The main reason to start Freundebuch was a Monica bug, not Monica's activity level. With Monica's CardDAV, iOS shows contacts several times, and every edit on the phone adds another copy ([monicahq/monica#6073](https://github.com/monicahq/monica/issues/6073), opened March 2022 against v3.7.0). The only workaround was to turn the contacts account off and on in iOS, and it did not help everyone. In November 2026 the maintainers closed the issue as "not planned", because v4 no longer receives active development. Freundebuch treats reliable two-way sync with Apple Contacts as a core requirement: its CardDAV server handles Apple's grouped properties, labels, group cards and inline photos, and its tests cover these cases.
 
-Sources (all re-verified 2026-06-12): [project update (#6626)](https://github.com/monicahq/monica/issues/6626), [v4 vs v5 discussion (#7321)](https://github.com/monicahq/monica/discussions/7321), [vaults docs](https://docs.monicahq.com/vaults/introduction), [releases](https://github.com/monicahq/monica/releases), [commit history](https://github.com/monicahq/monica/commits/main), [pricing](https://www.monicahq.com/pricing).
+There was no automated migration path from v4 to v5. v6 has one: it [imports a Monica 4 export](https://github.com/monicahq/monica/blob/main/docs/portal/en/2-start-here/5-move-from-monica-classic.md).
+
+The tables below compare against v4 and v5. A row mentions v6 only where the previews change the picture; the previews were not tested.
+
+Sources (all re-verified 2026-12-28): [project update (#6626)](https://github.com/monicahq/monica/issues/6626), [v4 vs v5 discussion (#7321)](https://github.com/monicahq/monica/discussions/7321), [product docs](https://my.monicahq.com/docs), [releases](https://github.com/monicahq/monica/releases), [commit history](https://github.com/monicahq/monica/commits/main), [pricing](https://www.monicahq.com/en/pricing/), [v6 previews](https://github.com/monicahq/monica/releases).
 
 ---
 
@@ -36,14 +41,14 @@ Sources (all re-verified 2026-06-12): [project update (#6626)](https://github.co
 | Area | Freundebuch | Monica |
 |---|---|---|
 | **Collectives with auto-relationships** | Adding a member to a family, company, or club with a role automatically creates relationships to the other members based on type-specific rules | Manual relationship linking only - no equivalent concept |
-| **CardDAV sync depth** | vCard 4.0 with custom extensions for met info, interests, and social profiles; per-device app passwords | CardDAV exists but is more basic; Chandler's CalDAV (calendar) support was merged to `main` in August 2025 and has never appeared in a tagged release |
+| **CardDAV sync depth** | vCard 4.0 with custom extensions for met info, interests, and social profiles; per-device app passwords; explicit handling and tests for Apple Contacts formats | CardDAV exists, but iOS duplicates contacts on every phone-side edit ([#6073](https://github.com/monicahq/monica/issues/6073), closed as "not planned" for v4 in Nov 2026); not compared again against the v6 previews |
 | **Met info as first-class data** | How/where/when/context of meeting someone, synced via vCard | A shallower "how you met" field |
 | **Professional history** | Full employment history as a sub-resource (positions, companies, dates) | A job title and company snapshot |
-| **Modern authentication** | Passkeys/WebAuthn via Better Auth, app-specific passwords | Standard Laravel session auth |
+| **Modern authentication** | Passkeys/WebAuthn via Better Auth, app-specific passwords | Standard Laravel session auth; the v6 previews add [passkeys](https://github.com/monicahq/monica/blob/main/docs/portal/en/10-your-account-and-security/4-sign-in-with-a-passkey.md) |
 | **Geospatial features** | PostGIS-backed address autocomplete (OpenStreetMap/Overpass), maps via Leaflet | Plain address strings |
-| **AI integration** | Built-in MCP server for AI assistant access | None (explicitly no AI integrations, as a privacy stance) |
-| **Development momentum** | Weekly releases, semantic-release automation, strict TypeScript, type-safe SQL via PgTyped | Stalled: no commits since August 2025, no release since April 2025, v4 frozen since May 2024 |
-| **No version schism** | One codebase with continuous migrations | v4/v5 split with no migration path |
+| **AI integration** | Built-in MCP server for AI assistant access | No built-in AI, as a privacy stance; the v6 previews add an [MCP server](https://github.com/monicahq/monica#main-features) |
+| **Development momentum** | Weekly releases, semantic-release automation, strict TypeScript, type-safe SQL via PgTyped | Active again since late 2026 (v6 previews), but no stable release since May 2024 |
+| **No version schism** | One codebase with continuous migrations | v4 stable, v5 never left beta, v6 in preview |
 
 ---
 
@@ -80,7 +85,7 @@ Everything in this list is something Monica shipped years ago and we have only p
 ## 6. Strategic Takeaways
 
 1. **Close the reminders gap first.** Stay-in-touch reminders are the feature that turns an address book into a relationship tool, and the feature Monica users will expect on day one. Epic 3 should be high priority.
-2. **The migration opening is real - and wider than before.** Monica v4 users are orphaned, and with all development stopped since August 2025 the rewrite will not rescue them. vCard import (Epic 7) plus a dedicated Monica importer would be a direct funnel - Monica's documented REST API makes extracting their data straightforward.
+2. **The migration opening is narrower than in mid-2026.** Monica v4 users still have no stable successor, but v6 is in active preview and already imports v4 exports. vCard import (Epic 7) plus a Monica importer is still the strongest acquisition lever, but the window is closing.
 3. **Don't chase the journal.** Chandler bet on journaling, which drifts toward diary-app territory. Our encounter model plus collectives is a more distinct position.
 4. **Lead with collectives.** Nothing in Monica auto-derives relationships from group membership. It's our clearest differentiator and worth featuring prominently in any "why Freundebuch" messaging.
 5. **Self-service friend pages (Epic 13) stay unique.** Monica has nothing comparable - friends filling in their own pages fits the Freundebuch tradition perfectly and no competitor offers it.
