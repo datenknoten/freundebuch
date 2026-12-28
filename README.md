@@ -1,33 +1,82 @@
 # Freundebuch
 
-Development happens on GitLab: <https://gitlab.com/datenknoten/freundebuch> — issues and merge requests live there. The GitHub repository is a read-only mirror. Releases up to v3.1.3 are listed on the [GitHub releases page](https://github.com/datenknoten/freundebuch/releases); later releases are on [GitLab](https://gitlab.com/datenknoten/freundebuch/-/releases).
+A self-hosted personal CRM: a digital friendship book for adults. Keep what you know about the people in your life — how you met, birthdays, what you talked about last time — next to their contact data, and sync the contacts to your phone over CardDAV.
 
-A self-hostable web application for relationship management. Think of it as your digital friendship book — an address book that actually helps you maintain meaningful connections.
+I started Freundebuch after using Monica, because its CardDAV sync kept duplicating contacts on my iPhone ([monicahq/monica#6073](https://github.com/monicahq/monica/issues/6073)). Reliable two-way sync with Apple Contacts is a core requirement here.
 
-## Why Freundebuch?
+![Friend list](docs/images/friends.png)
 
-- **Remember what matters** — not just phone numbers, but birthdays, shared memories, and the little details that strengthen friendships
-- **Stay in touch** — track interactions and get a gentle nudge when you haven't reached out in a while
-- **No lock-in** — built on open standards (vCard, iCalendar, CardDAV/CalDAV), so your data syncs with your phone and stays yours
-- **Self-hostable** — run it on your own server, keep full control over your data
-- **Multi-user ready** — works great for families or households sharing an address book
+## Features
 
-## Try the Demo
+- **A page per person** — birthdays and anniversaries, how and where you met, employment history, addresses, social profiles, notes and a photo.
+- **Encounters** — log whom you met, when and what happened; every friend page shows when you last met.
+- **Circles and collectives** — tag friends with circles, and model families, companies and clubs as collectives. When you add a member with a role, Freundebuch creates the relationships to the other members.
+- **CardDAV sync** — two-way contact sync with iOS and macOS Contacts or any other CardDAV client, with one app password per device.
+- **Birthday digest** — a daily message about upcoming birthdays and anniversaries through Telegram, Matrix or Discord.
+- **Passkeys** — sign in with a passkey or a password.
+- **MCP server** — let Claude or another MCP client read and edit your data (OAuth 2.1 or app password).
+- **Keyboard first** — search, open and edit with keyboard shortcuts on the desktop.
+- **Several accounts** — each account on an instance has its own, separate address book.
+- **English and German** user interface.
 
-Want to poke around before setting anything up? There's a public demo at [demo.freundebuch.datenknoten.me](https://demo.freundebuch.datenknoten.me).
+## Try the demo
 
-Log in with the demo account, which comes pre-filled with sample friends, circles, and encounters:
+Public demo: [demo.freundebuch.datenknoten.me](https://demo.freundebuch.datenknoten.me)
 
-- **Email:** `demo@freundebuch.app`
+- **Email:** `demo@example.com`
 - **Password:** `DemoPassword123!`
 
-It's a sandbox, so experiment as much as you like. Just don't store anything you want to keep: **all demo data is reset daily at 06:00 UTC**.
+All demo data resets every day at 06:00 UTC. Account settings, notification channels and photo uploads are disabled on the demo.
 
-## Quick Start
+## Screenshots
+
+| Friend page | Encounters |
+|---|---|
+| ![Friend page](docs/images/friend-page.png) | ![Encounters](docs/images/encounters.png) |
+
+## Self-hosting
+
+You need Docker with Compose v2, a domain, and a reverse proxy that terminates HTTPS (passkeys need HTTPS).
 
 ```bash
-# Prerequisites: PostgreSQL 18+ (or Docker), plus mise (https://mise.jdx.dev)
-# mise installs Node, aube (package manager), hk, and pkl automatically.
+mkdir freundebuch && cd freundebuch
+curl -fsSLO https://gitlab.com/datenknoten/freundebuch/-/raw/main/docker-compose.prod.yml
+curl -fsSL -o .env https://gitlab.com/datenknoten/freundebuch/-/raw/main/.env.production.example
+# Edit .env: PUBLIC_HOST, WEBAUTHN_RP_ID, POSTGRES_PASSWORD, BETTER_AUTH_SECRET
+docker compose -f docker-compose.prod.yml up -d
+```
+
+Point your reverse proxy at `127.0.0.1:8080` and open your domain. The first account can register. After that, registration closes, unless you set `ALLOW_SIGNUP=true`.
+
+Images: amd64 and arm64, on `registry.gitlab.com/datenknoten/freundebuch`, signed with Sigstore and with an SBOM. There is also a single-container image. The [self-hosting guide](docs/self-hosting.md) covers configuration, Traefik, the all-in-one image, backups and upgrades.
+
+## What it does not do (yet)
+
+- **No "you have not talked to X for a while" reminders.** Planned ([epic 3](project-management/epics/epic-03-planned-reminder-system.md)); today you get the birthday digest.
+- **No CalDAV birthday calendar.** Planned ([epic 6](project-management/epics/epic-06-partial-caldav-carddav-interface.md)).
+- **No file import or full export.** Contacts move in and out through CardDAV; back up everything with `pg_dump` ([epic 7](project-management/epics/epic-07-planned-import-export.md)).
+- **No shared address book between accounts.** Planned ([epic 16](project-management/epics/epic-16-planned-multi-user-workspaces.md)).
+- **No OIDC or SSO login.**
+- **Only English and German.**
+
+## External services
+
+- Address search and geocoding use the public OpenStreetMap Nominatim and Overpass APIs, unless you [import OpenStreetMap data locally](docs/postgis-address-autocomplete.md).
+- Error reporting to Sentry is off. It starts only when the operator sets `SENTRY_DSN` (backend) or `SENTRY_TUNNEL_DSN` (browser).
+- There is no other telemetry.
+
+## Version numbers
+
+Releases come from semantic-release on every merge to `main`. A new major version marks a breaking change. Often it affects only the MCP tool API or the OAuth endpoints for AI clients. [CHANGELOG.md](CHANGELOG.md) lists what changed and the upgrade steps. Pin `VERSION` in `.env`, so that you choose when to upgrade.
+
+## How this is built
+
+Freundebuch is a one-person project by Tim Schumacher. A large part of the code was written with AI coding assistants, mainly Claude Code; many of these commits carry a `Co-Authored-By` trailer. Every change runs through CI: Biome lint, strict TypeScript type checks, unit and integration tests against PostgreSQL, PHP tests for the CardDAV server, pgtyped drift and migration checks, and dependency audits. The maintainer runs the same images for his own address book.
+
+## Development
+
+```bash
+# Prerequisites: Docker and mise (https://mise.jdx.dev)
 mise install
 aube install
 mise run docker:up
@@ -35,26 +84,11 @@ aube migrate
 aube dev
 ```
 
-Frontend runs at `http://localhost:5173`, backend at `http://localhost:3000`.
-
-## Documentation
-
-| Document | Description |
-|----------|-------------|
-| [Concept](docs/concept.md) | Project vision and goals |
-| [Architecture](docs/architecture.md) | Tech stack and monorepo structure |
-| [Development](docs/development.md) | Local setup and workflow |
-| [Self-Hosting](docs/self-hosting.md) | Running your own instance |
-| [Database Conventions](docs/database-conventions.md) | Schema design and naming patterns |
-| [Design Language](docs/design-language.md) | Visual design system |
-| [Brand](docs/brand.md) | Brand guidelines, colors, typography |
-| [Principles](docs/principles.md) | Core design principles |
-| [Decisions](docs/decisions/) | Architecture Decision Records |
-| [Roadmap](project-management/epics/) | Planned features as epics |
+Frontend at `http://localhost:5173`, backend at `http://localhost:3000`. See [docs/development.md](docs/development.md) and the [architecture overview](docs/architecture.md); more documents are listed in [docs/README.md](docs/README.md).
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for how to create issues, the MR workflow, and code standards.
+Development happens on GitLab: <https://gitlab.com/datenknoten/freundebuch>. Issues and merge requests live there; the GitHub repository is a read-only mirror. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Security
 
