@@ -405,7 +405,7 @@
       "title": "Warum Freundebuch?",
       "organize": {
         "title": "Freunde organisieren",
-        "description": "Behalte alle Kontakte mit Freundekreisen und benutzerdefinierten Feldern organisiert."
+        "description": "Behalte alle Kontakte mit Freundekreisen und Kollektiven organisiert."
       },
       "remember": {
         "title": "Das Wichtige merken",
@@ -413,7 +413,7 @@
       },
       "stayInTouch": {
         "title": "In Kontakt bleiben",
-        "description": "Erhalte sanfte Erinnerungen, wenn es Zeit ist, dich bei Freunden und Familie zu melden"
+        "description": "Erhalte täglich eine Nachricht zu anstehenden Geburtstagen und Jahrestagen über Telegram, Matrix oder Discord"
       },
       "nurture": {
         "title": "Beziehungen pflegen",
@@ -421,7 +421,7 @@
       },
       "privacy": {
         "title": "Deine Daten, deine Kontrolle",
-        "description": "Selbst gehostet und privat - Synchronisierung über Geräte mit CalDAV/CardDAV"
+        "description": "Selbst gehostet und privat - synchronisiere deine Kontakte über Geräte mit CardDAV"
       },
       "sync": {
         "title": "Überall synchronisieren",
@@ -1613,5 +1613,9 @@
     "zoom": "Zoom",
     "usePhoto": "Foto verwenden",
     "processing": "Wird verarbeitet …"
+  },
+  "demo": {
+    "banner": "Dies ist eine öffentliche Demo. Alle Daten werden täglich um 06:00 UTC zurückgesetzt. Kontoeinstellungen, Benachrichtigungen und Foto-Uploads sind abgeschaltet.",
+    "loginDetails": "Zugangsdaten"
   }
 }

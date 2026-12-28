@@ -4,7 +4,9 @@ import { getAppContext } from '$lib/app-context.js';
 import PageShell from '$lib/components/ui/PageShell.svelte';
 import { createI18n } from '$lib/i18n/i18n.js';
 
-const currentLanguage = getAppContext().stores.locale.currentLanguage;
+const { locale, instance } = getAppContext().stores;
+const currentLanguage = locale.currentLanguage;
+const sentryEnabled = instance.sentryEnabled;
 
 const i18n = createI18n();
 </script>
@@ -117,7 +119,9 @@ const i18n = createI18n();
 			</p>
 			<ul class="list-disc pl-6 text-gray-700 space-y-2 mt-3">
 				<li><strong>CalDAV/CardDAV Servers:</strong> For synchronizing contacts and calendar data</li>
-				<li><strong>Sentry:</strong> For error monitoring and performance tracking</li>
+				{#if $sentryEnabled}
+					<li><strong>Sentry:</strong> For error monitoring and performance tracking</li>
+				{/if}
 			</ul>
 			<p class="text-gray-700 mt-4">
 				Your use of these third-party services is subject to their respective terms of service and privacy

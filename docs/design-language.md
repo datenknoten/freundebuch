@@ -109,8 +109,9 @@ back link, the `h1` and the actions row. Width is chosen by page kind:
 | `form` | `max-w-2xl` | create/edit forms, onboarding |
 | `narrow` | `max-w-md` | auth screens and the OAuth consent card (with `centered`) |
 
-The navigation bar is `--nav-h` (4rem) tall and fixed; the layout renders a
-spacer of the same height. No page declares `min-h-screen`.
+The navigation bar is `--nav-h` (4rem) tall and fixed. `NavBar.svelte` renders a
+spacer of the same height; on a demo instance the banner above the bar adds its
+height to both. No page declares `min-h-screen`.
 
 ## Surfaces, Shadows & Radius
 

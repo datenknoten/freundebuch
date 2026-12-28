@@ -405,7 +405,7 @@
       "title": "Why Freundebuch?",
       "organize": {
         "title": "Organize Friends",
-        "description": "Keep all your contacts organized with circles and custom fields."
+        "description": "Keep all your contacts organized with circles and collectives."
       },
       "remember": {
         "title": "Remember What Matters",
@@ -413,7 +413,7 @@
       },
       "stayInTouch": {
         "title": "Stay in Touch",
-        "description": "Get gentle reminders when it's time to reach out to friends and family"
+        "description": "Get a daily message about upcoming birthdays and anniversaries via Telegram, Matrix or Discord"
       },
       "nurture": {
         "title": "Nurture Relationships",
@@ -421,7 +421,7 @@
       },
       "privacy": {
         "title": "Your Data, Your Control",
-        "description": "Self-hosted and private - sync across devices with CalDAV/CardDAV"
+        "description": "Self-hosted and private - sync your contacts across devices with CardDAV"
       },
       "sync": {
         "title": "Sync Everywhere",
@@ -1613,5 +1613,9 @@
     "zoom": "Zoom",
     "usePhoto": "Use Photo",
     "processing": "Processing…"
+  },
+  "demo": {
+    "banner": "This is a public demo. All data resets every day at 06:00 UTC. Account settings, notifications and photo uploads are disabled.",
+    "loginDetails": "Login details"
   }
 }

@@ -14,6 +14,7 @@ import { goto } from '$app/navigation';
 import { page } from '$app/stores';
 import { focusTrap } from '$lib/actions/focus-trap.js';
 import { getAppContext } from '$lib/app-context.js';
+import DemoBanner from '$lib/components/DemoBanner.svelte';
 import LegalLinks from '$lib/components/LegalLinks.svelte';
 import UserMenu from '$lib/components/UserMenu.svelte';
 import Button from '$lib/components/ui/Button.svelte';
@@ -285,98 +286,105 @@ $effect(focusOpenDrawer);
   </div>
 </div>
 
-<nav class="bg-white border-b border-gray-200 fixed top-0 left-0 right-0 z-(--z-nav)">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div class="flex items-center h-(--nav-h) gap-4">
-      <!-- Mobile: Hamburger menu button -->
-      <button
-        class="sm:hidden p-2 rounded-md text-gray-700 hover:bg-gray-100 transition-colors {FOCUS_RING}"
-        onclick={() => isMobileMenuOpen = !isMobileMenuOpen}
-        aria-label={$i18n.t('aria.toggleMenu')}
-        aria-expanded={isMobileMenuOpen}
-      >
-        {#if isMobileMenuOpen}
-          <XMark class="w-6 h-6" strokeWidth="2" />
-        {:else}
-          <Bars3 class="w-6 h-6" strokeWidth="2" />
-        {/if}
-      </button>
-
-      <!-- Desktop: Logo -->
-      <div class="hidden sm:flex items-center shrink-0">
-        <a href="/">
-          <img src="/logo-navbar.png" alt="Freundebuch" class="h-9" />
-        </a>
-      </div>
-
-      <!-- Mobile: Page title (centered) -->
-      <div class="sm:hidden flex-1 text-center">
-        <span class="text-lg font-heading text-forest">{pageTitle}</span>
-      </div>
-
-      <!-- Mobile: Search button (authenticated) or spacer -->
-      {#if $isAuthenticated && $currentUser}
+<header class="fixed top-0 left-0 right-0 z-(--z-nav)">
+  <DemoBanner />
+  <nav class="bg-white border-b border-gray-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center h-(--nav-h) gap-4">
+        <!-- Mobile: Hamburger menu button -->
         <button
           class="sm:hidden p-2 rounded-md text-gray-700 hover:bg-gray-100 transition-colors {FOCUS_RING}"
-          onclick={() => search.open()}
-          aria-label={$i18n.t('aria.search')}
-          data-shortcut="/"
-          data-shortcut-label="shortcuts.help.focusSearch"
+          onclick={() => isMobileMenuOpen = !isMobileMenuOpen}
+          aria-label={$i18n.t('aria.toggleMenu')}
+          aria-expanded={isMobileMenuOpen}
         >
-          <MagnifyingGlass class="w-6 h-6" strokeWidth="2" />
+          {#if isMobileMenuOpen}
+            <XMark class="w-6 h-6" strokeWidth="2" />
+          {:else}
+            <Bars3 class="w-6 h-6" strokeWidth="2" />
+          {/if}
         </button>
-      {:else}
-        <div class="sm:hidden w-10"></div>
-      {/if}
 
-      <!-- Desktop: Centered search bar (authenticated only) -->
-      {#if $isAuthenticated && $currentUser}
-        <div class="hidden sm:flex flex-1 justify-center px-4">
+        <!-- Desktop: Logo -->
+        <div class="hidden sm:flex items-center shrink-0">
+          <a href="/">
+            <img src="/logo-navbar.png" alt="Freundebuch" class="h-9" />
+          </a>
+        </div>
+
+        <!-- Mobile: Page title (centered) -->
+        <div class="sm:hidden flex-1 text-center">
+          <span class="text-lg font-heading text-forest">{pageTitle}</span>
+        </div>
+
+        <!-- Mobile: Search button (authenticated) or spacer -->
+        {#if $isAuthenticated && $currentUser}
           <button
+            class="sm:hidden p-2 rounded-md text-gray-700 hover:bg-gray-100 transition-colors {FOCUS_RING}"
             onclick={() => search.open()}
-            class="w-full max-w-md flex items-center gap-3 px-4 py-2 text-gray-400 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-lg transition-colors cursor-text"
-            title="{$i18n.t('common.search')} ({isMac ? 'Cmd' : 'Ctrl'}+K)"
+            aria-label={$i18n.t('aria.search')}
             data-shortcut="/"
             data-shortcut-label="shortcuts.help.focusSearch"
           >
-            <MagnifyingGlass class="w-5 h-5 shrink-0" strokeWidth="2" />
-            <span class="flex-1 text-left font-body text-sm">{$i18n.t('friends.search')}</span>
-            <kbd class="hidden md:inline-block {CODE_CLASSES.kbd}">
-              {isMac ? '⌘' : 'Ctrl'}K
-            </kbd>
+            <MagnifyingGlass class="w-6 h-6" strokeWidth="2" />
           </button>
-        </div>
-      {/if}
-
-      <!-- Desktop: Right side actions -->
-      <div class="hidden sm:flex items-center gap-3 shrink-0">
-        {#if $isAuthenticated && $currentUser}
-          <Button
-            href="/friends/new"
-            size="sm"
-            data-sveltekit-preload-data="tap"
-            data-shortcut="n f"
-            data-shortcut-label="shortcuts.newFriend"
-            title="{$i18n.t('friends.addNew')} (n)"
-          >
-            <Plus class="w-4 h-4" strokeWidth="2" />
-            <span class="hidden md:inline">{$i18n.t('common.new')}</span>
-          </Button>
-          <UserMenu />
         {:else}
-          <Button href="/auth/login" variant="secondary">
-            {$i18n.t('nav.login')}
-          </Button>
-          {#if $signupEnabled}
-            <Button href="/auth/register">
-              {$i18n.t('nav.register')}
-            </Button>
-          {/if}
+          <div class="sm:hidden w-10"></div>
         {/if}
+
+        <!-- Desktop: Centered search bar (authenticated only) -->
+        {#if $isAuthenticated && $currentUser}
+          <div class="hidden sm:flex flex-1 justify-center px-4">
+            <button
+              onclick={() => search.open()}
+              class="w-full max-w-md flex items-center gap-3 px-4 py-2 text-gray-400 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-lg transition-colors cursor-text"
+              title="{$i18n.t('common.search')} ({isMac ? 'Cmd' : 'Ctrl'}+K)"
+              data-shortcut="/"
+              data-shortcut-label="shortcuts.help.focusSearch"
+            >
+              <MagnifyingGlass class="w-5 h-5 shrink-0" strokeWidth="2" />
+              <span class="flex-1 text-left font-body text-sm">{$i18n.t('friends.search')}</span>
+              <kbd class="hidden md:inline-block {CODE_CLASSES.kbd}">
+                {isMac ? '⌘' : 'Ctrl'}K
+              </kbd>
+            </button>
+          </div>
+        {/if}
+
+        <!-- Desktop: Right side actions -->
+        <div class="hidden sm:flex items-center gap-3 shrink-0">
+          {#if $isAuthenticated && $currentUser}
+            <Button
+              href="/friends/new"
+              size="sm"
+              data-sveltekit-preload-data="tap"
+              data-shortcut="n f"
+              data-shortcut-label="shortcuts.newFriend"
+              title="{$i18n.t('friends.addNew')} (n)"
+            >
+              <Plus class="w-4 h-4" strokeWidth="2" />
+              <span class="hidden md:inline">{$i18n.t('common.new')}</span>
+            </Button>
+            <UserMenu />
+          {:else}
+            <Button href="/auth/login" variant="secondary">
+              {$i18n.t('nav.login')}
+            </Button>
+            {#if $signupEnabled}
+              <Button href="/auth/register">
+                {$i18n.t('nav.register')}
+              </Button>
+            {/if}
+          {/if}
+        </div>
       </div>
     </div>
-  </div>
-</nav>
+  </nav>
+</header>
 
-<!-- Spacer to prevent content from being hidden behind fixed navbar -->
-<div class="h-(--nav-h)"></div>
+<!-- Spacer to prevent content from being hidden behind the fixed header. The banner wraps to a
+     different height at each width, so an invisible copy of it reserves its space. -->
+<div class="shrink-0 invisible" aria-hidden="true" inert>
+  <DemoBanner />
+  <div class="h-(--nav-h)"></div>
+</div>

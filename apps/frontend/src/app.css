@@ -62,7 +62,7 @@
   --z-fab: 40;
   --z-overlay: 50;
 
-  /* Fixed navigation height; the layout spacer must match it exactly. */
+  /* Fixed navigation height; the spacer in NavBar.svelte is built from it. */
   --nav-h: 4rem;
 }
 

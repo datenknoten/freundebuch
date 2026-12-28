@@ -4,7 +4,9 @@ import { getAppContext } from '$lib/app-context.js';
 import PageShell from '$lib/components/ui/PageShell.svelte';
 import { createI18n } from '$lib/i18n/i18n.js';
 
-const currentLanguage = getAppContext().stores.locale.currentLanguage;
+const { locale, instance } = getAppContext().stores;
+const currentLanguage = locale.currentLanguage;
+const sentryEnabled = instance.sentryEnabled;
 
 const i18n = createI18n();
 </script>
@@ -20,7 +22,7 @@ const i18n = createI18n();
 
 	<div class="max-w-none font-body space-y-6">
 		<p class="text-gray-600">
-			Last updated: January 2026
+			Last updated: December 2026
 		</p>
 
 		<section>
@@ -49,7 +51,9 @@ const i18n = createI18n();
 				<li><strong>Contact Data:</strong> Information about your contacts that you choose to store, including names, birthdays, addresses, notes, and other personal details</li>
 				<li><strong>Technical Data:</strong> IP address, browser type and version, operating system, device information, and timezone</li>
 				<li><strong>Usage Data:</strong> Information about how you interact with the application, including pages visited, features used, and interaction patterns</li>
-				<li><strong>Error and Performance Data:</strong> Technical information when errors occur, including stack traces, performance metrics, and diagnostic data (see Section 7)</li>
+				{#if $sentryEnabled}
+					<li><strong>Error and Performance Data:</strong> Technical information when errors occur, including stack traces, performance metrics, and diagnostic data (see Section 7)</li>
+				{/if}
 			</ul>
 		</section>
 
@@ -59,7 +63,9 @@ const i18n = createI18n();
 			<ul class="list-disc pl-6 text-gray-700 space-y-2 mt-3">
 				<li><strong>Contract Performance (Art. 6(1)(b) GDPR):</strong> Processing necessary to provide the Freundebuch service, including account management and storing your contact data</li>
 				<li><strong>Legitimate Interest (Art. 6(1)(f) GDPR):</strong> Error monitoring and performance optimization to ensure service reliability and security. Our legitimate interest is balanced against your privacy rights through data minimization and anonymization where possible</li>
-				<li><strong>Consent (Art. 6(1)(a) GDPR):</strong> For optional features such as session replay recordings, which you can opt out of</li>
+				{#if $sentryEnabled}
+					<li><strong>Consent (Art. 6(1)(a) GDPR):</strong> For optional features such as session replay recordings, which you can opt out of</li>
+				{/if}
 			</ul>
 		</section>
 
@@ -93,7 +99,8 @@ const i18n = createI18n();
 		</section>
 
 		<section>
-			<h2 class="text-2xl font-heading text-gray-900 mt-8 mb-4">7. Error Monitoring and Session Replay (Sentry)</h2>
+			<h2 class="text-2xl font-heading text-gray-900 mt-8 mb-4">7. Error Monitoring and Session Replay{$sentryEnabled === true ? ' (Sentry)' : ''}</h2>
+			{#if $sentryEnabled}
 			<p class="text-gray-700">
 				We use <strong>Sentry</strong>, a third-party error monitoring service provided by Functional Software, Inc.,
 				to help us identify and fix technical issues. This is essential for maintaining a reliable service.
@@ -124,10 +131,14 @@ const i18n = createI18n();
 				the EU-U.S. Data Privacy Framework. For more information, see
 				<a href="https://sentry.io/privacy/" class="text-forest hover:text-forest-light" target="_blank" rel="noopener noreferrer">Sentry's Privacy Policy</a>.
 			</p>
+			{:else}
+			<p class="text-gray-700">This instance does not use an external error monitoring service.</p>
+			{/if}
 		</section>
 
 		<section>
 			<h2 class="text-2xl font-heading text-gray-900 mt-8 mb-4">8. International Data Transfers</h2>
+			{#if $sentryEnabled}
 			<p class="text-gray-700">
 				When using Sentry for error monitoring, your data may be transferred to and processed in the United States.
 				These transfers are protected by:
@@ -137,6 +148,12 @@ const i18n = createI18n();
 				<li>Standard Contractual Clauses (SCCs) approved by the European Commission</li>
 				<li>Additional technical and organizational measures to ensure data protection</li>
 			</ul>
+			{:else}
+			<p class="text-gray-700">
+				This instance does not use processors in the United States. Address lookups go to OpenStreetMap
+				services, as described in Section 9.
+			</p>
+			{/if}
 		</section>
 
 		<section>
@@ -146,7 +163,10 @@ const i18n = createI18n();
 				We use the following third-party processors:
 			</p>
 			<ul class="list-disc pl-6 text-gray-700 space-y-2 mt-3">
-				<li><strong>Sentry (Functional Software, Inc.):</strong> Error monitoring and performance tracking (see Section 7)</li>
+				{#if $sentryEnabled}
+					<li><strong>Sentry (Functional Software, Inc.):</strong> Error monitoring and performance tracking (see Section 7)</li>
+				{/if}
+				<li><strong>OpenStreetMap services:</strong> Address search and geocoding of the addresses you enter, through Nominatim (OpenStreetMap Foundation, United Kingdom) and the Overpass API (overpass-api.de and overpass.kumi.systems), unless the operator imported OpenStreetMap data into this instance's database</li>
 			</ul>
 			<p class="text-gray-700 mt-4">
 				Your contact information and personal notes remain private and are only accessible to you, unless you
@@ -172,8 +192,10 @@ const i18n = createI18n();
 			<p class="text-gray-700">We retain your data for the following periods:</p>
 			<ul class="list-disc pl-6 text-gray-700 space-y-2 mt-3">
 				<li><strong>Account and Contact Data:</strong> Retained until you delete your account or request deletion</li>
-				<li><strong>Error and Performance Data (Sentry):</strong> Retained for 90 days, after which it is automatically deleted</li>
-				<li><strong>Session Replay Recordings:</strong> Retained for 30 days by Sentry</li>
+				{#if $sentryEnabled}
+					<li><strong>Error and Performance Data (Sentry):</strong> Retained for 90 days, after which it is automatically deleted</li>
+					<li><strong>Session Replay Recordings:</strong> Retained for 30 days by Sentry</li>
+				{/if}
 				<li><strong>Server Logs:</strong> Retained for 30 days for security and debugging purposes</li>
 			</ul>
 		</section>
@@ -211,7 +233,9 @@ const i18n = createI18n();
 			<ul class="list-disc pl-6 text-gray-700 space-y-2 mt-3">
 				<li><strong>Essential Cookies:</strong> Required for authentication and session management. These cannot be disabled as they are necessary for the service to function</li>
 				<li><strong>Local Storage:</strong> Used to store your preferences and session data locally in your browser</li>
-				<li><strong>Sentry SDK:</strong> May store identifiers to correlate error reports and session replays</li>
+				{#if $sentryEnabled}
+					<li><strong>Sentry SDK:</strong> May store identifiers to correlate error reports and session replays</li>
+				{/if}
 			</ul>
 			<p class="text-gray-700 mt-4">
 				We do not use third-party advertising or marketing cookies.
