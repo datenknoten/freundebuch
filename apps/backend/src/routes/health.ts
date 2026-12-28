@@ -31,8 +31,10 @@ export function createHealthRoutes(options: HealthRoutesOptions) {
    * for dependency state.
    *
    * Both endpoints are public through nginx. Anonymous callers learn only what
-   * the frontend needs; the exact release, the dependency checks and whether
-   * mail is configured stay visible from inside the container only.
+   * the frontend needs: the status, whether sign-up is open, whether this is a
+   * demo, and the browser's Sentry DSN when one is set. The exact release, the
+   * dependency checks and whether mail is configured stay visible from inside
+   * the container only.
    */
   health.get('/', (c) => {
     const body: LivenessResponse =
@@ -50,6 +52,8 @@ export function createHealthRoutes(options: HealthRoutesOptions) {
     const body: ReadinessResponse = {
       status: readiness.status,
       signupEnabled: readiness.signupEnabled,
+      demoMode: readiness.demoMode,
+      ...(readiness.sentryDsn !== undefined ? { sentryDsn: readiness.sentryDsn } : {}),
     };
     return c.json(body, status);
   });

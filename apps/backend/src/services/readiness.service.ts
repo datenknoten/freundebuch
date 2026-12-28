@@ -6,7 +6,10 @@ import { isMailConfigured } from '../utils/is-mail-configured.js';
 import { toError } from '../utils/to-error.js';
 import type { UsersService } from './users.service.js';
 
-export type ReadinessConfig = Pick<Config, 'UPLOAD_DIR' | 'SMTP_HOST'>;
+export type ReadinessConfig = Pick<
+  Config,
+  'UPLOAD_DIR' | 'SMTP_HOST' | 'DEMO_MODE' | 'SENTRY_TUNNEL_DSN'
+>;
 
 export interface ReadinessServiceOptions {
   db: pg.Pool;
@@ -25,6 +28,9 @@ export interface ReadinessResponse {
     uploads: boolean;
   };
   signupEnabled: boolean;
+  demoMode: boolean;
+  /** The frontend's public DSN. Set only when browser error reporting is on. */
+  sentryDsn?: string;
   emailEnabled: boolean;
 }
 
@@ -114,10 +120,13 @@ export class ReadinessService {
     ]);
 
     const isReady = db === true && authDb === true && uploads === true;
+    const sentryDsn = this.config.SENTRY_TUNNEL_DSN;
     return {
       status: isReady === true ? 'ready' : 'not_ready',
       checks: { db, authDb, uploads },
       signupEnabled,
+      demoMode: this.config.DEMO_MODE,
+      ...(sentryDsn !== undefined ? { sentryDsn } : {}),
       emailEnabled: isMailConfigured(this.config),
     } satisfies ReadinessResponse;
   }

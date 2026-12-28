@@ -7,12 +7,14 @@ import { type } from 'arktype';
 import { Hono } from 'hono';
 import pg from 'pg';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { loadConfig } from '../../src/config.js';
 import { createHealthRoutes } from '../../src/routes/health.js';
 import type { FriendsService } from '../../src/services/friends/friends.service.js';
 import { ReadinessService } from '../../src/services/readiness.service.js';
 import { UsersService } from '../../src/services/users.service.js';
 import type { AppContext } from '../../src/types/context.js';
 import { isInternalRequest } from '../../src/utils/is-internal-request.js';
+import { TEST_ENV } from '../helpers/test-env.js';
 import { type AuthTestContext, ignorePoolError, setupAuthTestSuite } from './auth.helpers.js';
 
 // Requests through app.fetch carry no peer address, so every case is
@@ -64,6 +66,8 @@ const RUNS_AS_ROOT = process.getuid?.() === 0;
 const PublicReadinessSchema = type({
   status: "'ready' | 'not_ready'",
   signupEnabled: 'boolean',
+  demoMode: 'boolean',
+  'sentryDsn?': 'string',
 });
 
 describe('/health', () => {
@@ -140,8 +144,30 @@ describe('/health', () => {
       expect(response.status).toBe(200);
       // No SMTP_HOST in the test environment.
       expect(readiness.emailEnabled).toBe(false);
-      // Anonymous callers get the status and the sign-up flag only.
-      expect(body).toEqual({ status: 'ready', signupEnabled: true });
+      // Anonymous callers get the status and the public capabilities only.
+      expect(body).toEqual({ status: 'ready', signupEnabled: true, demoMode: false });
+    });
+
+    it.each([
+      [{ DEMO_MODE: 'true' }, { demoMode: true }],
+      [
+        { SENTRY_TUNNEL_DSN: 'https://key@o1.ingest.sentry.io/1' },
+        { sentryDsn: 'https://key@o1.ingest.sentry.io/1' },
+      ],
+    ])('reports %o to anonymous callers', async (env, capability) => {
+      const context = getContext();
+      const config = loadConfig({
+        ...TEST_ENV,
+        DATABASE_URL: context.config.DATABASE_URL,
+        UPLOAD_DIR,
+        ...env,
+      });
+      const { app } = healthAppWith({ ...context, config });
+
+      const response = await app.fetch(new Request('http://localhost/health/ready'));
+      const body = parseWith(PublicReadinessSchema, await response.json());
+
+      expect(body).toMatchObject(capability);
     });
 
     it('reports the dependency checks to internal callers', async () => {
