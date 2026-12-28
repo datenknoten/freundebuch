@@ -48,6 +48,8 @@ services:
       # Public origin (nginx), used as the OAuth issuer / MCP resource base.
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:8080}
       WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-localhost}
+      # Development registers many accounts; production closes after the first.
+      ALLOW_SIGNUP: "true"
     ports:
       - "127.0.0.1:3000:3000"
     volumes:

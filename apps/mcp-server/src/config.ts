@@ -38,7 +38,6 @@ const ConfigSchema = type({
   // the backend configures its own (see AuthConfig in the backend's lib/auth.ts).
   FRONTEND_URL: 'string = "http://localhost:5173"',
   'WEBAUTHN_RP_ID?': 'string',
-  DISABLE_SIGNUP: BooleanString.default('false'),
   RATE_LIMIT_ENABLED: BooleanString.default('true'),
   'SMTP_HOST?': 'string',
   'SMTP_PORT?': 'string.integer.parse',

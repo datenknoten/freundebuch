@@ -117,6 +117,13 @@ export function createServices(options: ServicesOptions) {
     metInfoService,
   });
 
+  const usersService = new UsersService({
+    db,
+    logger: logger.child({ module: 'users' }),
+    friendsService,
+    allowSignup: config.ALLOW_SIGNUP,
+  });
+
   const collectivesLogger = logger.child({ module: 'collectives' });
 
   return {
@@ -136,12 +143,7 @@ export function createServices(options: ServicesOptions) {
     metInfoService,
     friendNotesService,
     friendsService,
-    usersService: new UsersService({
-      db,
-      logger: logger.child({ module: 'users' }),
-      friendsService,
-      isSignupDisabled: config.DISABLE_SIGNUP,
-    }),
+    usersService,
     circlesService: new CirclesService({ db }),
     encountersService: new EncountersService({ db }),
     collectivesService: new CollectivesService({ db }),
@@ -169,6 +171,7 @@ export function createServices(options: ServicesOptions) {
       authDb: authPool,
       logger: logger.child({ module: 'readiness' }),
       config,
+      signupGate: usersService,
     }),
   } satisfies Services;
 }

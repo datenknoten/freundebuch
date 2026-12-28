@@ -80,9 +80,12 @@ const ConfigSchema = type({
   // true for implicit TLS (port 465); false uses STARTTLS (587/25).
   SMTP_SECURE: BooleanString.default(false),
 
-  // Close registration on a private instance. The sign-up endpoint then
-  // returns 403 and the frontend hides the register link.
-  DISABLE_SIGNUP: BooleanString.default(false),
+  // The first account can always register. After that, registration stays
+  // open only when this is true; otherwise sign-up answers 403 SIGNUP_DISABLED.
+  ALLOW_SIGNUP: BooleanString.default(false),
+  // Public demo: refuses the requests that would lock out or spam other
+  // visitors (middleware/demo-mode.ts).
+  DEMO_MODE: BooleanString.default(false),
 
   LOG_LEVEL: type.enumerated(...LOG_LEVELS).default('info'),
 

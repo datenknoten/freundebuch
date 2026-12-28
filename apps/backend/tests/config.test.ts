@@ -71,7 +71,8 @@ describe('loadConfig', () => {
       expect(config.LOG_LEVEL).toBe('info');
       expect(config.TRUST_PROXY).toBe(false);
       expect(config.RATE_LIMIT_ENABLED).toBe(true);
-      expect(config.DISABLE_SIGNUP).toBe(false);
+      expect(config.ALLOW_SIGNUP).toBe(false);
+      expect(config.DEMO_MODE).toBe(false);
       expect(config.SMTP_SECURE).toBe(false);
       expect(config.UPLOAD_DIR).toBe(`${process.cwd()}/uploads/friends`);
     });
@@ -147,11 +148,13 @@ describe('loadConfig', () => {
       expect(loadConfig({ ...REQUIRED, RATE_LIMIT_ENABLED: 'true' }).RATE_LIMIT_ENABLED).toBe(true);
     });
 
-    it('parses SMTP_SECURE and DISABLE_SIGNUP truthy strings', () => {
+    it('parses SMTP_SECURE, ALLOW_SIGNUP and DEMO_MODE truthy strings', () => {
       expect(loadConfig({ ...REQUIRED, SMTP_SECURE: 'true' }).SMTP_SECURE).toBe(true);
       expect(loadConfig({ ...REQUIRED, SMTP_SECURE: '0' }).SMTP_SECURE).toBe(false);
-      expect(loadConfig({ ...REQUIRED, DISABLE_SIGNUP: 'true' }).DISABLE_SIGNUP).toBe(true);
-      expect(loadConfig({ ...REQUIRED, DISABLE_SIGNUP: '1' }).DISABLE_SIGNUP).toBe(true);
+      expect(loadConfig({ ...REQUIRED, ALLOW_SIGNUP: 'true' }).ALLOW_SIGNUP).toBe(true);
+      expect(loadConfig({ ...REQUIRED, ALLOW_SIGNUP: '1' }).ALLOW_SIGNUP).toBe(true);
+      expect(loadConfig({ ...REQUIRED, DEMO_MODE: 'true' }).DEMO_MODE).toBe(true);
+      expect(loadConfig({ ...REQUIRED, DEMO_MODE: '1' }).DEMO_MODE).toBe(true);
     });
   });
 

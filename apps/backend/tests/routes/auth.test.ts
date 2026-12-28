@@ -64,7 +64,7 @@ describe('auth routes', () => {
           logger,
           // The auth routes under test never create a self-profile.
           friendsService: {} as FriendsService,
-          isSignupDisabled: false,
+          allowSignup: true,
         }),
         authMiddleware: createAuthMiddleware({ auth: FAKE_AUTH }),
         passkeyListRateLimitMiddleware: createRateLimitMiddleware({

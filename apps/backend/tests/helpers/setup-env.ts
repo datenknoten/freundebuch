@@ -37,11 +37,13 @@ const CONFIG_ENV_KEYS = [
   'SMTP_PASSWORD',
   'SMTP_FROM',
   'SMTP_SECURE',
-  // Sign-up gate
-  'DISABLE_SIGNUP',
+  // Sign-up gate and demo mode
+  'ALLOW_SIGNUP',
+  'DEMO_MODE',
   // Optional
   'LOG_LEVEL',
   'SENTRY_DSN',
+  'SENTRY_TUNNEL_DSN',
   'RATE_LIMIT_ENABLED',
   'UPLOAD_DIR',
   // Address lookup

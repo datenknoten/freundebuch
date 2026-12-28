@@ -4,14 +4,16 @@ import type { Logger } from 'pino';
 import type { Config } from '../config.js';
 import { isMailConfigured } from '../utils/is-mail-configured.js';
 import { toError } from '../utils/to-error.js';
+import type { UsersService } from './users.service.js';
 
-export type ReadinessConfig = Pick<Config, 'UPLOAD_DIR' | 'DISABLE_SIGNUP' | 'SMTP_HOST'>;
+export type ReadinessConfig = Pick<Config, 'UPLOAD_DIR' | 'SMTP_HOST'>;
 
 export interface ReadinessServiceOptions {
   db: pg.Pool;
   authDb: pg.Pool;
   logger: Logger;
   config: ReadinessConfig;
+  signupGate: Pick<UsersService, 'isSignupAllowed'>;
 }
 
 /** GET /health/ready — readiness. */
@@ -57,6 +59,7 @@ export class ReadinessService {
   private readonly authDb: pg.Pool;
   private readonly logger: Logger;
   private readonly config: ReadinessConfig;
+  private readonly signupGate: Pick<UsersService, 'isSignupAllowed'>;
   private cachedReadiness: { at: number; result: Promise<ReadinessResponse> } | null = null;
 
   public constructor(options: ReadinessServiceOptions) {
@@ -64,6 +67,7 @@ export class ReadinessService {
     this.authDb = options.authDb;
     this.logger = options.logger;
     this.config = options.config;
+    this.signupGate = options.signupGate;
   }
 
   public getReadiness() {
@@ -102,17 +106,18 @@ export class ReadinessService {
    * is a bind mount in production and silently read-only when misconfigured.
    */
   private async computeReadiness() {
-    const [db, authDb, uploads] = await Promise.all([
+    const [db, authDb, uploads, signupEnabled] = await Promise.all([
       this.isPoolHealthy(this.db, 'Readiness: main database check failed'),
       this.isPoolHealthy(this.authDb, 'Readiness: auth database check failed'),
       this.isUploadDirWritable(),
+      this.isSignupOpen(),
     ]);
 
     const isReady = db === true && authDb === true && uploads === true;
     return {
       status: isReady === true ? 'ready' : 'not_ready',
       checks: { db, authDb, uploads },
-      signupEnabled: this.config.DISABLE_SIGNUP === false,
+      signupEnabled,
       emailEnabled: isMailConfigured(this.config),
     } satisfies ReadinessResponse;
   }
@@ -122,6 +127,15 @@ export class ReadinessService {
       return await isPoolReachable(pool);
     } catch (error) {
       this.logger.error({ err: toError(error) }, failureMessage);
+      return false;
+    }
+  }
+
+  private async isSignupOpen() {
+    try {
+      return await this.signupGate.isSignupAllowed();
+    } catch (error) {
+      this.logger.error({ err: toError(error) }, 'Readiness: sign-up check failed');
       return false;
     }
   }

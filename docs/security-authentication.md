@@ -84,7 +84,7 @@ The MCP server decides on the `Authorization` header's scheme: `Bearer` goes thr
 
 ### Accepted risks
 
-- **Sign-up enumeration.** Sign-up tells whether an email address already has an account (422 `USER_ALREADY_EXISTS`). To close this, sign-in would need a verified email address, which locks out every account created while the instance had no SMTP. Mitigations: per-IP rate limits (the nginx zone on the `/api/auth/` credential paths and Better Auth's own limiter) and `DISABLE_SIGNUP=true` on private instances.
+- **Sign-up enumeration.** Sign-up tells whether an email address already has an account (422 `USER_ALREADY_EXISTS`). To close this, sign-in would need a verified email address, which locks out every account created while the instance had no SMTP. Mitigations: per-IP rate limits (the nginx zone on the `/api/auth/` credential paths and Better Auth's own limiter) and the default that closes registration after the first account (`ALLOW_SIGNUP=false`).
 - **Unrevocable MCP access tokens.** The MCP server checks access tokens locally and does not see a revocation, a password reset or a deleted client. A token stays valid until it expires, at most 15 minutes. Refresh tokens are revocable, and the user lookup on every request rejects a deleted account at once.
 
 ## References

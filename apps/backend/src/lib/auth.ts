@@ -19,7 +19,6 @@ export type AuthConfig = MailConfig &
     Config,
     | 'BETTER_AUTH_SECRET'
     | 'BETTER_AUTH_URL'
-    | 'DISABLE_SIGNUP'
     | 'ENV'
     | 'FRONTEND_URL'
     | 'LOG_LEVEL'
@@ -205,8 +204,6 @@ export function createAuth(options: AuthOptions) {
     },
     emailAndPassword: {
       enabled: true,
-      // Belt and braces behind the route-level gate in routes/auth.ts.
-      disableSignUp: config.DISABLE_SIGNUP,
       requireEmailVerification: false,
       autoSignIn: true,
       minPasswordLength: 8,

@@ -291,3 +291,28 @@ const hasSelfProfileIR: any = {"usedParamSet":{"userExternalId":true},"params":[
 export const hasSelfProfile = new PreparedQuery<IHasSelfProfileParams,IHasSelfProfileResult>(hasSelfProfileIR);
 
 
+/** 'HasAnyUser' parameters type */
+export type IHasAnyUserParams = void;
+
+/** 'HasAnyUser' return type */
+export interface IHasAnyUserResult {
+  has_any_user: boolean | null;
+}
+
+/** 'HasAnyUser' query type */
+export interface IHasAnyUserQuery {
+  params: IHasAnyUserParams;
+  result: IHasAnyUserResult;
+}
+
+const hasAnyUserIR: any = {"usedParamSet":{},"params":[],"statement":"SELECT EXISTS (SELECT 1 FROM auth.\"user\") AS has_any_user"};
+
+/**
+ * Query generated from SQL:
+ * ```
+ * SELECT EXISTS (SELECT 1 FROM auth."user") AS has_any_user
+ * ```
+ */
+export const hasAnyUser = new PreparedQuery<IHasAnyUserParams,IHasAnyUserResult>(hasAnyUserIR);
+
+

@@ -8,7 +8,9 @@ import { Hono } from 'hono';
 import pg from 'pg';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHealthRoutes } from '../../src/routes/health.js';
+import type { FriendsService } from '../../src/services/friends/friends.service.js';
 import { ReadinessService } from '../../src/services/readiness.service.js';
+import { UsersService } from '../../src/services/users.service.js';
 import type { AppContext } from '../../src/types/context.js';
 import { isInternalRequest } from '../../src/utils/is-internal-request.js';
 import { type AuthTestContext, ignorePoolError, setupAuthTestSuite } from './auth.helpers.js';
@@ -34,6 +36,13 @@ function healthAppWith(context: AuthTestContext, pool: pg.Pool = context.pool) {
     authDb: context.authPool,
     logger: context.logger,
     config: context.config,
+    signupGate: new UsersService({
+      db: pool,
+      logger: context.logger,
+      // The sign-up gate never touches friends.
+      friendsService: {} as FriendsService,
+      allowSignup: context.config.ALLOW_SIGNUP,
+    }),
   });
   const app = new Hono<AppContext>();
   app.use('*', async (c, next) => {
@@ -129,7 +138,7 @@ describe('/health', () => {
       // dependency instead of just reporting 503.
       expect(readiness.checks).toEqual({ db: true, authDb: true, uploads: true });
       expect(response.status).toBe(200);
-      // No DISABLE_SIGNUP / SMTP_HOST in the test environment.
+      // No SMTP_HOST in the test environment.
       expect(readiness.emailEnabled).toBe(false);
       // Anonymous callers get the status and the sign-up flag only.
       expect(body).toEqual({ status: 'ready', signupEnabled: true });

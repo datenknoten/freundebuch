@@ -15,6 +15,7 @@ import {
   getUserSelfProfile,
   getUserWithPreferences,
   getUserWithSelfProfile,
+  hasAnyUser,
   hasSelfProfile,
   type IGetUserWithSelfProfileResult,
   setUserSelfProfile,
@@ -28,7 +29,8 @@ export interface UsersServiceOptions {
   db: pg.Pool;
   logger: Logger;
   friendsService: FriendsService;
-  isSignupDisabled: boolean;
+  /** Keeps registration open after the first account. */
+  allowSignup: boolean;
 }
 
 /** Reads and writes the current user's own record and self-profile. */
@@ -36,13 +38,13 @@ export class UsersService {
   private readonly db: pg.Pool;
   private readonly logger: Logger;
   private readonly friendsService: FriendsService;
-  private readonly isSignupDisabled: boolean;
+  private readonly allowSignup: boolean;
 
   public constructor(options: UsersServiceOptions) {
     this.db = options.db;
     this.logger = options.logger;
     this.friendsService = options.friendsService;
-    this.isSignupDisabled = options.isSignupDisabled;
+    this.allowSignup = options.allowSignup;
   }
 
   public async hasSelfProfile(userId: string) {
@@ -50,13 +52,23 @@ export class UsersService {
     return result[0]?.has_self_profile === true;
   }
 
+  /** The first account can always register; later ones need `allowSignup`. */
+  public async isSignupAllowed() {
+    if (this.allowSignup === true) {
+      return true;
+    }
+    const result = await hasAnyUser.run(undefined, this.db);
+    return result[0]?.has_any_user !== true;
+  }
+
   /**
-   * Registration gate for private instances. Better Auth's `disableSignUp`
-   * answers 400; the auth route calls this first so the client gets the
-   * documented 403 SIGNUP_DISABLED.
+   * The only sign-up check: Better Auth itself has sign-up enabled, because its
+   * `disableSignUp` is static and answers 400 instead of the documented 403
+   * SIGNUP_DISABLED. Two parallel first sign-ups can both pass, which is
+   * possible only in the first seconds of a new instance.
    */
-  public assertSignupAllowed() {
-    if (this.isSignupDisabled === true) {
+  public async assertSignupAllowed() {
+    if ((await this.isSignupAllowed()) === false) {
       throw new SignupDisabledError();
     }
   }

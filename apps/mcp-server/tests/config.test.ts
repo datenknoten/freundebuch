@@ -18,7 +18,6 @@ describe('loadConfig', () => {
         DATABASE_POOL_MAX: 5,
         LOG_LEVEL: 'info',
         RATE_LIMIT_ENABLED: true,
-        DISABLE_SIGNUP: false,
         FRONTEND_URL: 'http://localhost:5173',
       });
       expect(config.BETTER_AUTH_URL).toBeUndefined();

@@ -62,3 +62,6 @@ SELECT
 FROM auth."user" u
 LEFT JOIN friends.friends c ON u.self_profile_id = c.id
 WHERE u.id = :userExternalId;
+
+/* @name HasAnyUser */
+SELECT EXISTS (SELECT 1 FROM auth."user") AS has_any_user;

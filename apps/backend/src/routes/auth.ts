@@ -30,12 +30,12 @@ export function createAuthRoutes(options: AuthRoutesOptions) {
       return next();
     }
 
-    // Registration gate for private instances. Better Auth's `disableSignUp`
-    // answers 400; this gate runs first so the client gets the documented 403
-    // SIGNUP_DISABLED. The gate is checked only for that one path, so every other
-    // auth request stays a pure passthrough.
+    // The only registration gate: Better Auth has sign-up enabled. Its router
+    // matches this path only literally (no trailing slash, no percent-encoding),
+    // so no spelling reaches sign-up around the comparison. Every other auth
+    // request stays a pure passthrough.
     if (path === '/api/auth/sign-up/email') {
-      usersService.assertSignupAllowed();
+      await usersService.assertSignupAllowed();
     }
 
     return auth.handler(c.req.raw);

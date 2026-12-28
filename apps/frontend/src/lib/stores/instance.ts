@@ -10,7 +10,7 @@ export interface InstanceStoreOptions {
 
 /**
  * Instance capabilities, read from the backend readiness probe. Today only whether registration
- * is open: a private instance sets `DISABLE_SIGNUP=true`, and the register link disappears.
+ * is open: it closes after the first account, and the register link disappears.
  *
  * The probe runs at most once per page session and never on the server. It fails open: when the
  * probe cannot be read, the link stays and the backend remains the authority.
