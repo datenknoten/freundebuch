@@ -45,6 +45,54 @@ under [nginx](#nginx). Everything else on this page applies unchanged; the
 five-container split is what the maintainer runs and what
 `docker-compose.prod.yml` describes.
 
+An example with its own database, published on `127.0.0.1:8080`:
+
+```yaml
+services:
+  freundebuch:
+    image: registry.gitlab.com/datenknoten/freundebuch/all-in-one:${VERSION:-latest}
+    restart: unless-stopped
+    ports: ["127.0.0.1:8080:80"]
+    environment:
+      DATABASE_URL: postgresql://freundebuch:${POSTGRES_PASSWORD}@postgres:5432/freundebuch
+      FRONTEND_URL: https://${PUBLIC_HOST}
+      BACKEND_URL: https://${PUBLIC_HOST}
+      BETTER_AUTH_URL: https://${PUBLIC_HOST}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      WEBAUTHN_RP_ID: ${PUBLIC_HOST}
+      NGINX_REAL_IP_FROM: 172.31.251.1/32
+      # The backend runs in /app/apps/backend; keep uploads on the volume.
+      UPLOAD_DIR: /app/uploads/friends
+    volumes: [uploads:/app/uploads]
+    depends_on:
+      postgres:
+        condition: service_healthy
+  postgres:
+    image: imresamu/postgis:18-3.6.1-trixie
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: freundebuch
+      POSTGRES_USER: freundebuch
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes: [postgres_data:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U freundebuch -d freundebuch"]
+      interval: 10s
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.31.251.0/24
+volumes:
+  uploads:
+  postgres_data:
+```
+
+`ENV`, `NODE_ENV` and `TRUST_PROXY` are pinned in `docker/supervisord.conf`.
+`UPLOAD_DIR` is needed, because supervisord starts the backend in
+`/app/apps/backend`; without it, uploads land in the container layer and an
+upgrade deletes them.
+
 Set `BETTER_AUTH_URL` to your public HTTPS origin on this container: the MCP
 server inside it runs with `ENV=production` and refuses to start without it.
 
@@ -57,44 +105,71 @@ capabilities.
 - A domain with TLS. Passkeys and the MCP OAuth flow both require HTTPS on a
   stable origin — neither works over plain HTTP or a bare IP.
 - Docker with Compose v2.
-- Something terminating TLS. The bundled `docker-compose.prod.yml` expects
-  [Traefik](https://traefik.io) on an external network; any reverse proxy works
-  as long as it forwards to the nginx container's port 80 and sets
+- Something that terminates TLS and forwards to `127.0.0.1:8080` with
   `X-Forwarded-Proto` and `X-Forwarded-For`.
 
-## `docker-compose.prod.yml` is our deployment, not a turnkey one
+## Compose files
 
-The file in this repo runs the maintainer's instance. Copy it and adjust — it
-will not work unmodified on your infrastructure:
+`docker-compose.prod.yml` runs the full stack and publishes nginx on
+`127.0.0.1:8080` (`HTTP_BIND`, `HTTP_PORT`). Put any HTTPS reverse proxy in
+front of it. With [Caddy](https://caddyserver.com), this is the whole
+configuration:
 
-| What | Why |
-|------|-----|
-| `PUBLIC_HOST` | Your bare domain (no scheme, no port). Compose builds the Traefik router rules, `FRONTEND_URL`, `BACKEND_URL` and the default `BETTER_AUTH_URL` from it and refuses to start while it is unset. Earlier versions hard-coded the maintainer's domain in these places. |
-| The external `traefik` network | Remove it (and the `traefik.*` labels) if you terminate TLS differently, then publish the nginx port yourself. |
-| `ENV: production` on the backend | Now set upstream, alongside `NODE_ENV`. **Both are needed**: `ConfigSchema` reads `ENV` (default `development`), so without it you get dev logging, Sentry's production guards off, and reset links in the debug log — while `NODE_ENV` is Node's own switch that package managers and libraries branch on. Neither replaces the other. |
-| `TRUST_PROXY: "true"` on the backend | Set upstream, because nginx always fronts the backend. Drop it only if you expose the backend directly, otherwise rate limiting keys off the proxy's IP instead of the client's. |
-| `TRUSTED_PROXY_HOPS: "1"` on the backend | Correct for Traefik → nginx → backend *because* the bundled nginx runs the realip module and appends the resolved client to `X-Forwarded-For`. That needs `NGINX_REAL_IP_FROM`, which compose requires on the nginx service. Raise the hop count by one per extra proxy only if you remove that requirement and leave realip off. |
-| `NGINX_REAL_IP_FROM` on nginx | Required, no default: the CIDR of the reverse proxy's Docker network. Earlier versions trusted all of RFC1918 here, which let any container on the shared network forge `X-Forwarded-For`. |
-| `WEBAUTHN_RP_ID` on the backend | Now referenced upstream, but with no default: compose refuses to start until you set it to your bare domain (no scheme, no port). A default would be silently wrong — unset, the backend falls back to `localhost` and browsers reject every passkey registration against an https origin. |
-| `BETTER_AUTH_SECRET` on the backend | Now set upstream (it was only on the mcp-server). It is required and must be the same value for both, or the backend can fail to sign MCP access tokens (the first signing key in `auth.jwks` is encrypted with the secret of the service that created it). |
+```
+freundebuch.example.com {
+	reverse_proxy 127.0.0.1:8080
+}
+```
+
+- **Proxy on the same host.** Nothing to configure. The proxy reaches nginx
+  through the gateway of the `edge` network, and `NGINX_REAL_IP_FROM` defaults
+  to that address, `172.31.250.1/32`. When the subnet collides with a network on
+  your host, change `EDGE_SUBNET` and `NGINX_REAL_IP_FROM` together.
+- **Proxy on another host.** Publish nginx with `HTTP_BIND=0.0.0.0` and set
+  `NGINX_REAL_IP_FROM` to the address of that proxy. Let only the proxy reach
+  the port.
+- **Traefik.** Add the overlay, which needs Docker Compose 2.24.4 or newer. It
+  attaches nginx to the external `traefik` network, sets the router labels and
+  publishes no port. `NGINX_REAL_IP_FROM` is then required: the CIDR of the
+  `traefik` network.
+
+  ```bash
+  curl -fsSLO https://gitlab.com/datenknoten/freundebuch/-/raw/main/docker-compose.traefik.yml
+  docker compose -f docker-compose.prod.yml -f docker-compose.traefik.yml up -d
+  ```
+
+Set upstream, so you do not have to:
+
+- `ENV: production` **and** `NODE_ENV: production` on the backend. The backend's
+  config reads `ENV`; without it you get development logs and reset links in the
+  debug log. `NODE_ENV` is Node's own switch. Neither replaces the other.
+- `TRUST_PROXY: "true"`, because nginx always fronts the backend. Drop it only
+  if you expose the backend directly.
+- `TRUSTED_PROXY_HOPS: "1"`. This is correct behind any proxy, because nginx
+  resolves the client and appends it to `X-Forwarded-For`. Raise it only if you
+  delete `NGINX_REAL_IP_FROM` from the compose file.
+- `BETTER_AUTH_SECRET` goes to the backend and the MCP server from one variable.
+  Both must have the same value, or the backend can fail to sign MCP access
+  tokens.
+- `WEBAUTHN_RP_ID` has no default, and compose refuses to start without it. The
+  fallback of the backend is `localhost`, and browsers reject every passkey
+  registration for that on an https origin.
 
 ## Configuration
 
-[`.env.example`](../.env.example) lists every variable the compose files read,
-but with *development* values: it sets `ENV` and `NODE_ENV` to `development`,
-`WEBAUTHN_RP_ID` to `localhost`, the Postgres credentials to the dev ones, and
-omits `TRUST_PROXY`, which a production deployment needs. The variables that
-matter in production:
+[`.env.production.example`](../.env.production.example) has the variables that
+most instances need. ([`.env.example`](../.env.example) is for development only.)
+All variables that matter in production:
 
 ### Backend
 
 | Variable | Required | Notes |
 |----------|----------|-------|
-| `DATABASE_URL` | yes | Must start with `postgres://` or `postgresql://`; validated at boot |
+| `DATABASE_URL` | no (compose) | Set by compose from `POSTGRES_*`; set it only for an external database. Must start with `postgres://` or `postgresql://`; validated at boot |
 | `BETTER_AUTH_SECRET` | yes | **At least 32 characters**, and it must not contain `change-this`, `your-secret`, or `REPLACE` — the config schema rejects placeholder secrets outright. `openssl rand -base64 48` is fine. Not rotatable without user-visible loss — see [Rotating `BETTER_AUTH_SECRET`](#rotating-better_auth_secret) |
 | `ENV` | yes | `production`. This is the one the backend's config reads; leaving it unset silently gives you development behaviour (pretty-printed logs, `development` as the Sentry environment, password-reset URLs written to the debug log) |
 | `NODE_ENV` | yes | `production`. Separate from `ENV` and **not interchangeable with it**: `NODE_ENV` is Node's own switch, which package managers use to prune devDependencies and libraries use to pick dev-only warnings and slow paths. Set both |
-| `PUBLIC_HOST` | yes (compose) | Bare domain, e.g. `freundebuch.example.com` — no scheme, no port, like `WEBAUTHN_RP_ID`. `docker-compose.prod.yml` derives `FRONTEND_URL`, `BACKEND_URL`, the default `BETTER_AUTH_URL` and the Traefik router rules from it and refuses to start without it |
+| `PUBLIC_HOST` | yes (compose) | Bare domain, e.g. `freundebuch.example.com` — no scheme, no port, like `WEBAUTHN_RP_ID`. `docker-compose.prod.yml` derives `FRONTEND_URL`, `BACKEND_URL` and the default `BETTER_AUTH_URL` from it (the Traefik overlay also its router rules) and refuses to start without it |
 | `FRONTEND_URL` | yes | Your public HTTPS origin. Also the Better Auth trusted origin. Set by compose from `PUBLIC_HOST` |
 | `BACKEND_URL` | yes | Same origin — everything is served from one host behind nginx. Set by compose from `PUBLIC_HOST` |
 | `BETTER_AUTH_URL` | for MCP OAuth | Your public HTTPS origin; compose defaults it to `https://$PUBLIC_HOST`. Leave it unset or keep it equal to that. See [Connecting AI assistants](#connecting-ai-assistants-mcp) |
@@ -103,7 +178,7 @@ matter in production:
 | `WEBAUTHN_RP_ID` | yes | Bare domain, e.g. `freundebuch.example.com` — no scheme, no port. Only passkeys read it, but `docker-compose.prod.yml` requires it because the fallback (`localhost`) fails in a way nobody notices until a user tries to register one |
 | `NOMINATIM_CONTACT_EMAIL` | recommended | OSM's usage policy wants a contact address; without one, geocoding may get rate-limited |
 | `LOG_LEVEL` | no | `info` by default |
-| `SENTRY_DSN` | no | Error tracking, off when unset |
+| `SENTRY_DSN` | no | Backend error tracking, off when unset. `docker-compose.prod.yml` does not pass it on. The privacy page follows only `SENTRY_TUNNEL_DSN`, so tell your users if you set this one |
 | `SENTRY_TUNNEL_DSN` | no | Browser error reporting: the frontend's public Sentry DSN. When set, the browser starts Sentry (errors, traces, 10 % session replay) through `/api/sentry-tunnel`, and the privacy page lists Sentry. Unset: no browser Sentry |
 | `CREDENTIALS_ENCRYPTION_KEY` | recommended | Dedicated key (≥ 32 characters, e.g. `openssl rand -hex 32`) for the notification credentials at rest. Unset, they are keyed by `BETTER_AUTH_SECRET`. See [Rotating `BETTER_AUTH_SECRET`](#rotating-better_auth_secret) |
 | `CREDENTIALS_ENCRYPTION_KEY_PREVIOUS` | during a key rotation | The old `CREDENTIALS_ENCRYPTION_KEY`, read-only, until the boot backfill has re-encrypted everything |
@@ -113,13 +188,16 @@ matter in production:
 | `SMTP_USER` / `SMTP_PASSWORD` | for authenticated relays | Omit `SMTP_USER` for an unauthenticated relay on your own network |
 | `SMTP_FROM` | no | Envelope sender, e.g. `Freundebuch <no-reply@example.com>`. Defaults to `no-reply@<FRONTEND_URL host>`, which many relays reject — set it |
 | `SMTP_SECURE` | no | `true` for implicit TLS (port 465). `false` (default) connects in the clear and upgrades via STARTTLS, which is what 587 expects. The upgrade is mandatory unless `SMTP_HOST` is `localhost`, `127.0.0.1` or `::1`: a relay that cannot do STARTTLS makes the send fail |
-| `DISABLE_SIGNUP` | no | `true` closes registration: `POST /api/auth/sign-up/email` returns 403 `SIGNUP_DISABLED` and the frontend hides the register link. Existing accounts are unaffected. Create your own account *before* setting it |
+| `ALLOW_SIGNUP` | no | `false` by default: the first account can register, then registration closes. `POST /api/auth/sign-up/email` returns 403 `SIGNUP_DISABLED` and the frontend hides the register link. `true` keeps registration open. Existing accounts are unaffected |
+| `DEMO_MODE` | no | For a public demo with one shared account. `true` shows a banner and refuses with 403 `DEMO_MODE`: changes to the password, email and account, account deletion, session revocation, password reset and verification mails, passkey registration, change and removal, creating, changing and testing notification channels, and photo uploads |
 
 ### nginx
 
 | Variable | Required | Notes |
 |----------|----------|-------|
-| `NGINX_REAL_IP_FROM` | yes (compose) | Space-separated CIDRs of the proxies in front of nginx, whose `X-Forwarded-For` it may believe. Empty in both images unless set; `docker-compose.prod.yml` refuses to start without it. nginx then rewrites `$remote_addr` to the real client, which is what the auth/DAV/MCP rate-limit zones key on and what it appends to `X-Forwarded-For` for the backend. With Traefik, find the CIDR with `docker network inspect traefik --format '{{(index .IPAM.Config 0).Subnet}}'`. Only the edge proxy may reach the nginx container on that network: any other container in that subnet can forge client addresses. An empty value turns realip off — then raise `TRUSTED_PROXY_HOPS` accordingly |
+| `HTTP_BIND` / `HTTP_PORT` | no | Where compose publishes nginx: `127.0.0.1` and `8080` by default. The Traefik overlay publishes no port |
+| `EDGE_SUBNET` | no | Subnet of the network that nginx is published on, `172.31.250.0/24` by default. Change it together with `NGINX_REAL_IP_FROM` |
+| `NGINX_REAL_IP_FROM` | with the Traefik overlay | Space-separated CIDRs of the proxies in front of nginx, whose `X-Forwarded-For` it may believe. `docker-compose.prod.yml` defaults to the gateway of the edge network, `172.31.250.1/32`, which fits a proxy on the same host. Empty in both images unless set. nginx then rewrites `$remote_addr` to the real client, which is what the auth/DAV/MCP rate-limit zones key on and what it appends to `X-Forwarded-For` for the backend. With Traefik, find the CIDR with `docker network inspect traefik --format '{{(index .IPAM.Config 0).Subnet}}'`. Only the edge proxy may reach the nginx container on that network: any other container in that subnet can forge client addresses. An empty value turns realip off — then raise `TRUSTED_PROXY_HOPS` accordingly |
 | `NGINX_ACCESS_LOG` | no | `off` by default; set a path such as `/dev/stdout` to enable |
 | `NGINX_ERROR_LOG_LEVEL` | no | `warn` by default |
 
@@ -201,9 +279,18 @@ The budget assumes exactly one of each container — see
 ## First run
 
 ```bash
-cp .env.example .env        # then edit it
+curl -fsSLO https://gitlab.com/datenknoten/freundebuch/-/raw/main/docker-compose.prod.yml
+curl -fsSL -o .env https://gitlab.com/datenknoten/freundebuch/-/raw/main/.env.production.example
+```
+
+Fill in every `REQUIRED` line of `.env`, then start the stack:
+
+```bash
 docker compose -f docker-compose.prod.yml up -d
 ```
+
+Open your domain and register the first account. Registration then closes,
+unless you set `ALLOW_SIGNUP=true`.
 
 Migrations run automatically: a one-shot `migrate` service applies the compiled
 migrations from `database/dist`, and `backend` waits for it
@@ -215,8 +302,6 @@ To run them by hand anyway — say, to see the SQL before it lands:
 ```bash
 docker compose -f docker-compose.prod.yml run --rm migrate
 ```
-
-Then open your domain and register the first account.
 
 ## Upgrading
 
@@ -230,6 +315,11 @@ docker compose -f docker-compose.prod.yml up -d
 ```
 
 `up -d` runs `migrate` to completion before starting the new backend.
+
+Starting with the release after 6.0.0, registration closes once an account
+exists, and `DISABLE_SIGNUP` is ignored. Set `ALLOW_SIGNUP=true` to keep
+registration open. `docker-compose.prod.yml` no longer contains the Traefik
+setup: Traefik users must add `-f docker-compose.traefik.yml` to every command.
 
 Two migrations refuse to run on data they cannot interpret rather than guessing:
 `1779668000000_lowercase-emails` aborts if two accounts differ only in email
@@ -402,22 +492,23 @@ status. Manually:
 |----------|--------|
 | `https://your-domain/health` | nginx |
 | `http://backend:3000/health` | Backend liveness — process is up. No database access, so a database blip never restarts a healthy container. Inside the container the body also names the `release` |
-| `http://backend:3000/health/ready` | Backend readiness — both connection pools plus the uploads volume. Inside the container: 200 `{"status":"ready","checks":{"db":true,"authDb":true,"uploads":true},"signupEnabled":true,"emailEnabled":true}` or 503 with the failing check `false`. This is what the container healthcheck watches |
+| `http://backend:3000/health/ready` | Backend readiness — both connection pools plus the uploads volume. Inside the container: 200 `{"status":"ready","checks":{"db":true,"authDb":true,"uploads":true},"signupEnabled":true,"demoMode":false,"emailEnabled":true}` or 503 with the failing check `false`. This is what the container healthcheck watches |
 | `http://mcp-server:3100/health` | MCP server (internal network) |
 
 Only requests from inside the backend container (loopback, no
 `X-Forwarded-For`) see the release, `checks` and `emailEnabled`. Every request
-through nginx gets `{"status":"ok"}` and `{"status":…,"signupEnabled":…}`
-only, so the public endpoints do not reveal the exact version, the mail setup
-or the state of the dependencies. To see the details, run the request in the
-container:
+through nginx gets `{"status":"ok"}` and
+`{"status":…,"signupEnabled":…,"demoMode":…}` only, plus `sentryDsn` when
+`SENTRY_TUNNEL_DSN` is set. The public endpoints therefore do not reveal the
+exact version, the mail setup or the state of the dependencies. To see the
+details, run the request in the container:
 
 ```sh
 docker exec freundebuch-backend node -e "require('http').get('http://localhost:3000/health/ready',r=>r.pipe(process.stdout))"
 ```
 
-`emailEnabled` mirrors whether `SMTP_HOST` is set and `signupEnabled` mirrors
-`DISABLE_SIGNUP`.
+`emailEnabled` mirrors whether `SMTP_HOST` is set. `signupEnabled` is true while
+no account exists or when `ALLOW_SIGNUP=true`.
 
 The readiness body is cached for five seconds. It is a public endpoint that the
 frontend fetches on every page load, and each check takes a client out of both

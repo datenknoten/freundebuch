@@ -11,7 +11,7 @@ services:
     tmpfs:
       - /tmp
     environment:
-      DATABASE_URL: ${DATABASE_URL}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-freundebuch}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-freundebuch}}
       DATABASE_POOL_MIN: ${DATABASE_POOL_MIN:-1}
       DATABASE_POOL_MAX: ${DATABASE_POOL_MAX:-5}
       MCP_PORT: 3100
@@ -65,25 +65,15 @@ services:
       MCP_PORT: 3100
       NGINX_ACCESS_LOG: ${NGINX_ACCESS_LOG:-off}
       NGINX_ERROR_LOG_LEVEL: ${NGINX_ERROR_LOG_LEVEL:-warn}
-      # CIDR of the reverse proxy's Docker network (only Traefik may set
-      # X-Forwarded-For). Required: see docs/self-hosting.md, "nginx".
-      NGINX_REAL_IP_FROM: ${NGINX_REAL_IP_FROM:?set it to the CIDR of the traefik Docker network, see docs/self-hosting.md}
+      # A reverse proxy on the host reaches nginx through the published port, so
+      # nginx sees the gateway of the edge network. Trust only that address. A
+      # proxy elsewhere: set its address here.
+      NGINX_REAL_IP_FROM: ${NGINX_REAL_IP_FROM:-172.31.250.1/32}
+    ports:
+      - "${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-8080}:80"
     networks:
-      - traefik
+      - edge
       - internal
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.freundebuch.rule=Host(`${PUBLIC_HOST:?set PUBLIC_HOST to your bare domain, e.g. freundebuch.example.com}`)"
-      - "traefik.http.routers.freundebuch.entrypoints=websecure"
-      - "traefik.http.routers.freundebuch.tls=true"
-      - "traefik.http.routers.freundebuch.tls.certresolver=letsencrypt"
-      - "traefik.http.services.freundebuch.loadbalancer.server.port=80"
-      # HTTP to HTTPS redirect
-      - "traefik.http.routers.freundebuch-http.rule=Host(`${PUBLIC_HOST:?set PUBLIC_HOST to your bare domain, e.g. freundebuch.example.com}`)"
-      - "traefik.http.routers.freundebuch-http.entrypoints=web"
-      - "traefik.http.routers.freundebuch-http.middlewares=https-redirect"
-      - "traefik.http.middlewares.https-redirect.redirectscheme.scheme=https"
-      - "traefik.http.middlewares.https-redirect.redirectscheme.permanent=true"
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost/health"]
       interval: 30s
@@ -109,7 +99,7 @@ services:
       - /tmp
     environment:
       # Database
-      DATABASE_URL: ${DATABASE_URL}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-freundebuch}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-freundebuch}}
       DATABASE_POOL_MIN: ${DATABASE_POOL_MIN:-2}
       DATABASE_POOL_MAX: ${DATABASE_POOL_MAX:-10}
 
@@ -127,7 +117,7 @@ services:
       PORT: 3000
       # Public host of this deployment (bare domain, like WEBAUTHN_RP_ID).
       # Required: a default would run someone else's instance with the
-      # maintainer's domain as OAuth issuer, trusted origin and Traefik route.
+      # maintainer's domain as OAuth issuer and trusted origin.
       FRONTEND_URL: https://${PUBLIC_HOST:?set PUBLIC_HOST to your bare domain, e.g. freundebuch.example.com}
       BACKEND_URL: https://${PUBLIC_HOST:?set PUBLIC_HOST to your bare domain, e.g. freundebuch.example.com}
       # Rate limiters key off X-Forwarded-For rather than the socket peer,
@@ -135,8 +125,8 @@ services:
       TRUST_PROXY: "true"
       # Each proxy appends its own peer, so the client is this many entries
       # from the right. nginx's realip module resolves the real client behind
-      # Traefik and appends that address, so the client is always the last
-      # entry. That holds because compose requires NGINX_REAL_IP_FROM on the
+      # the reverse proxy and appends that address, so the client is always the
+      # last entry. That holds because compose sets NGINX_REAL_IP_FROM on the
       # nginx service; raise this only if you remove that and turn realip off.
       TRUSTED_PROXY_HOPS: "1"
       # Public origin used as the OAuth issuer / MCP resource base for the
@@ -175,8 +165,12 @@ services:
       # block the instance (services/external/nominatim.client.ts warns once).
       NOMINATIM_CONTACT_EMAIL: ${NOMINATIM_CONTACT_EMAIL:-}
 
-      # Set to true to close registration on this instance.
-      DISABLE_SIGNUP: ${DISABLE_SIGNUP:-false}
+      # The first account can always register; true keeps registration open
+      # after that.
+      ALLOW_SIGNUP: ${ALLOW_SIGNUP:-false}
+      # Public demo only: refuses account changes, notification channels and
+      # photo uploads.
+      DEMO_MODE: ${DEMO_MODE:-false}
 
       # Logging
       LOG_LEVEL: ${LOG_LEVEL:-info}
@@ -226,7 +220,7 @@ services:
       - /app/database/dist
       - up
     environment:
-      DATABASE_URL: ${DATABASE_URL}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-freundebuch}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-freundebuch}}
     networks:
       - internal
     depends_on:
@@ -243,7 +237,7 @@ services:
     tmpfs:
       - /tmp
     environment:
-      DATABASE_URL: ${DATABASE_URL}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-freundebuch}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-freundebuch}}
     networks:
       - internal
     healthcheck:
@@ -268,7 +262,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-freundebuch}
       POSTGRES_USER: ${POSTGRES_USER:-freundebuch}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD (hex, e.g. openssl rand -hex 24)}
     volumes:
       # PostgreSQL 18 images keep PGDATA under /var/lib/postgresql/18/; mount
       # the parent (the image's declared VOLUME) or the cluster lands in an
@@ -302,8 +296,13 @@ services:
         condition: service_healthy
 
 networks:
-  traefik:
-    external: true
+  # Fixed subnet, so that the gateway address in NGINX_REAL_IP_FROM is known.
+  # Change both together when it collides with a network on your host.
+  edge:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${EDGE_SUBNET:-172.31.250.0/24}
   internal:
     driver: bridge
 

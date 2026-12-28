@@ -1,0 +1,28 @@
+# Traefik overlay for docker-compose.prod.yml (needs Docker Compose 2.24.4+):
+#   docker compose -f docker-compose.prod.yml -f docker-compose.traefik.yml up -d
+services:
+  nginx:
+    ports: !reset []
+    networks: !override
+      - traefik
+      - internal
+    environment:
+      # CIDR of the traefik Docker network; only Traefik may set X-Forwarded-For.
+      NGINX_REAL_IP_FROM: ${NGINX_REAL_IP_FROM:?set it to the CIDR of the traefik Docker network, see docs/self-hosting.md}
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.freundebuch.rule=Host(`${PUBLIC_HOST:?set PUBLIC_HOST to your bare domain, e.g. freundebuch.example.com}`)"
+      - "traefik.http.routers.freundebuch.entrypoints=websecure"
+      - "traefik.http.routers.freundebuch.tls=true"
+      - "traefik.http.routers.freundebuch.tls.certresolver=letsencrypt"
+      - "traefik.http.services.freundebuch.loadbalancer.server.port=80"
+      # HTTP to HTTPS redirect
+      - "traefik.http.routers.freundebuch-http.rule=Host(`${PUBLIC_HOST:?set PUBLIC_HOST to your bare domain, e.g. freundebuch.example.com}`)"
+      - "traefik.http.routers.freundebuch-http.entrypoints=web"
+      - "traefik.http.routers.freundebuch-http.middlewares=https-redirect"
+      - "traefik.http.middlewares.https-redirect.redirectscheme.scheme=https"
+      - "traefik.http.middlewares.https-redirect.redirectscheme.permanent=true"
+
+networks:
+  traefik:
+    external: true

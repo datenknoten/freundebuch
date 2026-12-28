@@ -45,7 +45,7 @@ const ConfigSchema = type({
   // Each hop appends its own peer to X-Forwarded-For, so the client address is
   // that many entries from the right - not simply the last one. The nginx
   // images run the realip module whenever NGINX_REAL_IP_FROM lists the proxies
-  // in front of them (no default; docker-compose.prod.yml requires it). With
+  // in front of them (docker-compose.prod.yml sets it). With
   // realip active nginx appends the resolved client rather than its own peer,
   // so the client is the last entry and 1 is
   // correct even behind Traefik; without it the count is the number of proxies
