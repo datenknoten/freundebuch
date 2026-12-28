@@ -205,10 +205,9 @@ services:
       migrate:
         condition: service_completed_successfully
 
-  # One-shot schema upgrade. The maintainer's deploy.sh migrates before
-  # restarting the stack; third-party self-hosters had a manual step and a
-  # window where new code met an old schema. Uses the compiled migrations
-  # (database/dist) already baked into the backend image.
+  # One-shot schema upgrade. It runs before the backend starts, so new code
+  # never meets an old schema. Uses the compiled migrations (database/dist)
+  # already baked into the backend image.
   migrate:
     image: registry.gitlab.com/datenknoten/freundebuch/backend:${VERSION:-latest}
     container_name: freundebuch-migrate

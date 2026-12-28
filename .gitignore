@@ -31,8 +31,9 @@ hk.local.pkl
 *.swo
 *~
 
-# Locally installed Claude Code skills (not project source)
-.claude/skills/
+# Local AI tooling and design-tool state (not project source)
+.claude/
+.impeccable/
 
 # OS
 .DS_Store

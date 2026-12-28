@@ -10,7 +10,7 @@ set -euo pipefail
 COMPOSE_DIR="${COMPOSE_DIR:-/srv/demo.freundebuch.datenknoten.me}"
 COMPOSE_FILE="${COMPOSE_DIR}/docker-compose.yml"
 
-# Services to start after the wipe (mirrors deploy.sh)
+# Services to start after the wipe (the full stack of docker-compose.prod.yml)
 SERVICES=("nginx" "backend" "mcp-server" "sabredav")
 
 cd "${COMPOSE_DIR}"

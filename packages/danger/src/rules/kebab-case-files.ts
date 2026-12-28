@@ -1,7 +1,7 @@
 import { basename as baseNameOf } from 'node:path';
 
 // Lowercase alphanumeric segments separated by single hyphens. A segment may
-// start with a digit so date-prefixed names (e.g. 2026-06-13-backend-review)
+// start with a digit so date-prefixed names (e.g. 2026-01-01-release-notes)
 // and names like 2fa-setup are valid kebab-case.
 const KEBAB_CASE_STEM = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
@@ -27,16 +27,7 @@ const EXEMPT_BASENAMES: Record<string, true> = { LICENSE: true, Makefile: true, 
 // Dotfiles, Dockerfile variants, and SvelteKit's route files (+page.svelte) and aliases ($lib).
 const EXEMPT_PREFIXES = ['.', 'Dockerfile', '+', '$'] as const;
 
-const IGNORED_DIRS = [
-  'node_modules/',
-  'dist/',
-  '.svelte-kit/',
-  'vendor/',
-  'build/',
-  // Generated impeccable-design artifacts (e.g. timestamped critique files
-  // like 2026-06-14T08-26-30Z__<slug>.md) are not hand-authored source.
-  '.impeccable/',
-] as const;
+const IGNORED_DIRS = ['node_modules/', 'dist/', '.svelte-kit/', 'vendor/', 'build/'] as const;
 
 function isExempt(filePath: string, baseName: string) {
   return (

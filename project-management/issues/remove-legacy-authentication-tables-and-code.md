@@ -169,11 +169,9 @@ Create a migration to:
 - **Phase 1** has no blockers and can proceed immediately
 - **Phase 2** blocks on Phase 1 being complete (to avoid partial states)
 - **Dropping `auth.users`** blocks on SabreDAV and app-passwords being migrated (Phase 2)
-- Related: [Better Auth Production Deployment](./better-auth-production-deployment.md) should be completed before or alongside this work
 
 ---
 
 ## Related Issues
 
-- [Better Auth Production Deployment Checklist](./better-auth-production-deployment.md) — documents the SabreDAV legacy dependency
 - [Epic 18: Better Auth Migration](../epics/epic-18-partial-better-auth-migration.md) — parent epic, cleanup steps outlined in lines 305–309
