@@ -49,9 +49,7 @@ COPY apps/frontend ./apps/frontend
 
 # Build shared package and frontend
 # PUBLIC_API_URL is empty for same-origin requests via nginx proxy
-ARG PUBLIC_SENTRY_DSN=""
 ENV PUBLIC_API_URL=""
-ENV PUBLIC_SENTRY_DSN=${PUBLIC_SENTRY_DSN}
 
 RUN aube --filter @freundebuch/shared run build && \
     aube --filter @freundebuch/frontend run build

@@ -181,9 +181,10 @@ services:
       # Logging
       LOG_LEVEL: ${LOG_LEVEL:-info}
 
-      # The frontend's public Sentry DSN (same value as PUBLIC_SENTRY_DSN at
-      # build time). The /api/sentry-tunnel endpoint forwards only envelopes
-      # for this project; unset, it answers 404.
+      # Browser error reporting: the frontend's public Sentry DSN. When set, the
+      # browser starts Sentry (errors, traces, 10 % session replay) through
+      # /api/sentry-tunnel, and the privacy page lists Sentry. Unset: no browser
+      # Sentry.
       SENTRY_TUNNEL_DSN: ${SENTRY_TUNNEL_DSN:-}
 
       # PostGIS Address Lookup (enable after running OSM import)

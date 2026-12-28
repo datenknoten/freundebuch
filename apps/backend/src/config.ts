@@ -98,7 +98,8 @@ const ConfigSchema = type({
 
   // Sentry (optional)
   'SENTRY_DSN?': 'string',
-  // The frontend's public DSN (PUBLIC_SENTRY_DSN). Unset: the tunnel answers 404.
+  // The frontend's public DSN. Set, /health/ready reports it and the browser
+  // starts Sentry. Unset, no browser starts Sentry and the tunnel answers 404.
   'SENTRY_TUNNEL_DSN?': 'string',
 
   // Address Lookup APIs

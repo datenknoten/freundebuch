@@ -6,7 +6,6 @@ import * as publicEnv from '$env/static/public';
 
 export const ClientConfigSchema = type({
   PUBLIC_API_URL: 'string = ""',
-  'PUBLIC_SENTRY_DSN?': 'string > 0',
   PUBLIC_LOG_LEVEL: type.enumerated(...LOG_LEVELS).default('info'),
   '+': 'delete',
 });

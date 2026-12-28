@@ -168,9 +168,6 @@ FROM shared-builder AS frontend-builder
 COPY apps/frontend ./apps/frontend
 # Build static frontend - PUBLIC_API_URL is empty for same-origin requests
 ENV PUBLIC_API_URL=""
-# Sentry DSN is passed as build arg (optional)
-ARG PUBLIC_SENTRY_DSN=""
-ENV PUBLIC_SENTRY_DSN=${PUBLIC_SENTRY_DSN}
 RUN aube --filter @freundebuch/frontend run build
 
 # ============================================
