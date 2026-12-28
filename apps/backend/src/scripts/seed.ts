@@ -17,7 +17,8 @@ const SALT_ROUNDS = 10;
 const { Pool } = pg;
 
 const DEMO_USER = {
-  email: 'demo@freundebuch.app',
+  // example.com is reserved (RFC 2606), so no mail can reach a third party.
+  email: 'demo@example.com',
   displayName: 'Demo User',
 };
 
