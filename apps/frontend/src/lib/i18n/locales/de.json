@@ -1615,7 +1615,6 @@
     "processing": "Wird verarbeitet …"
   },
   "demo": {
-    "banner": "Dies ist eine öffentliche Demo. Alle Daten werden täglich um 06:00 UTC zurückgesetzt. Kontoeinstellungen, Benachrichtigungen und Foto-Uploads sind abgeschaltet.",
-    "loginDetails": "Zugangsdaten"
+    "banner": "Dies ist eine öffentliche Demo. Alle Daten werden regelmäßig zurückgesetzt. Kontoeinstellungen, Benachrichtigungen und Foto-Uploads sind abgeschaltet."
   }
 }

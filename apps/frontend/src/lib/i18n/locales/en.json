@@ -1615,7 +1615,6 @@
     "processing": "Processing…"
   },
   "demo": {
-    "banner": "This is a public demo. All data resets every day at 06:00 UTC. Account settings, notifications and photo uploads are disabled.",
-    "loginDetails": "Login details"
+    "banner": "This is a public demo. All data is reset regularly. Account settings, notifications and photo uploads are disabled."
   }
 }
