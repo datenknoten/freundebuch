@@ -106,10 +106,12 @@ Vague commit messages make `git log` and release notes useless. Be specific abou
 
 Hooks are managed by [hk](https://hk.jdx.dev), installed automatically by the `mise install` postinstall step (or by `aube install` if hk is already on `PATH`). The hook definitions live in [`hk.pkl`](../hk.pkl). hk replaces the older Husky + lint-staged setup and runs steps in parallel with read/write file locking.
 
+With Git 2.54 or newer, hk registers the hooks in `.git/config` and removes its older scripts from `.git/hooks/`. With an older Git, it writes scripts to `.git/hooks/`. When a hook fails with an unknown `hk` option, a different hk version installed it: run `mise install` and reinstall the hooks.
+
 To install (or reinstall) the hooks manually:
 
 ```bash
-mise run hk install --mise   # or: hk install --mise
+mise run hooks:install
 ```
 
 Set `HK=0` on a single command to bypass hooks (e.g. `HK=0 git commit ...`). Reach for this only as a last resort.

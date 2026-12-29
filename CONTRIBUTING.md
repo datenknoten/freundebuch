@@ -56,7 +56,7 @@ Freundebuch follows a **trunk-based development** model. Keep branches short-liv
 
 ```bash
 # Prerequisites: PostgreSQL 18+ (or Docker), PHP 8.4 + Composer 2 (for sabredav),
-# plus mise (https://mise.jdx.dev). mise installs node, aube, hk, and pkl
+# plus mise (https://mise.jdx.dev). mise installs node, aube, and hk
 # at the versions pinned in mise.toml.
 
 git clone git@gitlab.com:datenknoten/freundebuch.git

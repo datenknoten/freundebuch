@@ -8,7 +8,7 @@
 // installed hooks run via `mise x` so contributors who haven't activated
 // mise in their shell still get the right versions.
 
-amends "package://github.com/jdx/hk/releases/download/v1.9.2/hk@1.9.2#/Config.pkl"
+amends "package://github.com/jdx/hk/releases/download/v2.19.0/hk@2.19.0#/Config.pkl"
 
 local biomeGlobs = List(
   "*.js",

@@ -15,7 +15,7 @@ This project follows **trunk-based development**:
 Tool versions are managed by [mise](https://mise.jdx.dev). With mise installed and activated in your shell, two commands bootstrap everything:
 
 ```bash
-mise install        # installs node, aube, hk, pkl (versions pinned in mise.toml)
+mise install        # installs node, aube, hk (versions pinned in mise.toml)
 aube install        # installs JS dependencies from aube-lock.yaml
 ```
 

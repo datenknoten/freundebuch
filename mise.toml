@@ -21,11 +21,8 @@ node = "24.9.0"
 # composer = "2"
 
 # Git hook manager and project linter — https://hk.jdx.dev
-hk = "1.9.2"
-# Pkl CLI is required by hk to evaluate `hk.pkl`.
-# Set HK_PKL_BACKEND=pklr (in mise.local.toml or your shell) to use hk's
-# built-in evaluator and skip installing pkl entirely.
-pkl = "0.29.1"
+# Keep the version in the `amends` line of hk.pkl in lockstep.
+hk = "2.19.0"
 
 [env]
 # Wrap git hooks with `mise x` so the right tool versions are on PATH even
