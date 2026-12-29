@@ -131,7 +131,9 @@ freundebuch.example.com {
 - **Traefik.** Add the overlay, which needs Docker Compose 2.24.4 or newer. It
   attaches nginx to the external `traefik` network, sets the router labels and
   publishes no port. `NGINX_REAL_IP_FROM` is then required: the CIDR of the
-  `traefik` network.
+  `traefik` network. The overlay expects the entrypoints `web` and `websecure`,
+  the certificate resolver `letsencrypt` and the external network `traefik`.
+  Edit its labels if your Traefik uses other names.
 
   ```bash
   curl -fsSLO https://gitlab.com/datenknoten/freundebuch/-/raw/main/docker-compose.traefik.yml

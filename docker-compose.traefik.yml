@@ -1,5 +1,6 @@
 # Traefik overlay for docker-compose.prod.yml (needs Docker Compose 2.24.4+):
 #   docker compose -f docker-compose.prod.yml -f docker-compose.traefik.yml up -d
+# Expects a Traefik with the entrypoints "web" and "websecure", the certificate resolver "letsencrypt" and the external network "traefik"; edit the labels if yours differ.
 services:
   nginx:
     ports: !reset []
@@ -19,9 +20,9 @@ services:
       # HTTP to HTTPS redirect
       - "traefik.http.routers.freundebuch-http.rule=Host(`${PUBLIC_HOST:?set PUBLIC_HOST to your bare domain, e.g. freundebuch.example.com}`)"
       - "traefik.http.routers.freundebuch-http.entrypoints=web"
-      - "traefik.http.routers.freundebuch-http.middlewares=https-redirect"
-      - "traefik.http.middlewares.https-redirect.redirectscheme.scheme=https"
-      - "traefik.http.middlewares.https-redirect.redirectscheme.permanent=true"
+      - "traefik.http.routers.freundebuch-http.middlewares=freundebuch-https-redirect"
+      - "traefik.http.middlewares.freundebuch-https-redirect.redirectscheme.scheme=https"
+      - "traefik.http.middlewares.freundebuch-https-redirect.redirectscheme.permanent=true"
 
 networks:
   traefik:
