@@ -25,7 +25,7 @@ You grant to the Licensee a simple (non-exclusive) right of use (einfaches Nutzu
 
 As far as the law permits without written form, the right also covers types of use that are unknown today (§ 31a UrhG).
 
-The Licensee may grant further rights of use to third parties (Unterlizenzen) on terms of his choice, including open source licenses. The Licensee may also transfer the rights under this agreement to third parties. You consent to both (§§ 34, 35 UrhG). Every recipient of software that the Licensee distributes receives the same rights of use, except the right to grant sublicenses and to transfer.
+The Licensee may grant further rights of use to third parties (Unterlizenzen) on terms of his choice, including open source licenses. The Licensee may also transfer the rights under this agreement to third parties. You consent to both (§§ 34, 35 UrhG). Every recipient of software that the Licensee distributes receives rights of use in Your Contributions under the license terms under which the Licensee distributes that software.
 
 You keep the copyright (Urheberrecht) in Your Contributions; German law does not permit its transfer (§ 29 Abs. 1 UrhG). You keep all rights that this agreement does not grant. You can still use Your Contributions in any other way, including under other licenses.
 
