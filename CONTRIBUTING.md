@@ -39,14 +39,14 @@ Before your first merge request can be merged, you sign the [Contributor License
 **How to sign:**
 
 1. Read [CLA.md](CLA.md).
-2. In your first merge request, append an entry for yourself to [`cla/signatures.yml`](cla/signatures.yml). List every e-mail address that you author or co-author commits with.
-3. Commit the entry. That commit is your signature.
+2. In your first merge request, append an entry for yourself to [`cla/signatures.yml`](cla/signatures.yml). List every e-mail address that you author, commit or co-author commits with.
+3. Commit the entry yourself, with an address that the entry lists. That commit is your signature. Nobody can sign for another person: each co-author commits their own entry.
 
-The `danger` job checks the address of every commit author and every `Co-authored-by` trailer against `cla/signatures.yml`. If an address is missing, the job fails and posts an entry that you can copy. Later merge requests need no new entry. If you start to use a new e-mail address, add it to your existing entry.
+The `danger` job checks the address of every commit author, every committer and every `Co-authored-by` trailer against `cla/signatures.yml`. It also checks that each new entry was committed by its owner and that no existing entry was changed. If an address is missing, the job fails and posts a template for the entry. Later merge requests need no new entry. If you start to use a new e-mail address, add it to your existing entry.
 
 **Employers:** If your employer has rights to your work, make sure that your employer allows the contribution, or let your employer sign the CLA itself. A company signs with one entry that names the company and lists the addresses of the persons who contribute on its behalf.
 
-**Merge requests from forks:** A pipeline that runs in your fork does not run the `danger` job. Before the merge, a maintainer runs the pipeline in the parent project. That pipeline checks the CLA.
+**Merge requests from forks:** A pipeline that runs in your fork does not run the `danger` job. Before the merge, a maintainer runs the pipeline in the parent project. That pipeline checks the CLA. That pipeline runs the CI configuration and the Danger rules from your branch. The maintainer reviews changes to `.gitlab-ci.yml`, `.gitlab/pipeline/`, `dangerfile.ts`, `packages/danger/` and `cla/signatures.yml` before starting it.
 
 ## Merge Request Workflow
 

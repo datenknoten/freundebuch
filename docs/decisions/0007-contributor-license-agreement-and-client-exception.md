@@ -61,8 +61,9 @@ and archived, and EasyCLA is made for Linux Foundation projects.
 * A contributor signs with a commit that adds an entry to `cla/signatures.yml`, not with a
   checkbox in the merge request. The description of a merge request stays editable and applies
   to one merge request only. The commit is permanent and covers all later contributions.
-* The `danger` job checks every commit author and every `Co-authored-by` address against the
-  signature file. The exempt addresses (Tim, the bots, Claude) are kept in the rule
+* The `danger` job checks every commit author, committer and `Co-authored-by` address against the
+  signature file, accepts only appended entries, and requires that each new entry is committed by
+  an address that it lists. The exempt addresses (Tim, the bots, Claude) are kept in the rule
   (`packages/danger/src/rules/cla-signatures.ts`), not in the signature file.
 * `LICENSE.md` gets a section 7 "Client Exception", modeled on the application exception of
   Twenty. A program that uses Freundebuch only through the HTTP API, the MCP server, CardDAV or

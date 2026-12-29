@@ -4,7 +4,7 @@ Version 1.0, 2026-11-22
 
 Thank you for your interest in contributing to Freundebuch. This agreement states the rights that You grant when You Submit a Contribution. You keep the copyright in Your Contributions. You grant rights of use (Nutzungsrechte) for them.
 
-To accept this agreement, add an entry for yourself to [`cla/signatures.yml`](cla/signatures.yml) in your first merge request. The commit that adds the entry is your declaration of acceptance. You sign once. The agreement then covers all Your Contributions. [CONTRIBUTING.md](CONTRIBUTING.md#contributor-license-agreement) explains the steps.
+To accept this agreement, add an entry for yourself to [`cla/signatures.yml`](cla/signatures.yml) in your first merge request. The commit that adds the entry is your declaration of acceptance. Commit the entry yourself, with an e-mail address that the entry lists. Nobody can sign for another person. You sign once. The agreement then covers all Your Contributions. [CONTRIBUTING.md](CONTRIBUTING.md#contributor-license-agreement) explains the steps.
 
 ## 1. Definitions
 

@@ -40,12 +40,12 @@ checks:
     # Runs before the tests on purpose: it produces packages/shared/dist, which the
     # frontend suite imports through the $shared alias.
     - aube build
-    # Per workspace rather than `--recursive run test`: danger needs both clover
-    # reports as artifacts. Only @freundebuch/danger is dropped (its test is a no-op).
+    # Per workspace rather than `--recursive run test`: danger needs both clover reports as artifacts.
     - aube --filter @freundebuch/frontend run test:coverage
     - aube --filter @freundebuch/backend run test:coverage
     - aube --filter @freundebuch/mcp-server run test
     - aube --filter @freundebuch/shared run test
+    - aube --filter @freundebuch/danger run test
   artifacts:
     paths:
       - apps/frontend/coverage/clover.xml
@@ -156,6 +156,9 @@ danger:
     # project CI variables (no DANGER_GITLAB_API_TOKEN), and the fork controls its CI
     # config, so its CLA check would prove nothing. For a fork MR a maintainer runs the
     # pipeline in the parent project (the "Run pipeline" button on the MR) before merging.
+    # That pipeline runs the CI config and the Danger rules from the fork's branch with this
+    # project's variables, so review changes to .gitlab-ci.yml, .gitlab/pipeline/,
+    # dangerfile.ts, packages/danger/ and cla/signatures.yml before you start it.
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_PROJECT_PATH == "datenknoten/freundebuch"
   variables:
     # Danger diffs against the target branch.
