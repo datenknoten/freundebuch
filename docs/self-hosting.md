@@ -319,9 +319,13 @@ docker compose -f docker-compose.prod.yml up -d
 `up -d` runs `migrate` to completion before starting the new backend.
 
 Starting with the release after 6.0.0, registration closes once an account
-exists, and `DISABLE_SIGNUP` is ignored. Set `ALLOW_SIGNUP=true` to keep
-registration open. `docker-compose.prod.yml` no longer contains the Traefik
-setup: Traefik users must add `-f docker-compose.traefik.yml` to every command.
+exists, and `DISABLE_SIGNUP` is ignored. Download `docker-compose.prod.yml`
+again before you upgrade: older copies do not pass `ALLOW_SIGNUP` to the
+backend. Set `ALLOW_SIGNUP=true` to keep registration open. Without the Traefik
+overlay, delete `NGINX_REAL_IP_FROM` from `.env`: the old value was the CIDR of
+the `traefik` network and overrides the new default for a proxy on the same
+host. `docker-compose.prod.yml` no longer contains the Traefik setup: Traefik
+users must add `-f docker-compose.traefik.yml` to every command.
 
 Two migrations refuse to run on data they cannot interpret rather than guessing:
 `1779668000000_lowercase-emails` aborts if two accounts differ only in email
