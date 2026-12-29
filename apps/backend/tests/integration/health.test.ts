@@ -15,7 +15,13 @@ import { UsersService } from '../../src/services/users.service.js';
 import type { AppContext } from '../../src/types/context.js';
 import { isInternalRequest } from '../../src/utils/is-internal-request.js';
 import { TEST_ENV } from '../helpers/test-env.js';
-import { type AuthTestContext, ignorePoolError, setupAuthTestSuite } from './auth.helpers.js';
+import {
+  type AuthTestContext,
+  createTestUser,
+  ignorePoolError,
+  setupAuthTestSuite,
+  truncateUserData,
+} from './auth.helpers.js';
 
 // Requests through app.fetch carry no peer address, so every case is
 // anonymous unless it opts into the internal view.
@@ -168,6 +174,53 @@ describe('/health', () => {
       const body = parseWith(PublicReadinessSchema, await response.json());
 
       expect(body).toMatchObject(capability);
+    });
+
+    it('reports sign-up closed once an account exists', async () => {
+      const context = getContext();
+      const config = loadConfig({
+        ...TEST_ENV,
+        DATABASE_URL: context.config.DATABASE_URL,
+        UPLOAD_DIR,
+        ALLOW_SIGNUP: 'false',
+      });
+      await truncateUserData(context.pool);
+
+      const { app: emptyApp } = healthAppWith({ ...context, config });
+      const before = await emptyApp.fetch(new Request('http://localhost/health/ready'));
+      expect(parseWith(PublicReadinessSchema, await before.json()).signupEnabled).toBe(true);
+
+      await createTestUser(context.pool, 'health-gate@example.com', 'x');
+      // The readiness cache is per app.
+      const { app: closedApp } = healthAppWith({ ...context, config });
+      const after = await closedApp.fetch(new Request('http://localhost/health/ready'));
+      expect(parseWith(PublicReadinessSchema, await after.json()).signupEnabled).toBe(false);
+    });
+
+    it('reports sign-up closed when the account lookup fails', async () => {
+      const context = getContext();
+      const config = loadConfig({
+        ...TEST_ENV,
+        DATABASE_URL: context.config.DATABASE_URL,
+        UPLOAD_DIR,
+        ALLOW_SIGNUP: 'false',
+      });
+      const failingPool = new pg.Pool({
+        connectionString: 'postgresql://invalid:5432/invalid',
+        connectionTimeoutMillis: 1000,
+      });
+      // Expected while the pool fails to connect.
+      failingPool.on('error', ignorePoolError);
+      const { app } = healthAppWith({ ...context, config }, failingPool);
+
+      const response = await app.fetch(new Request('http://localhost/health/ready'));
+      const body = parseWith(PublicReadinessSchema, await response.json());
+
+      expect(response.status).toBe(503);
+      expect(body.signupEnabled).toBe(false);
+
+      // Ending an already-failed pool may reject; that is expected.
+      await failingPool.end().catch(ignorePoolError);
     });
 
     it('reports the dependency checks to internal callers', async () => {

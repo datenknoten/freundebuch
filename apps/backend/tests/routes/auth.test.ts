@@ -38,43 +38,50 @@ function renderError(err: Error, c: Context<AppContext>) {
   return c.json(body, status as ContentfulStatusCode);
 }
 
-// These tests validate the auth route structure and custom endpoints (/me, /preferences).
-// Better Auth handler endpoints (sign-up, sign-in, sign-out, etc.) are tested
-// via integration tests that run against a real database.
+function buildApp(options: { allowSignup: boolean }) {
+  const app = new Hono<AppContext>();
+  const logger = pino({ level: 'silent' });
+  const resetCache = vi.fn();
+
+  app.use('*', async (c, next) => {
+    c.set('logger', logger);
+    await next();
+  });
+
+  app.route(
+    '/api/auth',
+    createAuthRoutes({
+      auth: FAKE_AUTH,
+      usersService: new UsersService({
+        db: FAKE_DB,
+        logger,
+        // The auth routes under test never create a self-profile.
+        friendsService: {} as FriendsService,
+        allowSignup: options.allowSignup,
+      }),
+      readinessService: { resetCache },
+      authMiddleware: createAuthMiddleware({ auth: FAKE_AUTH }),
+      passkeyListRateLimitMiddleware: createRateLimitMiddleware({
+        config: loadConfig({ ...TEST_ENV }),
+        limiter: 'passkeyList',
+      }),
+    }),
+  );
+
+  app.onError(renderError);
+  return { app, resetCache };
+}
+
+// These tests validate the auth route structure, the custom endpoints (/me,
+// /preferences) and the sign-up gate in front of Better Auth. The Better Auth
+// endpoints themselves (sign-up, sign-in, sign-out, etc.) are tested via
+// integration tests that run against a real database.
 
 describe('auth routes', () => {
   let app: Hono<AppContext>;
-  let logger: pino.Logger;
 
   beforeAll(() => {
-    app = new Hono<AppContext>();
-    logger = pino({ level: 'silent' });
-
-    app.use('*', async (c, next) => {
-      c.set('logger', logger);
-      await next();
-    });
-
-    app.route(
-      '/api/auth',
-      createAuthRoutes({
-        auth: FAKE_AUTH,
-        usersService: new UsersService({
-          db: FAKE_DB,
-          logger,
-          // The auth routes under test never create a self-profile.
-          friendsService: {} as FriendsService,
-          allowSignup: true,
-        }),
-        authMiddleware: createAuthMiddleware({ auth: FAKE_AUTH }),
-        passkeyListRateLimitMiddleware: createRateLimitMiddleware({
-          config: loadConfig({ ...TEST_ENV }),
-          limiter: 'passkeyList',
-        }),
-      }),
-    );
-
-    app.onError(renderError);
+    app = buildApp({ allowSignup: true }).app;
   });
 
   beforeEach(() => {
@@ -129,6 +136,38 @@ describe('auth routes', () => {
 
       expect(mockHandler).toHaveBeenCalled();
       expect(res.status).toBe(200);
+    });
+  });
+
+  describe('POST /api/auth/sign-up/email with ALLOW_SIGNUP=false', () => {
+    const SIGN_UP_REQUEST = {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'a@example.com', password: 'password123', name: 'A' }),
+    };
+
+    it('answers 403 without calling Better Auth when an account exists', async () => {
+      mockQuery.mockResolvedValue({ rows: [{ has_any_user: true }] });
+      const { app: closedApp, resetCache } = buildApp({ allowSignup: false });
+
+      const res = await closedApp.request('/api/auth/sign-up/email', SIGN_UP_REQUEST);
+
+      expect(res.status).toBe(403);
+      expect(parseWith(ErrorResponseSchema, await res.json()).code).toBe('SIGNUP_DISABLED');
+      expect(mockHandler).not.toHaveBeenCalled();
+      expect(resetCache).not.toHaveBeenCalled();
+    });
+
+    it('registers the first account and drops the readiness cache', async () => {
+      mockQuery.mockResolvedValue({ rows: [{ has_any_user: false }] });
+      mockHandler.mockResolvedValue(new Response('{}', { status: 200 }));
+      const { app: emptyApp, resetCache } = buildApp({ allowSignup: false });
+
+      const res = await emptyApp.request('/api/auth/sign-up/email', SIGN_UP_REQUEST);
+
+      expect(res.status).toBe(200);
+      expect(mockHandler).toHaveBeenCalledOnce();
+      expect(resetCache).toHaveBeenCalledOnce();
     });
   });
 });

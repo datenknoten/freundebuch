@@ -2,6 +2,7 @@ import { type PreferencesResponse, UserPreferencesSchema } from '@freundebuch/sh
 import { Hono, type MiddlewareHandler } from 'hono';
 import type { Auth } from '../lib/auth.js';
 import { getAuthUser } from '../middleware/auth.js';
+import type { ReadinessService } from '../services/readiness.service.js';
 import type { UsersService } from '../services/users.service.js';
 import type { AppContext } from '../types/context.js';
 import { parseBody } from '../utils/parse-body.js';
@@ -9,12 +10,14 @@ import { parseBody } from '../utils/parse-body.js';
 export interface AuthRoutesOptions {
   auth: Auth;
   usersService: UsersService;
+  readinessService: Pick<ReadinessService, 'resetCache'>;
   authMiddleware: MiddlewareHandler<AppContext>;
   passkeyListRateLimitMiddleware: MiddlewareHandler<AppContext>;
 }
 
 export function createAuthRoutes(options: AuthRoutesOptions) {
-  const { auth, usersService, authMiddleware, passkeyListRateLimitMiddleware } = options;
+  const { auth, usersService, readinessService, authMiddleware, passkeyListRateLimitMiddleware } =
+    options;
   const app = new Hono<AppContext>();
 
   // Better Auth handles sign-in/email, sign-up/email, sign-out,
@@ -36,6 +39,12 @@ export function createAuthRoutes(options: AuthRoutesOptions) {
     // request stays a pure passthrough.
     if (path === '/api/auth/sign-up/email') {
       await usersService.assertSignupAllowed();
+      const response = await auth.handler(c.req.raw);
+      // The first account closes registration; /health/ready must not report it open for 5 s more.
+      if (response.ok === true) {
+        readinessService.resetCache();
+      }
+      return response;
     }
 
     return auth.handler(c.req.raw);

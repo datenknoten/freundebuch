@@ -101,7 +101,7 @@ export class ReadinessService {
     }
   }
 
-  /** Drops the memoised readiness body. For tests that change the environment. */
+  /** Drops the memoised readiness body: after a sign-up, which can close registration, and in tests that change the environment. */
   public resetCache() {
     this.cachedReadiness = null;
   }
