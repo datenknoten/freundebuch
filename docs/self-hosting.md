@@ -189,7 +189,7 @@ All variables that matter in production:
 | `SMTP_FROM` | no | Envelope sender, e.g. `Freundebuch <no-reply@example.com>`. Defaults to `no-reply@<FRONTEND_URL host>`, which many relays reject — set it |
 | `SMTP_SECURE` | no | `true` for implicit TLS (port 465). `false` (default) connects in the clear and upgrades via STARTTLS, which is what 587 expects. The upgrade is mandatory unless `SMTP_HOST` is `localhost`, `127.0.0.1` or `::1`: a relay that cannot do STARTTLS makes the send fail |
 | `ALLOW_SIGNUP` | no | `false` by default: the first account can register, then registration closes. `POST /api/auth/sign-up/email` returns 403 `SIGNUP_DISABLED` and the frontend hides the register link. `true` keeps registration open. Existing accounts are unaffected |
-| `DEMO_MODE` | no | For a public demo with one shared account. `true` shows a banner and refuses with 403 `DEMO_MODE`: changes to the password, email and account, account deletion, session revocation, password reset and verification mails, passkey registration, change and removal, creating, changing and testing notification channels, and photo uploads |
+| `DEMO_MODE` | no | For a public demo with one shared account. `true` shows a banner and refuses with 403 `DEMO_MODE`: registration, changes to the password, email and account, account deletion, the session list, session revocation, password reset and verification mails, passkey registration, change and removal, creating, changing and testing notification channels, and photo uploads. The banner says that the data resets regularly; install a reset job such as `scripts/demo-reset.sh` yourself |
 
 ### nginx
 

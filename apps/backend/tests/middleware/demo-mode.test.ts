@@ -23,6 +23,8 @@ describe('demoModeMiddleware', () => {
   });
 
   it.each([
+    ['POST', '/api/auth/sign-up/email'],
+    ['GET', '/api/auth/list-sessions'],
     ['POST', '/api/auth/change-password'],
     ['POST', '/api/auth/change-password/'],
     ['GET', '/api/auth/delete-user/callback'],

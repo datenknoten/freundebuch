@@ -10,16 +10,17 @@ interface BlockedRequest {
 
 /**
  * Every visitor of a public demo shares one account. Blocked is what would lock
- * the others out of it (credentials, sessions), reach third parties
- * (notification channels) or store arbitrary files (photos). Sign-in, sign-out,
- * app passwords, preferences and all friend, circle and encounter data stay
- * allowed, because visitors must be able to try the product; the daily reset
- * clears those.
+ * the others out of it (credentials, sessions), registration and the session
+ * list, which shows the browsers and sign-in times of other visitors, and what
+ * would reach third parties (notification channels) or store arbitrary files
+ * (photos). Sign-in, sign-out, app passwords, preferences and all friend,
+ * circle and encounter data stay allowed, because visitors must be able to try
+ * the product; the regular reset clears those.
  */
 const BLOCKED_REQUESTS: readonly BlockedRequest[] = [
   {
     methods: 'any',
-    path: /^\/api\/auth\/(change-password|change-email|update-user|delete-user(\/.*)?|revoke-session|revoke-sessions|revoke-other-sessions|request-password-reset|reset-password(\/.*)?|send-verification-email)$/,
+    path: /^\/api\/auth\/(sign-up\/email|change-password|change-email|update-user|delete-user(\/.*)?|list-sessions|revoke-session|revoke-sessions|revoke-other-sessions|request-password-reset|reset-password(\/.*)?|send-verification-email)$/,
   },
   {
     methods: 'any',
