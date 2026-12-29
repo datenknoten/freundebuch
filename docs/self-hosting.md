@@ -165,7 +165,7 @@ All variables that matter in production:
 
 | Variable | Required | Notes |
 |----------|----------|-------|
-| `DATABASE_URL` | no (compose) | Set by compose from `POSTGRES_*`; set it only for an external database. Must start with `postgres://` or `postgresql://`; validated at boot |
+| `DATABASE_URL` | no (compose) | Set by compose from `POSTGRES_*`. For an external database, set it to that database's URL; it then also reaches `migrate`, `mcp-server`, `sabredav` and `osm-import`. Compose still requires `POSTGRES_PASSWORD` (any value) and still starts the bundled `postgres` container, which then stays unused. Must start with `postgres://` or `postgresql://`; validated at boot |
 | `BETTER_AUTH_SECRET` | yes | **At least 32 characters**, and it must not contain `change-this`, `your-secret`, or `REPLACE` — the config schema rejects placeholder secrets outright. `openssl rand -base64 48` is fine. Not rotatable without user-visible loss — see [Rotating `BETTER_AUTH_SECRET`](#rotating-better_auth_secret) |
 | `ENV` | yes | `production`. This is the one the backend's config reads; leaving it unset silently gives you development behaviour (pretty-printed logs, `development` as the Sentry environment, password-reset URLs written to the debug log) |
 | `NODE_ENV` | yes | `production`. Separate from `ENV` and **not interchangeable with it**: `NODE_ENV` is Node's own switch, which package managers use to prune devDependencies and libraries use to pick dev-only warnings and slow paths. Set both |

@@ -286,7 +286,7 @@ services:
     profiles:
       - import  # Only runs when explicitly requested
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-freundebuch}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-freundebuch}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-freundebuch}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-freundebuch}}
     volumes:
       - osm_data:/app/data  # Persist downloaded PBF files
     networks:
