@@ -8,9 +8,9 @@ As an additional permission under section 7 of the GNU Affero General Public Lic
 
 1. Definitions.
 
-   "Freundebuch" means the software made available in this repository under the AGPLv3.
+   "Freundebuch" means the software made available in the repository at <https://gitlab.com/datenknoten/freundebuch> under the AGPLv3.
 
-   "Interfaces" means the interfaces that Freundebuch exposes to other programs: the HTTP API under the path `/api`, served by `apps/backend`; the tools of the Model Context Protocol server in `apps/mcp-server`; the CardDAV and CalDAV endpoints served by `apps/sabredav`; and the vCard and iCalendar formats in which Freundebuch exports data.
+   "Interfaces" means the interfaces that Freundebuch exposes to other programs: the HTTP API under the path `/api`; the health endpoints under `/health`; the discovery documents under `/.well-known`; the Model Context Protocol server at `/mcp` and its tools; the CardDAV and CalDAV endpoints that Freundebuch provides; and the vCard and iCalendar formats in which Freundebuch exports data.
 
    "Client" means a work that interacts with Freundebuch only through the Interfaces and that does not otherwise incorporate or modify the source code of Freundebuch.
 
