@@ -54,14 +54,16 @@ Images: amd64 and arm64, on `registry.gitlab.com/datenknoten/freundebuch`, signe
 
 - **No "you have not talked to X for a while" reminders.** Planned ([epic 3](project-management/epics/epic-03-planned-reminder-system.md)); today you get the birthday digest.
 - **No CalDAV birthday calendar.** Planned ([epic 6](project-management/epics/epic-06-partial-caldav-carddav-interface.md)).
-- **No file import or full export.** Contacts move in and out through CardDAV; back up everything with `pg_dump` ([epic 7](project-management/epics/epic-07-planned-import-export.md)).
+- **No file import or full export.** Contacts move in and out through CardDAV; back up the database with `pg_dump` and the uploads volume ([Backups](docs/self-hosting.md#backups)) ([epic 7](project-management/epics/epic-07-planned-import-export.md)).
 - **No shared address book between accounts.** Planned ([epic 16](project-management/epics/epic-16-planned-multi-user-workspaces.md)).
 - **No OIDC or SSO login.**
 - **Only English and German.**
 
 ## External services
 
-- Address search and geocoding use the public OpenStreetMap Nominatim and Overpass APIs, unless you [import OpenStreetMap data locally](docs/postgis-address-autocomplete.md).
+- Address search and geocoding use the public OpenStreetMap Nominatim and Overpass APIs. With [imported OpenStreetMap data](docs/postgis-address-autocomplete.md), the backend asks its own database first for addresses in Germany, Austria and Switzerland. Other addresses, and addresses that the local data does not find, still go to the public APIs.
+- The browser loads map tiles directly from the OpenStreetMap tile servers (`tile.openstreetmap.org`) when a page shows a map.
+- A notification channel that a user adds sends the birthday digest to that service (Telegram, Matrix or Discord).
 - Error reporting to Sentry is off. It starts only when the operator sets `SENTRY_DSN` (backend) or `SENTRY_TUNNEL_DSN` (browser).
 - There is no other telemetry.
 

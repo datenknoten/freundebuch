@@ -7,8 +7,10 @@ date: 2026-11-22
 
 ## Context and Problem Statement
 
-All code in this repository so far comes from Tim Schumacher, plus the release and update bots
-and Claude as author or co-author. Tim can therefore still change the license alone. After the
+All commits in this repository so far come from Tim Schumacher, plus the release and update bots
+and Claude as author or co-author, apart from vendored third-party code under MIT and BSD
+licenses (`apps/sabredav/vendor`, `apps/frontend/src/lib/editor/inline-preview`).
+Tim can therefore still change the license alone. After the
 first outside contribution without a contributor license agreement (CLA), every license change
 needs the consent of that contributor.
 

@@ -26,7 +26,7 @@ The crucial context: **when Freundebuch started, Monica had stopped moving. In l
 
 The first version of this comparison (June 2026) called Monica **effectively dormant**, and that was true at the time: the last commit to `main` was August 30, 2025, there was no announcement and no new maintainer, and the hosted SaaS at monicahq.com stayed live. The resumed development changes that picture; this section was revised on 28 Dec 2026 to reflect it.
 
-**Why Freundebuch exists: CardDAV sync with iOS.** The main reason to start Freundebuch was a Monica bug, not Monica's activity level. With Monica's CardDAV, iOS shows contacts several times, and every edit on the phone adds another copy ([monicahq/monica#6073](https://github.com/monicahq/monica/issues/6073), opened March 2022 against v3.7.0). The only workaround was to turn the contacts account off and on in iOS, and it did not help everyone. In November 2026 the maintainers closed the issue as "not planned", because v4 no longer receives active development. Freundebuch treats reliable two-way sync with Apple Contacts as a core requirement: its CardDAV server handles Apple's grouped properties, labels, group cards and inline photos, and its tests cover these cases.
+**Why Freundebuch exists: CardDAV sync with iOS.** The main reason to start Freundebuch was a Monica bug, not Monica's activity level. With Monica's CardDAV, iOS shows contacts several times, and every edit on the phone adds another copy ([monicahq/monica#6073](https://github.com/monicahq/monica/issues/6073), opened March 2022 against v3.7.0). The workaround in the thread was to turn the contacts account off and on in iOS, and it did not help everyone. In March 2026 a user posted a root-cause analysis and an unofficial patch for v4.1.2 in the same thread. In November 2026 the maintainers closed the issue as "not planned", because v4 no longer receives active development. Freundebuch treats reliable two-way sync with Apple Contacts as a core requirement: its CardDAV server handles Apple's grouped properties, labels, group cards and inline photos, and its tests cover these cases.
 
 There was no automated migration path from v4 to v5. v6 has one: it [imports a Monica 4 export](https://github.com/monicahq/monica/blob/main/docs/portal/en/2-start-here/5-move-from-monica-classic.md).
 
@@ -44,9 +44,8 @@ Sources (all re-verified 2026-12-28): [project update (#6626)](https://github.co
 | **CardDAV sync depth** | vCard 4.0 with custom extensions for met info, interests, and social profiles; per-device app passwords; explicit handling and tests for Apple Contacts formats | CardDAV exists, but iOS duplicates contacts on every phone-side edit ([#6073](https://github.com/monicahq/monica/issues/6073), closed as "not planned" for v4 in Nov 2026); not compared again against the v6 previews |
 | **Met info as first-class data** | How/where/when/context of meeting someone, synced via vCard | A shallower "how you met" field |
 | **Professional history** | Full employment history as a sub-resource (positions, companies, dates) | A job title and company snapshot |
-| **Modern authentication** | Passkeys/WebAuthn via Better Auth, app-specific passwords | Standard Laravel session auth; the v6 previews add [passkeys](https://github.com/monicahq/monica/blob/main/docs/portal/en/10-your-account-and-security/4-sign-in-with-a-passkey.md) |
 | **Geospatial features** | PostGIS-backed address autocomplete (OpenStreetMap/Overpass), maps via Leaflet | Plain address strings |
-| **AI integration** | Built-in MCP server for AI assistant access | No built-in AI, as a privacy stance; the v6 previews add an [MCP server](https://github.com/monicahq/monica#main-features) |
+| **AI integration** | Built-in MCP server for AI assistant access | No built-in AI in v4 and v5; the v6 previews add an [MCP server](https://github.com/monicahq/monica#main-features), and monicahq.com offers official Claude and ChatGPT plugins |
 | **Development momentum** | Weekly releases, semantic-release automation, strict TypeScript, type-safe SQL via PgTyped | Active again since late 2026 (v6 previews), but no stable release since May 2024 |
 | **No version schism** | One codebase with continuous migrations | v4 stable, v5 never left beta, v6 in preview |
 
@@ -77,6 +76,7 @@ Everything in this list is something Monica shipped years ago and we have only p
 - **Philosophy:** Freundebuch leans into the warm German "Freundebuch" tradition - encounters are first-class history objects and the language is personal ("Friend", "Circle", "Collective"). Monica v5 is repositioning toward "documenting your life" with the journal at the center.
 - **License:** Both AGPL-3.0.
 - **Database:** PostgreSQL + PostGIS vs. MySQL-primary.
+- **Authentication:** Both support WebAuthn. Freundebuch signs in with passkeys through Better Auth and gives each CardDAV device its own app password. Monica v4 ships WebAuthn support, the v5 betas offer sign-in with a security key, and the v6 previews document [passkeys](https://github.com/monicahq/monica/blob/main/docs/portal/en/10-your-account-and-security/4-sign-in-with-a-passkey.md).
 - **Localization:** We ship German and English; Monica supports more languages.
 - **Frontend:** SvelteKit with SSR vs. Vue + Inertia.js.
 
