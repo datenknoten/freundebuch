@@ -19,7 +19,6 @@ import SessionExpiredModal from '$lib/components/SessionExpiredModal.svelte';
 import Fab from '$lib/components/ui/Fab.svelte';
 import { createAppContext } from '$lib/create-app-context.js';
 import { createI18n } from '$lib/i18n/i18n.js';
-import { startSentryIfConfigured } from '$lib/sentry.js';
 import KeyboardShortcuts from '$lib/shortcuts/KeyboardShortcuts.svelte';
 import type { LayoutData } from './$types';
 
@@ -47,7 +46,6 @@ const session = appContext.stores.session;
 const i18n = createI18n();
 
 async function initializeApp() {
-  void startSentryIfConfigured(appContext.stores.instance);
   // Auth first: its user preferences pick the initial locale.
   const user = await auth.initialize();
   await locale.initialize(user?.preferences?.language);

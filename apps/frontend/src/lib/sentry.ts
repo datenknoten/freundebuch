@@ -1,6 +1,6 @@
 import * as Sentry from '@sentry/sveltekit';
 import { dev } from '$app/environment';
-import type { InstanceStore } from './stores/instance.js';
+import { probeInstance } from './instance-probe.js';
 
 function startSentry(dsn: string) {
   Sentry.init({
@@ -34,10 +34,14 @@ function startSentry(dsn: string) {
 }
 
 /** Starts browser Sentry once, and only when the operator set SENTRY_TUNNEL_DSN on the backend. */
-export async function startSentryIfConfigured(instance: InstanceStore) {
-  const info = await instance.load();
-  if (info.sentryDsn === undefined || Sentry.isInitialized() === true) {
+export async function startSentryIfConfigured() {
+  const result = await probeInstance();
+  if (
+    result.ok === false ||
+    result.info.sentryDsn === undefined ||
+    Sentry.isInitialized() === true
+  ) {
     return;
   }
-  startSentry(info.sentryDsn);
+  startSentry(result.info.sentryDsn);
 }
