@@ -119,7 +119,7 @@ const i18n = createI18n();
 			</p>
 			<ul class="list-disc pl-6 text-gray-700 space-y-2 mt-3">
 				<li><strong>CalDAV/CardDAV Servers:</strong> For synchronizing contacts and calendar data</li>
-				{#if $sentryEnabled}
+				{#if $sentryEnabled === true}
 					<li><strong>Sentry:</strong> For error monitoring and performance tracking</li>
 				{/if}
 			</ul>

@@ -51,7 +51,7 @@ const i18n = createI18n();
 				<li><strong>Contact Data:</strong> Information about your contacts that you choose to store, including names, birthdays, addresses, notes, and other personal details</li>
 				<li><strong>Technical Data:</strong> IP address, browser type and version, operating system, device information, and timezone</li>
 				<li><strong>Usage Data:</strong> Information about how you interact with the application, including pages visited, features used, and interaction patterns</li>
-				{#if $sentryEnabled}
+				{#if $sentryEnabled === true}
 					<li><strong>Error and Performance Data:</strong> Technical information when errors occur, including stack traces, performance metrics, and diagnostic data (see Section 7)</li>
 				{/if}
 			</ul>
@@ -63,7 +63,7 @@ const i18n = createI18n();
 			<ul class="list-disc pl-6 text-gray-700 space-y-2 mt-3">
 				<li><strong>Contract Performance (Art. 6(1)(b) GDPR):</strong> Processing necessary to provide the Freundebuch service, including account management and storing your contact data</li>
 				<li><strong>Legitimate Interest (Art. 6(1)(f) GDPR):</strong> Error monitoring and performance optimization to ensure service reliability and security. Our legitimate interest is balanced against your privacy rights through data minimization and anonymization where possible</li>
-				{#if $sentryEnabled}
+				{#if $sentryEnabled === true}
 					<li><strong>Consent (Art. 6(1)(a) GDPR):</strong> For optional features such as session replay recordings, which you can opt out of</li>
 				{/if}
 			</ul>
@@ -100,7 +100,7 @@ const i18n = createI18n();
 
 		<section>
 			<h2 class="text-2xl font-heading text-gray-900 mt-8 mb-4">7. Error Monitoring and Session Replay{$sentryEnabled === true ? ' (Sentry)' : ''}</h2>
-			{#if $sentryEnabled}
+			{#if $sentryEnabled === true}
 			<p class="text-gray-700">
 				We use <strong>Sentry</strong>, a third-party error monitoring service provided by Functional Software, Inc.,
 				to help us identify and fix technical issues. This is essential for maintaining a reliable service.
@@ -131,14 +131,17 @@ const i18n = createI18n();
 				the EU-U.S. Data Privacy Framework. For more information, see
 				<a href="https://sentry.io/privacy/" class="text-forest hover:text-forest-light" target="_blank" rel="noopener noreferrer">Sentry's Privacy Policy</a>.
 			</p>
+			{:else if $sentryEnabled === false}
+			<p class="text-gray-700">The browser does not send error reports or session recordings from this instance to an external error monitoring service.</p>
 			{:else}
-			<p class="text-gray-700">This instance does not use an external error monitoring service.</p>
+			<p class="text-gray-700">The operator of this instance can turn on error monitoring with Sentry for the browser. This page could not check whether it is on. Ask the operator (see Section 2) if you need to know.</p>
 			{/if}
+			<p class="text-gray-700 mt-4">The operator can also send error reports from the server to an error monitoring service. This page cannot show whether the operator did. Ask the operator (see Section 2).</p>
 		</section>
 
 		<section>
 			<h2 class="text-2xl font-heading text-gray-900 mt-8 mb-4">8. International Data Transfers</h2>
-			{#if $sentryEnabled}
+			{#if $sentryEnabled === true}
 			<p class="text-gray-700">
 				When using Sentry for error monitoring, your data may be transferred to and processed in the United States.
 				These transfers are protected by:
@@ -149,10 +152,7 @@ const i18n = createI18n();
 				<li>Additional technical and organizational measures to ensure data protection</li>
 			</ul>
 			{:else}
-			<p class="text-gray-700">
-				This instance does not use processors in the United States. Address lookups go to OpenStreetMap
-				services, as described in Section 9.
-			</p>
+			<p class="text-gray-700">Whether your data leaves the EU depends on the services that the operator and you use with this instance. Section 9 lists them.</p>
 			{/if}
 		</section>
 
@@ -163,10 +163,13 @@ const i18n = createI18n();
 				We use the following third-party processors:
 			</p>
 			<ul class="list-disc pl-6 text-gray-700 space-y-2 mt-3">
-				{#if $sentryEnabled}
+				{#if $sentryEnabled === true}
 					<li><strong>Sentry (Functional Software, Inc.):</strong> Error monitoring and performance tracking (see Section 7)</li>
 				{/if}
-				<li><strong>OpenStreetMap services:</strong> Address search and geocoding of the addresses you enter, through Nominatim (OpenStreetMap Foundation, United Kingdom) and the Overpass API (overpass-api.de and overpass.kumi.systems), unless the operator imported OpenStreetMap data into this instance's database</li>
+				<li><strong>OpenStreetMap address services:</strong> Address search and geocoding of the addresses you enter, through Nominatim (OpenStreetMap Foundation, United Kingdom) and the Overpass API (overpass-api.de and overpass.kumi.systems). If the operator imported OpenStreetMap data, this instance looks up addresses in Germany, Austria and Switzerland in its own database first. Other addresses, and addresses that the local data does not find, still go to these services.</li>
+				<li><strong>OpenStreetMap tile servers (tile.openstreetmap.org):</strong> When a page shows a map, your browser loads the map images directly from these servers. They receive your IP address and the map area around the address.</li>
+				<li><strong>Notification services that you connect (Telegram, Matrix, Discord):</strong> When you add a notification channel, this instance sends the birthday digest, with the names and dates of your friends, to that service.</li>
+				<li><strong>The mail server of the operator:</strong> Your e-mail address and the content of password reset e-mails.</li>
 			</ul>
 			<p class="text-gray-700 mt-4">
 				Your contact information and personal notes remain private and are only accessible to you, unless you
@@ -192,7 +195,7 @@ const i18n = createI18n();
 			<p class="text-gray-700">We retain your data for the following periods:</p>
 			<ul class="list-disc pl-6 text-gray-700 space-y-2 mt-3">
 				<li><strong>Account and Contact Data:</strong> Retained until you delete your account or request deletion</li>
-				{#if $sentryEnabled}
+				{#if $sentryEnabled === true}
 					<li><strong>Error and Performance Data (Sentry):</strong> Retained for 90 days, after which it is automatically deleted</li>
 					<li><strong>Session Replay Recordings:</strong> Retained for 30 days by Sentry</li>
 				{/if}
@@ -233,7 +236,7 @@ const i18n = createI18n();
 			<ul class="list-disc pl-6 text-gray-700 space-y-2 mt-3">
 				<li><strong>Essential Cookies:</strong> Required for authentication and session management. These cannot be disabled as they are necessary for the service to function</li>
 				<li><strong>Local Storage:</strong> Used to store your preferences and session data locally in your browser</li>
-				{#if $sentryEnabled}
+				{#if $sentryEnabled === true}
 					<li><strong>Sentry SDK:</strong> May store identifiers to correlate error reports and session replays</li>
 				{/if}
 			</ul>
