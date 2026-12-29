@@ -1,6 +1,7 @@
 import { createRootLogger } from '@datenknoten/kit/logger';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetInstanceProbe } from '../instance-probe.js';
 import { InstanceStore } from './instance.js';
 
 vi.mock('$app/environment', () => ({ browser: true }));
@@ -33,6 +34,8 @@ async function settled(store: InstanceStore, capability: Capability) {
 describe('InstanceStore', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // The probe is shared by the whole module, not by one store.
+    resetInstanceProbe();
     vi.stubGlobal('fetch', fetchMock);
   });
 
@@ -48,6 +51,30 @@ describe('InstanceStore', () => {
       );
 
       await expect(settled(createStore(), 'signupEnabled')).resolves.toBe(false);
+    });
+
+    it('hides sign-up and leaves Sentry unknown while the probe runs', () => {
+      fetchMock.mockReturnValueOnce(new Promise(() => undefined));
+      const store = createStore();
+      const unsubscribe = store.signupEnabled.subscribe(() => undefined);
+
+      expect(get(store.signupEnabled)).toBe(false);
+      expect(get(store.sentryEnabled)).toBeUndefined();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      unsubscribe();
+    });
+
+    it('shows sign-up and leaves Sentry unknown when the probe fails', async () => {
+      fetchMock.mockRejectedValueOnce(new TypeError('network'));
+      const store = createStore();
+
+      await expect(settled(store, 'signupEnabled')).resolves.toBe(true);
+      await expect(settled(store, 'sentryEnabled')).resolves.toBeUndefined();
+      await expect(store.load()).resolves.toEqual({
+        signupEnabled: true,
+        demoMode: false,
+        sentryDsn: undefined,
+      });
     });
   });
 
@@ -78,6 +105,16 @@ describe('InstanceStore', () => {
   });
 
   describe('load', () => {
+    it('resolves the DSN of the probe', async () => {
+      fetchMock.mockResolvedValueOnce(
+        new Response(JSON.stringify({ ...READINESS, sentryDsn: 'https://key@sentry.test/1' })),
+      );
+
+      await expect(createStore().load()).resolves.toMatchObject({
+        sentryDsn: 'https://key@sentry.test/1',
+      });
+    });
+
     it('keeps sign-up open and the rest off when the probe answers a malformed body', async () => {
       fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ signupEnabled: 'no' })));
 
@@ -98,6 +135,24 @@ describe('InstanceStore', () => {
       await expect(settled(store, 'demoMode')).resolves.toBe(true);
       await expect(settled(store, 'sentryEnabled')).resolves.toBe(false);
       expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('refresh', () => {
+    it('asks the backend again and publishes the new answer', async () => {
+      fetchMock
+        .mockResolvedValueOnce(new Response(JSON.stringify({ ...READINESS, signupEnabled: true })))
+        .mockResolvedValueOnce(new Response(JSON.stringify(READINESS)));
+      const store = createStore();
+      const unsubscribe = store.signupEnabled.subscribe(() => undefined);
+      await store.load();
+      expect(get(store.signupEnabled)).toBe(true);
+
+      await store.refresh();
+
+      expect(get(store.signupEnabled)).toBe(false);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      unsubscribe();
     });
   });
 });

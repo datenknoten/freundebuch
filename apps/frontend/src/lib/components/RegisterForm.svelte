@@ -7,7 +7,7 @@ import FormInput from '$lib/components/ui/FormInput.svelte';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
 import { createI18n } from '$lib/i18n/i18n.js';
 
-const auth = getAppContext().stores.auth;
+const { auth, instance } = getAppContext().stores;
 
 const i18n = createI18n();
 
@@ -36,6 +36,8 @@ async function handleSubmit(e: SubmitEvent) {
 
   try {
     await auth.register(email, password);
+    // The first account can close registration.
+    void instance.refresh();
     await goto('/');
   } catch (err) {
     error =

@@ -1,75 +1,87 @@
-import { parseWith } from '@datenknoten/kit/schema';
 import type { Logger } from 'pino';
-import { type Readable, readable } from 'svelte/store';
+import { derived, type Readable, type Writable, writable } from 'svelte/store';
 import { browser } from '$app/environment';
-import { ReadinessResponseSchema } from '$shared';
+import { type InstanceInfo, probeInstance, resetInstanceProbe } from '../instance-probe.js';
 
 export interface InstanceStoreOptions {
   logger: Logger;
 }
 
-export interface InstanceInfo {
-  signupEnabled: boolean;
-  demoMode: boolean;
-  /** The public DSN for browser Sentry; undefined when the operator did not turn it on. */
-  sentryDsn: string | undefined;
-}
+type ProbeState = 'pending' | 'failed' | InstanceInfo;
 
 const DEFAULT_INFO: InstanceInfo = { signupEnabled: true, demoMode: false, sentryDsn: undefined };
+
+function pickSignupEnabled(state: ProbeState) {
+  if (typeof state === 'object') {
+    return state.signupEnabled;
+  }
+  // Hidden while the probe runs, so a closed instance does not show the register link briefly.
+  // After a failure the link shows: the backend remains the authority.
+  return state === 'failed';
+}
+
+function pickDemoMode(state: ProbeState) {
+  if (typeof state === 'object') {
+    return state.demoMode;
+  }
+  return false;
+}
+
+function pickSentryEnabled(state: ProbeState) {
+  if (typeof state === 'object') {
+    return state.sentryDsn !== undefined;
+  }
+  return undefined;
+}
 
 /**
  * Instance capabilities, read from the backend readiness probe: whether registration is open,
  * whether this is a public demo, and whether the browser reports errors to Sentry.
  *
- * The probe runs at most once per page session and never on the server. When it cannot be read,
- * the register link stays (the backend remains the authority), and the demo banner and Sentry
- * stay off.
+ * The probe never runs on the server. The store keeps its result until `refresh()`, which
+ * RegisterForm calls after a registration, because the first account can close registration.
  */
 export class InstanceStore {
   public readonly signupEnabled: Readable<boolean>;
   public readonly demoMode: Readable<boolean>;
-  public readonly sentryEnabled: Readable<boolean>;
+  /** undefined while the probe runs or after it failed: the page cannot know. */
+  public readonly sentryEnabled: Readable<boolean | undefined>;
   private readonly logger: Logger;
+  private readonly state: Writable<ProbeState>;
   private info: Promise<InstanceInfo> | undefined;
 
   public constructor(options: InstanceStoreOptions) {
     this.logger = options.logger;
-    this.signupEnabled = this.capability(true, (info) => info.signupEnabled);
-    this.demoMode = this.capability(false, (info) => info.demoMode);
-    this.sentryEnabled = this.capability(false, (info) => info.sentryDsn !== undefined);
+    // The first subscriber starts the probe.
+    this.state = writable<ProbeState>('pending', () => void this.load());
+    this.signupEnabled = derived(this.state, pickSignupEnabled);
+    this.demoMode = derived(this.state, pickDemoMode);
+    this.sentryEnabled = derived(this.state, pickSentryEnabled);
   }
 
   public load() {
     if (browser === false) {
       return Promise.resolve(DEFAULT_INFO);
     }
-    this.info ??= this.probe();
+    this.info ??= this.readInfo();
     return this.info;
   }
 
-  /** A readable that starts with `initial` and publishes the picked flag once the probe settled. */
-  private capability(initial: boolean, pick: (info: InstanceInfo) => boolean) {
-    const load = this.load.bind(this);
-    async function publish(set: (value: boolean) => void) {
-      set(pick(await load()));
-    }
-    return readable(initial, (set) => void publish(set));
+  /** Asks the backend again. The readables keep the old value until the answer arrives. */
+  public refresh() {
+    resetInstanceProbe();
+    this.info = undefined;
+    return this.load();
   }
 
-  private async probe() {
-    try {
-      // A 503 (not ready) still carries the capabilities, so the status is not checked.
-      const response = await fetch('/health/ready', { credentials: 'omit' });
-      const readiness = parseWith(ReadinessResponseSchema, await response.json());
-      const info: InstanceInfo = {
-        signupEnabled: readiness.signupEnabled,
-        demoMode: readiness.demoMode,
-        sentryDsn: readiness.sentryDsn,
-      };
-      return info;
-    } catch (err) {
-      this.logger.warn({ err }, 'Failed to read the instance readiness');
+  private async readInfo() {
+    const result = await probeInstance();
+    if (result.ok === false) {
+      this.logger.warn({ err: result.error }, 'Failed to read the instance readiness');
+      this.state.set('failed');
       return DEFAULT_INFO;
     }
+    this.state.set(result.info);
+    return result.info;
   }
 }
