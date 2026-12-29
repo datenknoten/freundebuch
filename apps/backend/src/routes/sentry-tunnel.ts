@@ -80,9 +80,10 @@ export function createSentryTunnelRoutes(options: SentryTunnelRoutesOptions) {
     );
   }
 
-  // Proxies Sentry events from the frontend, so the frontend sends events
-  // without exposing the Sentry DSN and ad blockers that block direct Sentry
-  // requests are avoided.
+  // Proxies Sentry events from the frontend through this origin, so ad blockers
+  // that block direct Sentry requests do not drop them. The DSN is public
+  // (GET /health/ready publishes it); the tunnel forwards envelopes only for
+  // the pinned project.
   sentryTunnelRoutes.post(
     '/',
     rateLimitMiddleware,
