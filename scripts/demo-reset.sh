@@ -1,8 +1,9 @@
 #!/bin/bash
 # Freundebuch demo data reset script
 # This script is designed to be placed at /home/deploy-freundebuch/demo-reset.sh
-# on the demo server. It wipes the whole stack including volumes, starts it
-# fresh, runs migrations, and seeds the demo data.
+# on the demo server. It wipes the whole stack including volumes, runs
+# migrations, seeds the demo data, and only then starts the stack, so nobody
+# can register while the database is empty.
 # Triggered daily at 06:00 UTC by freundebuch-demo-reset.timer.
 
 set -euo pipefail
@@ -28,9 +29,6 @@ docker compose -f "${COMPOSE_FILE}" run --rm \
     --migrations-dir database/dist \
     up
 
-echo "[INFO] Starting services..."
-docker compose -f "${COMPOSE_FILE}" up -d "${SERVICES[@]}"
-
 echo "[INFO] Seeding demo data..."
 # The public demo documents this password (README.md); the seed script
 # otherwise generates a random one.
@@ -39,5 +37,8 @@ docker compose -f "${COMPOSE_FILE}" run --rm \
     backend \
     /app/apps/backend/dist/scripts/seed.js \
     --password 'DemoPassword123!'
+
+echo "[INFO] Starting services..."
+docker compose -f "${COMPOSE_FILE}" up -d "${SERVICES[@]}"
 
 echo "[INFO] Demo reset complete."
