@@ -1,3 +1,36 @@
+## [7.0.0](https://gitlab.com/datenknoten/freundebuch/-/compare/v6.0.0...v7.0.0) (2026-12-29)
+
+### ⚠ BREAKING CHANGES
+
+* **backend:** DISABLE_SIGNUP is gone. Registration closes after the
+first account; set ALLOW_SIGNUP=true to keep it open.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+### Features
+
+* **backend:** Close registration once the first account exists ([4bae16a](https://gitlab.com/datenknoten/freundebuch/-/commit/4bae16a403ca8a440d707dbe5e5fd6f302ac758a))
+* **backend:** Refuse account changes, notifications and uploads in demo mode ([60daeb9](https://gitlab.com/datenknoten/freundebuch/-/commit/60daeb9477aa7c396e27438cd8ac2b39ee6e650b))
+* **backend:** Report demo mode and the browser Sentry DSN in readiness ([fae76c9](https://gitlab.com/datenknoten/freundebuch/-/commit/fae76c9dc2e1a3a88ac684f495c33727e7765c1d))
+* **config:** Publish nginx on localhost and move Traefik into an overlay ([bdd451f](https://gitlab.com/datenknoten/freundebuch/-/commit/bdd451fdfb822cd6188432fc750e94d0ae1873bc))
+* **frontend:** Show a demo banner and list Sentry only where it runs ([32ab4e8](https://gitlab.com/datenknoten/freundebuch/-/commit/32ab4e8cbe79724941ace7e2ab63027b6d0d5746))
+* **frontend:** Start browser Sentry only when the instance reports a DSN ([ef771e3](https://gitlab.com/datenknoten/freundebuch/-/commit/ef771e330a3ac229ebaa9b93002696ce2509970d))
+
+### Bug Fixes
+
+* **backend:** Refuse registration and the session list in demo mode ([ea390dd](https://gitlab.com/datenknoten/freundebuch/-/commit/ea390dd7620ba5483317f6b6ed015f018b83b284))
+* **backend:** Report closed registration at once after a sign-up ([a825af4](https://gitlab.com/datenknoten/freundebuch/-/commit/a825af4b6dbfae5b2871dfa4bbf568238bd7a56e))
+* **backend:** Seed the demo account as demo@example.com ([4a5fec6](https://gitlab.com/datenknoten/freundebuch/-/commit/4a5fec64f3a55e5bec385cec9dbda6e0d3bd600e))
+* **ci:** Check the committer and the signer of each CLA entry ([a36691b](https://gitlab.com/datenknoten/freundebuch/-/commit/a36691be0582e7d7a4e46878665e84a00bf1a202))
+* **config:** Give the Traefik redirect middleware its own name ([309a743](https://gitlab.com/datenknoten/freundebuch/-/commit/309a7432b0c270525a555aafd66992dde6b4629a))
+* **config:** Leave the domain empty in the production example ([e26046c](https://gitlab.com/datenknoten/freundebuch/-/commit/e26046ce48599eb75fb0dd6448df29f56fd1cf95))
+* **config:** Pass DATABASE_URL to the OSM import ([541a190](https://gitlab.com/datenknoten/freundebuch/-/commit/541a190a46e52e6b39e9f3fa8f9c3e01a6032fdd))
+* **config:** Seed the demo before its services start ([9c85eaa](https://gitlab.com/datenknoten/freundebuch/-/commit/9c85eaaab0afdafebfb0f2f490e119411d37c2b7))
+* **frontend:** Hide the register link until the instance answers ([e78e179](https://gitlab.com/datenknoten/freundebuch/-/commit/e78e17961baaf2498fad43bd99cacd4da4460bdd))
+* **frontend:** Keep the demo banner independent of the public demo ([1d1bd8c](https://gitlab.com/datenknoten/freundebuch/-/commit/1d1bd8c0418438a9b5419566ba11f92fffd93c16))
+* **frontend:** Name all external services on the privacy page ([b45cef7](https://gitlab.com/datenknoten/freundebuch/-/commit/b45cef7a80a2376b800473c03173c0f111b69e6c))
+* **frontend:** Start browser Sentry from the client init hook ([1e37ee8](https://gitlab.com/datenknoten/freundebuch/-/commit/1e37ee8a46f780d0f80bf5863dc2a8c5820f10c4))
+
 ## [6.0.0](https://gitlab.com/datenknoten/freundebuch/-/compare/v5.2.0...v6.0.0) (2026-12-27)
 
 ### ⚠ BREAKING CHANGES
