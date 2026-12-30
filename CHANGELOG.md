@@ -1,3 +1,9 @@
+## [7.0.1](https://gitlab.com/datenknoten/freundebuch/-/compare/v7.0.0...v7.0.1) (2026-12-30)
+
+### Bug Fixes
+
+* **backend:** Catch up digests missed across midnight ([6ba3181](https://gitlab.com/datenknoten/freundebuch/-/commit/6ba3181ea88e75e37cb4b34b5e6e5d9bcedd888a))
+
 ## [7.0.0](https://gitlab.com/datenknoten/freundebuch/-/compare/v6.0.0...v7.0.0) (2026-12-29)
 
 ### ⚠ BREAKING CHANGES
