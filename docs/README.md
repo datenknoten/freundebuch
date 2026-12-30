@@ -7,7 +7,7 @@ Welcome! Here's a map of everything in this folder, so you can find what you nee
 | Document | What's inside |
 |----------|---------------|
 | [concept.md](./concept.md) | The full product vision - features, scope, and roadmap phases |
-| [architecture.md](./architecture.md) | Tech stack, monorepo layout, database schemas, and feature status |
+| [architecture.md](./architecture.md) | Tech stack, code patterns, protocols and deployment |
 | [principles.md](./principles.md) | The key principles every decision should honor |
 | [self-hosting.md](./self-hosting.md) | Running your own instance - images, configuration, upgrades, backups |
 
@@ -15,17 +15,16 @@ Welcome! Here's a map of everything in this folder, so you can find what you nee
 
 | Document | What's inside |
 |----------|---------------|
-| [development.md](./development.md) | Toolchain setup (mise + aube), common commands, code quality |
+| [development.md](./development.md) | Toolchain setup (mise + aube) and test notes |
 | [git-workflow.md](./git-workflow.md) | Branching model, Conventional Commits, hooks (hk), releases |
-| [database-conventions.md](./database-conventions.md) | Schema organization, naming, ID strategy, migration rules |
+| [database-conventions.md](./database-conventions.md) | Delete behaviour, tenancy, identity, dates, migrations |
 
 ## Design & Voice
 
 | Document | What's inside |
 |----------|---------------|
-| [brand.md](./brand.md) | The Freundebuch story, terminology guide, positioning |
-| [tone.md](./tone.md) | How we write - professional yet fun |
-| [design-language.md](./design-language.md) | Colors, typography, components, Tailwind theme |
+| [brand.md](./brand.md) | The Freundebuch story, terminology, voice, positioning |
+| [design-language.md](./design-language.md) | Look and feel, colour, typography, components |
 
 ## Deep Dives
 

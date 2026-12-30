@@ -33,6 +33,8 @@ const AUBE_BUILTINS: Record<string, true> = {
 };
 const BARE_CHECK =
   "bare `aube check` is aube's dependency verifier; write `aube run check` or `aube run check:ci`";
+/** The one place that writes the bare command: it warns against it, so nobody is told to run it. */
+const BARE_CHECK_WARNING = "Bare `aube check` is aube's dependency verifier";
 
 const ManifestSchema = type({ name: 'string', 'scripts?': 'Record<string, string>' });
 
@@ -135,7 +137,7 @@ function findProblem(command: string) {
 }
 
 function problemsOf(path: string) {
-  return codeOf(readFileSync(`${REPO_ROOT}${path}`, 'utf-8'))
+  return codeOf(readFileSync(`${REPO_ROOT}${path}`, 'utf-8').replace(BARE_CHECK_WARNING, ''))
     .map(findProblem)
     .filter((problem) => problem !== undefined)
     .map((problem) => `${path}: ${problem}`);
@@ -164,5 +166,9 @@ describe('findProblem', () => {
 describe('the documentation', () => {
   it('names only commands that exist', () => {
     expect(documentationFiles().flatMap(problemsOf)).toEqual([]);
+  });
+
+  it('still warns against bare aube check where the check allows the warning', () => {
+    expect(readFileSync(`${REPO_ROOT}AGENTS.md`, 'utf-8')).toContain(BARE_CHECK_WARNING);
   });
 });

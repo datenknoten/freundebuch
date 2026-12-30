@@ -1,99 +1,34 @@
-# AI Agent Guidelines
+# Freundebuch
 
-This file provides guidance for AI coding assistants working with this codebase.
+Self-hostable relationship manager: a friendship book for adults, not a CRM. In copy, say Friend, Circle, Collective and "you".
 
-## Project Summary
+## Verify
 
-**Freundebuch** - A self-hostable web application for relationship management (a digital friendship book for adults). See [docs/architecture.md](docs/architecture.md) for full details and [docs/brand.md](docs/brand.md) for brand guidelines.
+The checks hold the rules, and each failure message names its fix. Before you finish, run:
 
-## Documentation
+- `aube run check:ci`. Bare `aube check` is aube's dependency verifier and checks no code.
+- `aube type-check`
+- `aube --filter <workspace> run test:unit`. A schema, SQL or API change also needs `aube --filter @freundebuch/backend run test:integration` (Docker).
 
-| Document | Purpose |
-|----------|---------|
-| [docs/architecture.md](docs/architecture.md) | Tech stack, monorepo structure, feature roadmap |
-| [docs/development.md](docs/development.md) | Workflow, commands, git conventions, testing |
-| [docs/principles.md](docs/principles.md) | Core principles and design constraints |
-| [docs/tone.md](docs/tone.md) | Writing style guidelines |
-| [docs/design-language.md](docs/design-language.md) | Visual design system |
-| [docs/database-conventions.md](docs/database-conventions.md) | Database design patterns |
-| [docs/git-workflow.md](docs/git-workflow.md) | Branching model, commit conventions, git hooks |
-| [docs/decisions/](docs/decisions/) | Architecture Decision Records (MADR) |
-| [docs/self-hosting.md](docs/self-hosting.md) | Deployment, configuration, upgrades, backups |
+Change the code, not the check. An exemption needs a reason, and the rule must not apply to that case.
 
-## Subproject Guidelines
+## Where to read
 
-Each workspace has its own AGENTS.md with specific guidance:
+| Before you change | Read |
+|---|---|
+| a table, migration or SQL query | [docs/database-conventions.md](docs/database-conventions.md) |
+| a page, component or style | [docs/design-language.md](docs/design-language.md) |
+| user-facing copy | [docs/brand.md](docs/brand.md) |
+| commits, branches, merge requests | [docs/git-workflow.md](docs/git-workflow.md) |
+| deployment or environment variables | [docs/self-hosting.md](docs/self-hosting.md) |
+| an architectural choice | [docs/decisions/](docs/decisions/) |
 
-- [apps/frontend/AGENTS.md](apps/frontend/AGENTS.md) - SvelteKit, components, stores
-- [apps/backend/AGENTS.md](apps/backend/AGENTS.md) - Hono, routes, database, auth
-- [packages/shared/AGENTS.md](packages/shared/AGENTS.md) - Types, schemas, utilities
+## Judgment rules
+
+- Routes parse input (`parseBody`, `requireUuidParam`) and call one service method; the service holds the logic.
+- Every destructive action confirms through `ConfirmDialog`.
+- The frontend imports `@freundebuch/shared` from `dist`: after a change in `packages/shared`, run `aube --filter @freundebuch/shared run build`.
 
 ## GitLab
 
-Use the `glab` CLI to interact with issues and merge requests:
-
-```bash
-glab issue list               # List open issues
-glab issue view <number>      # View issue details
-glab mr list                  # List open merge requests
-glab mr view <number>         # View merge request details
-```
-
-## Quick Commands
-
-See [docs/development.md](docs/development.md) for full list. Composite tasks live in [mise.toml](mise.toml); per-script commands run via `aube <script>`.
-
-```bash
-# Bootstrap (one-time)
-mise install                  # Install pinned tools + register hk git hooks
-aube install                  # Install JS dependencies
-
-# Database (run from root)
-aube migrate:create <name>    # Create new migration
-aube migrate                  # Run pending migrations
-aube pgtyped                  # Generate types from SQL
-
-# Development
-aube dev                      # Run all dev servers
-aube run check:ci             # Lint + format
-aube test                     # Run the unit tests across workspaces
-
-# Docker
-mise run db:up                # Start database
-mise run docker:down          # Stop database
-
-# Hooks (managed by hk, see hk.pkl)
-hk run pre-commit             # Run the pre-commit hook ad-hoc
-hk check                      # Run all linters in check-only mode
-hk fix                        # Run all linters with auto-fix
-```
-
-### Pre-commit hook scope
-
-The pre-commit hook (defined in [`hk.pkl`](hk.pkl)) runs:
-
-- **biome** — auto-fix lint + format on staged JS/TS/Svelte/CSS/JSON files
-- **frontend-type-check** — `aube --filter @freundebuch/frontend run type-check` when `apps/frontend/**` is staged
-- **backend-type-check** — `aube --filter @freundebuch/backend run type-check` when `apps/backend/**` is staged
-- **shared-build** — build shared package + root type-check when `packages/shared/**` is staged
-
-There is no per-app build step in the pre-commit hook; full builds run on pre-push.
-
-## Quick Reference
-
-### Type Safety
-- TypeScript strict mode everywhere
-- No `any` types - use `unknown` and narrow
-- ArkType for runtime validation at API boundaries
-- PgTyped for type-safe SQL queries
-
-### Code Quality
-- Biome for linting and formatting
-- Test coverage target: >80% (gated on MRs via danger-plugin-coverage)
-- All tests must pass before merging
-- Prefer explicit conditionals over truthiness coercion on non-boolean values
-  (e.g. `x === undefined`, `arr.length === 0`, not bare `!x`) — see
-  [docs/principles.md](docs/principles.md) §7 "Say What You Mean"
-
-### Implementation Plans
-Detailed implementation plans are in `project-management/epics/`.
+Use `glab` for issues and merge requests. Every change goes through a merge request with review; rewrite your branch only before review starts.
