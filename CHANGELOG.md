@@ -1,3 +1,29 @@
+## [8.0.0](https://gitlab.com/datenknoten/freundebuch/-/compare/v7.0.1...v8.0.0) (2026-12-30)
+
+### ⚠ BREAKING CHANGES
+
+* **ci:** The images freundebuch/{nginx,backend,mcp-server,
+sabredav,osm-import,all-in-one} are no longer published, and series tags
+and signatures end. Take the new docker-compose.prod.yml, then run
+`docker compose down --remove-orphans` and `up -d`. docs/self-hosting.md
+lists every step.
+
+### Bug Fixes
+
+* **backend:** Treat an empty VERSION as unset in the Sentry preload ([e105dc7](https://gitlab.com/datenknoten/freundebuch/-/commit/e105dc71ed3bf90be7a6b8388eb6e81462c07d9d))
+* **config:** Keep the site routed when the readiness check fails ([d728ba2](https://gitlab.com/datenknoten/freundebuch/-/commit/d728ba2c9503e68cef534482359e59d913ae6109))
+* **config:** Remove the old service containers in the demo reset ([2429710](https://gitlab.com/datenknoten/freundebuch/-/commit/2429710362fc3194d4ee950ab9e1220d4c6a3e4a))
+* **config:** Wait for the final Postgres server on the first start ([638bf0c](https://gitlab.com/datenknoten/freundebuch/-/commit/638bf0c3cb95742ea5ecbd41cb38aecd045e41cc))
+
+### Code Refactoring
+
+* **all:** Follow the review rules that Biome does not check ([ba5860a](https://gitlab.com/datenknoten/freundebuch/-/commit/ba5860a10162374a792585a2fa01e7dec5ac106a))
+* **all:** Take the version from the VERSION build argument ([e37c4bc](https://gitlab.com/datenknoten/freundebuch/-/commit/e37c4bc1af3407657955f5af07a59e2e679ef36a))
+
+### Build System
+
+* **ci:** Ship one all-in-one image instead of five split images ([58f15c4](https://gitlab.com/datenknoten/freundebuch/-/commit/58f15c4c974b0ad33a3f8097abca3a6268ef12fd))
+
 ## [7.0.1](https://gitlab.com/datenknoten/freundebuch/-/compare/v7.0.0...v7.0.1) (2026-12-30)
 
 ### Bug Fixes
