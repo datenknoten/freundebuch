@@ -185,7 +185,7 @@ function mergeRequestUrl(env: typeof MergeRequestEnvSchema.infer) {
 }
 
 function signatureSnippet(unsigned: ReadonlyMap<string, string>, mergeRequest: string | undefined) {
-  const date = new Date().toISOString().slice(0, 10);
+  const date = new Date().toLocaleDateString('en-CA', { timeZone: 'UTC' });
   const entries = [...unsigned].map(([email, name]) => ({
     name,
     emails: [email],

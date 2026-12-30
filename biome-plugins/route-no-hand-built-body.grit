@@ -1,0 +1,16 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// Failures are typed errors, and every acknowledgement has one shape.
+
+or {
+  `$context.json($body, $...)`,
+  `$context.json($body)`
+} as $call where {
+  $body <: JsObjectExpression(),
+  or {
+    $body <: contains JsPropertyObjectMember(name=$property) where { $property <: `error` },
+    $body <: `{ message: $_ }`
+  },
+  register_diagnostic(span=$call, message="Throw a typed error for failures; answer acknowledgements with { success: true }.")
+}

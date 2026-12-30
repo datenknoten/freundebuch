@@ -9,6 +9,7 @@ import {
 } from '@freundebuch/shared/index.js';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
+import { PayloadTooLargeError } from '../../errors/payload-too-large.error.js';
 import { getAuthUser } from '../../middleware/get-auth-user.js';
 import type { CirclesService } from '../../services/circles.service.js';
 import type { FriendsService } from '../../services/friends/friends.service.js';
@@ -35,12 +36,11 @@ export function createOrganizationRoutes(options: OrganizationRoutesOptions) {
     // multipart envelope around a MAX_FILE_SIZE payload.
     bodyLimit({
       maxSize: MAX_FILE_SIZE + 64 * 1024,
-      onError(c) {
-        return c.json({ error: PHOTO_VALIDATION_ERRORS.FILE_TOO_LARGE }, 413);
+      onError() {
+        throw new PayloadTooLargeError(PHOTO_VALIDATION_ERRORS.FILE_TOO_LARGE);
       },
     }),
     async (c) => {
-      const logger = c.get('logger');
       const user = getAuthUser(c);
       // UUID-validated to prevent path traversal
       const friendId = requireUuidParam(c, 'id', 'friend ID');
@@ -52,28 +52,7 @@ export function createOrganizationRoutes(options: OrganizationRoutesOptions) {
         throw new ValidationError(PHOTO_VALIDATION_ERRORS.NO_FILE_PROVIDED);
       }
 
-      // Verifies the friend exists and belongs to the user
-      await options.friendsService.getFriend(user.userId, friendId);
-
-      const result = await options.photoService.uploadPhoto(friendId, file);
-
-      // If the DB update fails, clean up the uploaded files to prevent orphaned files
-      try {
-        await options.friendsService.updatePhoto(
-          user.userId,
-          friendId,
-          result.photoUrl,
-          result.photoThumbnailUrl,
-        );
-      } catch (dbError) {
-        logger.warn({ friendId }, 'DB update failed, cleaning up uploaded photo');
-        try {
-          await options.photoService.deletePhoto(friendId);
-        } catch (cleanupError) {
-          logger.error({ cleanupError, friendId }, 'Failed to clean up photo after DB error');
-        }
-        throw dbError;
-      }
+      const result = await options.friendsService.uploadPhoto(user.userId, friendId, file);
 
       return c.json(result, 201);
     },

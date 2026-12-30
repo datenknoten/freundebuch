@@ -48,6 +48,7 @@ import { parseRelationshipCategory } from '../../utils/parse-relationship-catego
 import { parseRelationshipTypeId } from '../../utils/parse-relationship-type-id.js';
 import { parseSocialPlatform } from '../../utils/parse-social-platform.js';
 import { parseUrlType } from '../../utils/parse-url-type.js';
+import { withTransaction } from '../../utils/with-transaction.js';
 import type { PhotoService } from '../photo.service.js';
 import type { NetworkGraphService } from './network-graph.service.js';
 import type {
@@ -275,103 +276,17 @@ export class FriendsService {
     // a failure partway through previously left an orphaned friend while the
     // API returned 500. Run everything on one transactional client, sequentially
     // (a single connection serializes anyway, so Promise.all bought nothing).
-    const client = await this.db.connect();
-    let friend: Awaited<ReturnType<typeof createFriend.run>>[number];
-    let phones: Awaited<ReturnType<PhoneService['createMany']>>;
-    let emails: Awaited<ReturnType<EmailService['createMany']>>;
-    let addresses: Awaited<ReturnType<AddressService['createMany']>>;
-    let urls: Awaited<ReturnType<UrlService['createMany']>>;
-    let dates: Awaited<ReturnType<DateService['createMany']>>;
-    let socialProfiles: Awaited<ReturnType<SocialProfileService['createMany']>>;
-    let professionalHistory: Awaited<ReturnType<ProfessionalHistoryService['createMany']>>;
-    let metInfo: MetInfoResponse | undefined;
-
-    try {
-      await client.query('BEGIN');
-
-      const [created] = await createFriend.run(
-        {
-          userExternalId,
-          displayName: data.displayName,
-          nickname: data.nickname ?? null,
-          namePrefix: data.namePrefix ?? null,
-          nameFirst: data.nameFirst ?? null,
-          nameMiddle: data.nameMiddle ?? null,
-          nameLast: data.nameLast ?? null,
-          nameSuffix: data.nameSuffix ?? null,
-          maidenName: data.maidenName ?? null,
-          interests: data.interests ?? null,
-        },
-        client,
-      );
-
-      if (created === undefined) {
-        throw new FriendCreationError();
-      }
-      friend = created;
-      const friendExternalId = friend.external_id;
-
-      phones = await this.phoneService.createMany(
-        userExternalId,
-        friendExternalId,
-        data.phones,
-        client,
-      );
-      emails = await this.emailService.createMany(
-        userExternalId,
-        friendExternalId,
-        data.emails,
-        client,
-      );
-      addresses = await this.addressService.createMany(
-        userExternalId,
-        friendExternalId,
-        data.addresses,
-        client,
-      );
-      urls = await this.urlService.createMany(userExternalId, friendExternalId, data.urls, client);
-      dates = await this.dateService.createMany(
-        userExternalId,
-        friendExternalId,
-        data.dates,
-        client,
-      );
-      socialProfiles = await this.socialProfileService.createMany(
-        userExternalId,
-        friendExternalId,
-        data.socialProfiles,
-        client,
-      );
-      professionalHistory = await this.professionalHistoryService.createMany(
-        userExternalId,
-        friendExternalId,
-        data.professionalHistory,
-        client,
-      );
-
-      if (data.metInfo !== undefined) {
-        metInfo = await this.metInfoService.set(
-          userExternalId,
-          friendExternalId,
-          data.metInfo,
-          client,
-        );
-      }
-
-      await client.query('COMMIT');
-    } catch (error) {
-      try {
-        await client.query('ROLLBACK');
-      } catch {
-        // Ignore rollback failure to preserve the original error.
-      }
-      if (error instanceof FriendCreationError) {
-        this.logger.error({ userExternalId }, 'Failed to create friend');
-      }
-      throw error;
-    } finally {
-      client.release();
-    }
+    const {
+      friend,
+      phones,
+      emails,
+      addresses,
+      urls,
+      dates,
+      socialProfiles,
+      professionalHistory,
+      metInfo,
+    } = await this.insertFriendAtomically(userExternalId, data);
 
     this.logger.info({ friendExternalId: friend.external_id }, 'Friend created successfully');
 
@@ -405,6 +320,106 @@ export class FriendsService {
     } satisfies FriendResponse;
   }
 
+  private async insertFriendAtomically(userExternalId: string, data: FriendCreateData) {
+    try {
+      return await withTransaction(this.db, (client) =>
+        this.insertFriend(client, userExternalId, data),
+      );
+    } catch (error) {
+      if (error instanceof FriendCreationError) {
+        this.logger.error({ userExternalId }, 'Failed to create friend');
+      }
+      throw error;
+    }
+  }
+
+  private async insertFriend(
+    client: pg.PoolClient,
+    userExternalId: string,
+    data: FriendCreateData,
+  ) {
+    const [friend] = await createFriend.run(
+      {
+        userExternalId,
+        displayName: data.displayName,
+        nickname: data.nickname ?? null,
+        namePrefix: data.namePrefix ?? null,
+        nameFirst: data.nameFirst ?? null,
+        nameMiddle: data.nameMiddle ?? null,
+        nameLast: data.nameLast ?? null,
+        nameSuffix: data.nameSuffix ?? null,
+        maidenName: data.maidenName ?? null,
+        interests: data.interests ?? null,
+      },
+      client,
+    );
+
+    if (friend === undefined) {
+      throw new FriendCreationError();
+    }
+    const friendExternalId = friend.external_id;
+
+    const phones = await this.phoneService.createMany(
+      userExternalId,
+      friendExternalId,
+      data.phones,
+      client,
+    );
+    const emails = await this.emailService.createMany(
+      userExternalId,
+      friendExternalId,
+      data.emails,
+      client,
+    );
+    const addresses = await this.addressService.createMany(
+      userExternalId,
+      friendExternalId,
+      data.addresses,
+      client,
+    );
+    const urls = await this.urlService.createMany(
+      userExternalId,
+      friendExternalId,
+      data.urls,
+      client,
+    );
+    const dates = await this.dateService.createMany(
+      userExternalId,
+      friendExternalId,
+      data.dates,
+      client,
+    );
+    const socialProfiles = await this.socialProfileService.createMany(
+      userExternalId,
+      friendExternalId,
+      data.socialProfiles,
+      client,
+    );
+    const professionalHistory = await this.professionalHistoryService.createMany(
+      userExternalId,
+      friendExternalId,
+      data.professionalHistory,
+      client,
+    );
+
+    const metInfo: MetInfoResponse | undefined =
+      data.metInfo === undefined
+        ? undefined
+        : await this.metInfoService.set(userExternalId, friendExternalId, data.metInfo, client);
+
+    return {
+      friend,
+      phones,
+      emails,
+      addresses,
+      urls,
+      dates,
+      socialProfiles,
+      professionalHistory,
+      metInfo,
+    };
+  }
+
   public async updateFriend(
     userExternalId: string,
     friendExternalId: string,
@@ -434,57 +449,57 @@ export class FriendsService {
   public async editFriend(userExternalId: string, friendExternalId: string, data: FriendEditData) {
     this.logger.info({ userExternalId, friendExternalId }, 'Editing friend');
 
-    const client = await this.db.connect();
-    try {
-      await client.query('BEGIN');
-      const [locked] = await lockFriendForEdit.run({ userExternalId, friendExternalId }, client);
-      if (locked === undefined) {
-        await client.query('ROLLBACK');
-        return undefined;
-      }
-      // An empty update would only bump updated_at.
-      if (Object.keys(data.fields).length > 0) {
-        await updateFriend.run(
-          toUpdateFriendParams(userExternalId, friendExternalId, data.fields),
-          client,
-        );
-      }
-      if (data.metInfo !== undefined && data.metInfo !== null) {
-        await this.metInfoService.set(userExternalId, friendExternalId, data.metInfo, client);
-      }
-      // The delete throws when no row exists, so it runs only for an existing record.
-      if (data.metInfo === null && locked.has_met_info === true) {
-        await this.metInfoService.delete(userExternalId, friendExternalId, client);
-      }
-      if (data.isFavorite !== undefined && data.isFavorite !== locked.is_favorite) {
-        await setFavorite.run(
-          { userExternalId, friendExternalId, isFavorite: data.isFavorite },
-          client,
-        );
-      }
-      if (data.archived === true && locked.archived_at === null) {
-        await archiveFriend.run(
-          { userExternalId, friendExternalId, archiveReason: data.archiveReason ?? null },
-          client,
-        );
-      }
-      if (data.archived === false && locked.archived_at !== null) {
-        await unarchiveFriend.run({ userExternalId, friendExternalId }, client);
-      }
-      await client.query('COMMIT');
-    } catch (error) {
-      try {
-        await client.query('ROLLBACK');
-      } catch {
-        // Ignore rollback failure to preserve the original error.
-      }
-      throw error;
-    } finally {
-      client.release();
+    const isFound = await withTransaction(this.db, (client) =>
+      this.applyFriendEdit(client, userExternalId, friendExternalId, data),
+    );
+    if (isFound === false) {
+      return undefined;
     }
 
     this.logger.info({ friendExternalId }, 'Friend edited successfully');
     return this.findFriend(userExternalId, friendExternalId);
+  }
+
+  private async applyFriendEdit(
+    client: pg.PoolClient,
+    userExternalId: string,
+    friendExternalId: string,
+    data: FriendEditData,
+  ) {
+    const [locked] = await lockFriendForEdit.run({ userExternalId, friendExternalId }, client);
+    if (locked === undefined) {
+      return false;
+    }
+    // An empty update would only bump updated_at.
+    if (Object.keys(data.fields).length > 0) {
+      await updateFriend.run(
+        toUpdateFriendParams(userExternalId, friendExternalId, data.fields),
+        client,
+      );
+    }
+    if (data.metInfo !== undefined && data.metInfo !== null) {
+      await this.metInfoService.set(userExternalId, friendExternalId, data.metInfo, client);
+    }
+    // The delete throws when no row exists, so it runs only for an existing record.
+    if (data.metInfo === null && locked.has_met_info === true) {
+      await this.metInfoService.delete(userExternalId, friendExternalId, client);
+    }
+    if (data.isFavorite !== undefined && data.isFavorite !== locked.is_favorite) {
+      await setFavorite.run(
+        { userExternalId, friendExternalId, isFavorite: data.isFavorite },
+        client,
+      );
+    }
+    if (data.archived === true && locked.archived_at === null) {
+      await archiveFriend.run(
+        { userExternalId, friendExternalId, archiveReason: data.archiveReason ?? null },
+        client,
+      );
+    }
+    if (data.archived === false && locked.archived_at !== null) {
+      await unarchiveFriend.run({ userExternalId, friendExternalId }, client);
+    }
+    return true;
   }
 
   public async deleteFriend(userExternalId: string, friendExternalId: string) {
@@ -511,6 +526,39 @@ export class FriendsService {
   //#endregion
 
   //#region Photo
+
+  /**
+   * Stores a new photo of a friend. When the database update fails, removes the
+   * stored files again, so no orphaned file stays.
+   *
+   * @throws {FriendNotFoundError} when the friend does not belong to the user.
+   */
+  public async uploadPhoto(userExternalId: string, friendExternalId: string, file: File) {
+    await this.getFriend(userExternalId, friendExternalId);
+    const photo = await this.photoService.uploadPhoto(friendExternalId, file);
+
+    try {
+      await this.updatePhoto(
+        userExternalId,
+        friendExternalId,
+        photo.photoUrl,
+        photo.photoThumbnailUrl,
+      );
+    } catch (error) {
+      this.logger.warn({ friendExternalId }, 'DB update failed, cleaning up uploaded photo');
+      try {
+        await this.photoService.deletePhoto(friendExternalId);
+      } catch (cleanupError) {
+        this.logger.error(
+          { err: cleanupError, friendExternalId },
+          'Failed to clean up photo after DB error',
+        );
+      }
+      throw error;
+    }
+
+    return photo;
+  }
 
   public async updatePhoto(
     userExternalId: string,

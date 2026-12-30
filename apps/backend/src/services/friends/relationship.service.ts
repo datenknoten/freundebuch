@@ -220,10 +220,7 @@ export class RelationshipService {
 
     // Delete the primary relationship and its inverse together so an inverse
     // edge can't survive its partner.
-    const client = await this.db.connect();
-    try {
-      await client.query('BEGIN');
-
+    async function deletePair(client: pg.PoolClient) {
       const [deleted] = await deleteRelationship.run(
         { userExternalId, friendExternalId, relationshipExternalId },
         client,
@@ -242,18 +239,9 @@ export class RelationshipService {
         },
         client,
       );
-
-      await client.query('COMMIT');
-    } catch (error) {
-      try {
-        await client.query('ROLLBACK');
-      } catch {
-        // Ignore rollback failure to preserve the original error.
-      }
-      throw error;
-    } finally {
-      client.release();
     }
+
+    await withTransaction(this.db, deletePair);
 
     this.logger.info({ friendExternalId, relationshipExternalId }, 'Relationship deleted');
   }

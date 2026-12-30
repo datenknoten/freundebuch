@@ -1,5 +1,6 @@
 import { type } from 'arktype';
 import { describe, expect, it } from 'vitest';
+import { formatUtcDate } from '../dates/format-utc-date.js';
 import { DeceasedInputSchema } from './deceased-input.js';
 import { normalizeDeceasedDate } from './normalize-deceased-date.js';
 
@@ -35,7 +36,7 @@ describe('DeceasedInputSchema', () => {
   });
 
   it('accepts today', () => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = formatUtcDate(new Date());
     const result = DeceasedInputSchema({ date: today, date_precision: 'day' });
     expect(result).toEqual({ date: today, date_precision: 'day' });
   });

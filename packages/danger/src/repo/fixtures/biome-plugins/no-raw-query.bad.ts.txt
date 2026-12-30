@@ -1,0 +1,5 @@
+declare const db: { query(sql: string): Promise<string> };
+
+export async function read() {
+  return await db.query('SELECT 1');
+}

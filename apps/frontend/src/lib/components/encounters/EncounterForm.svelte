@@ -10,6 +10,7 @@ import FormInput from '$lib/components/ui/FormInput.svelte';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
 import MarkdownField from '$lib/editor/MarkdownField.svelte';
 import { createI18n } from '$lib/i18n/create-i18n.js';
+import { localToday } from '$lib/utils/local-today.js';
 import {
   ENCOUNTER_TYPES,
   type EncounterResponse,
@@ -34,7 +35,7 @@ let isEditMode = $derived(encounter !== undefined);
 
 let title = $state(encounter?.title ?? '');
 let encounterType = $state<EncounterType>(encounter?.encounterType ?? 'in_person');
-let encounterDate = $state(encounter?.encounterDate ?? new Date().toISOString().slice(0, 10));
+let encounterDate = $state(encounter?.encounterDate ?? localToday());
 let locationText = $state(encounter?.locationText ?? '');
 let description = $state(encounter?.description ?? '');
 let selectedFriends = $state<FriendSearchResultResponse[]>(

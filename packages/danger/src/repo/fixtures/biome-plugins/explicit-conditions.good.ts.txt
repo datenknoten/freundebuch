@@ -1,0 +1,3 @@
+export function count(isOpen: boolean) {
+  return isOpen === true ? 1 : 0;
+}

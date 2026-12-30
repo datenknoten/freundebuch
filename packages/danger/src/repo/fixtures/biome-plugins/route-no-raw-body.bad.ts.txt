@@ -1,0 +1,5 @@
+import type { Context } from 'hono';
+
+export async function read(c: Context) {
+  return await c.req.json();
+}

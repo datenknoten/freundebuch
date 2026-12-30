@@ -1,0 +1,15 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// E2 of the typescript-conventions skill: application code throws typed errors,
+// which the error handler maps to a status and a log line.
+
+`throw new $type($...)` as $throw where {
+  $type <: or {
+    `Error`,
+    `TypeError`,
+    `RangeError`,
+    `SyntaxError`
+  },
+  register_diagnostic(span=$throw, message="Throw a typed error that extends the @datenknoten/kit hierarchy (backend: src/errors/<name>.error.ts).")
+}

@@ -1,3 +1,4 @@
+import { formatUtcDate } from '@freundebuch/shared/index.js';
 import * as Sentry from '@sentry/node';
 import cron from 'node-cron';
 import type pg from 'pg';
@@ -51,7 +52,7 @@ async function dispatchDueNotifications(options: NotificationSchedulerOptions) {
   const { pool, logger, credentialKeyring, config } = options;
   const now = new Date();
   const currentTime = `${String(now.getUTCHours()).padStart(2, '0')}:${String(now.getUTCMinutes()).padStart(2, '0')}`;
-  const todayUtc = now.toISOString().slice(0, 10);
+  const todayUtc = formatUtcDate(now);
 
   let dueChannels: Awaited<ReturnType<typeof getEnabledChannelsDueAt.run>>;
   try {

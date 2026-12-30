@@ -1,0 +1,8 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// B1 of the typescript-conventions skill: a request body passes a schema.
+
+`$context.req.json()` as $call where {
+  register_diagnostic(span=$call, message="Parse the body with parseBody(c, Schema).")
+}

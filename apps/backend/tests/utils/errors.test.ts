@@ -33,10 +33,12 @@ import { NotificationChannelNotFoundError } from '../../src/errors/notification-
 import { NotificationDeliveryError } from '../../src/errors/notification-delivery.error.js';
 import { OnboardingRequiredError } from '../../src/errors/onboarding-required.error.js';
 import { OverpassApiError } from '../../src/errors/overpass-api.error.js';
+import { PayloadTooLargeError } from '../../src/errors/payload-too-large.error.js';
 import { PhoneCountryUnknownError } from '../../src/errors/phone-country-unknown.error.js';
 import { PhotoUploadError } from '../../src/errors/photo-upload.error.js';
 import { ResourceNotFoundError } from '../../src/errors/resource-not-found.error.js';
 import { RoleNotFoundError } from '../../src/errors/role-not-found.error.js';
+import { SentryRejectedError } from '../../src/errors/sentry-rejected.error.js';
 import { SignupDisabledError } from '../../src/errors/signup-disabled.error.js';
 import { UnknownValueError } from '../../src/errors/unknown-value.error.js';
 import { UserNotFoundError } from '../../src/errors/user-not-found.error.js';
@@ -151,6 +153,8 @@ const EXPECTED: Record<string, { error: AppError; status: number; code?: string 
     error: new NotificationDeliveryError('Matrix', 'upstream body', 500),
     status: 502,
   },
+  PayloadTooLargeError: { error: new PayloadTooLargeError('Envelope too large'), status: 413 },
+  SentryRejectedError: { error: new SentryRejectedError(429), status: 429 },
 };
 
 function classNameOf(fileName: string) {

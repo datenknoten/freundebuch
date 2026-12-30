@@ -2,6 +2,7 @@ import { access, constants, mkdir } from 'node:fs/promises';
 import type pg from 'pg';
 import type { Logger } from 'pino';
 import type { Config } from '../config.js';
+import { pingDatabase } from '../models/queries/health.queries.js';
 import { isMailConfigured } from '../utils/is-mail-configured.js';
 import { toError } from '../utils/to-error.js';
 import type { UsersService } from './users.service.js';
@@ -46,19 +47,6 @@ export interface ReadinessResponse {
  * harmless next to a 30s probe interval.
  */
 const READINESS_TTL_MS = 5_000;
-
-async function isPoolReachable(pool: pg.Pool) {
-  let client: pg.PoolClient | undefined;
-  try {
-    // connect() must be inside the try: a down or saturated pool throws here,
-    // and the check should report false, not bubble up as a 500.
-    client = await pool.connect();
-    await client.query('SELECT 1');
-    return true;
-  } finally {
-    client?.release();
-  }
-}
 
 export class ReadinessService {
   private readonly db: pg.Pool;
@@ -133,7 +121,9 @@ export class ReadinessService {
 
   private async isPoolHealthy(pool: pg.Pool, failureMessage: string) {
     try {
-      return await isPoolReachable(pool);
+      // Throws when the pool is down or saturated; the catch reports false.
+      await pingDatabase.run(undefined, pool);
+      return true;
     } catch (error) {
       this.logger.error({ err: toError(error) }, failureMessage);
       return false;

@@ -1,0 +1,9 @@
+declare function load(): Promise<string>;
+
+export async function read() {
+  try {
+    return await load();
+  } catch {
+    return undefined;
+  }
+}

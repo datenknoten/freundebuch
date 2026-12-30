@@ -1,5 +1,5 @@
 import type { CircleResponse, CircleSummaryResponse } from '@freundebuch/shared/index.js';
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import { CircleCreationError } from '../errors/circle-creation.error.js';
 import { CircleNameExistsError } from '../errors/circle-name-exists.error.js';
 import { CircleNotFoundError } from '../errors/circle-not-found.error.js';
@@ -26,6 +26,7 @@ import {
   setFriendCircles,
 } from '../models/queries/friend-circles.queries.js';
 import { toUniqueViolationError } from '../utils/to-unique-violation-error.js';
+import { withTransaction } from '../utils/with-transaction.js';
 
 export interface CirclesServiceOptions {
   db: Pool;
@@ -178,9 +179,7 @@ export class CirclesService {
 
   /** One transaction, so a failed update leaves the old order intact. */
   public async reorderCircles(userExternalId: string, order: CircleOrderData[]) {
-    const client = await this.db.connect();
-    try {
-      await client.query('BEGIN');
+    async function updateSortOrders(client: PoolClient) {
       for (const item of order) {
         await updateCircleSortOrder.run(
           {
@@ -191,13 +190,9 @@ export class CirclesService {
           client,
         );
       }
-      await client.query('COMMIT');
-    } catch (error) {
-      await client.query('ROLLBACK');
-      throw error;
-    } finally {
-      client.release();
     }
+
+    await withTransaction(this.db, updateSortOrders);
   }
 
   /** Moves all friends to the target, then deletes the source, atomically. */
@@ -210,10 +205,7 @@ export class CirclesService {
     // unknown id reached the merge query and failed on NOT NULL with a 500.
     await this.getCircle(userExternalId, targetCircleExternalId);
 
-    const client = await this.db.connect();
-    try {
-      await client.query('BEGIN');
-
+    async function mergeAndDelete(client: PoolClient) {
       await mergeCircles.run(
         {
           userExternalId,
@@ -230,14 +222,9 @@ export class CirclesService {
       if (deleteResult.length === 0) {
         throw new CircleNotFoundError(sourceCircleExternalId);
       }
-
-      await client.query('COMMIT');
-    } catch (error) {
-      await client.query('ROLLBACK');
-      throw error;
-    } finally {
-      client.release();
     }
+
+    await withTransaction(this.db, mergeAndDelete);
 
     return this.getCircle(userExternalId, targetCircleExternalId);
   }
@@ -257,13 +244,10 @@ export class CirclesService {
     friendExternalId: string,
     circleIds: string[],
   ) {
-    const client = await this.db.connect();
-    try {
-      await client.query('BEGIN');
-
+    async function replaceAssignments(client: PoolClient) {
       await clearFriendCircles.run({ userExternalId, friendExternalId }, client);
 
-      const inserted: ISetFriendCirclesResult[] =
+      const rows: ISetFriendCirclesResult[] =
         circleIds.length === 0
           ? []
           : await setFriendCircles.run(
@@ -274,27 +258,23 @@ export class CirclesService {
               },
               client,
             );
-
-      await client.query('COMMIT');
-
-      // ON CONFLICT DO NOTHING rows come back with null circle columns
-      return inserted.flatMap((row) =>
-        row.circle_external_id !== null && row.circle_name !== null
-          ? [
-              {
-                id: row.circle_external_id,
-                name: row.circle_name,
-                color: row.circle_color,
-              } satisfies CircleSummaryResponse,
-            ]
-          : [],
-      );
-    } catch (error) {
-      await client.query('ROLLBACK');
-      throw error;
-    } finally {
-      client.release();
+      return rows;
     }
+
+    const inserted = await withTransaction(this.db, replaceAssignments);
+
+    // ON CONFLICT DO NOTHING rows come back with null circle columns
+    return inserted.flatMap((row) =>
+      row.circle_external_id !== null && row.circle_name !== null
+        ? [
+            {
+              id: row.circle_external_id,
+              name: row.circle_name,
+              color: row.circle_color,
+            } satisfies CircleSummaryResponse,
+          ]
+        : [],
+    );
   }
 
   public async addFriendToCircle(

@@ -1,9 +1,10 @@
+import { formatUtcDate } from '../dates/format-utc-date.js';
 import type { DeceasedDatePrecision } from './deceased-date-precision.js';
 import { normalizeDeceasedDate } from './normalize-deceased-date.js';
 
 /** The latest calendar date anywhere on Earth right now (UTC+14). */
 function latestDateOnEarth() {
-  return new Date(Date.now() + 14 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  return formatUtcDate(new Date(Date.now() + 14 * 60 * 60 * 1000));
 }
 
 export interface DeceasedRuleInput {

@@ -1,0 +1,10 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// Every backend error class sits in one place, where errors.test.ts checks its
+// status.
+
+`class $name extends $base { $... }` as $class where {
+  $base <: r"[A-Za-z0-9_]*Error",
+  register_diagnostic(span=$name, message="Error classes live in apps/backend/src/errors/<kebab-name>.error.ts, one per file, and errors.test.ts lists each.")
+}

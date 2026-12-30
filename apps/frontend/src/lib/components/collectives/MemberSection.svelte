@@ -14,6 +14,7 @@ import { HEADING_CLASSES } from '$lib/components/ui/heading-classes.js';
 import Modal from '$lib/components/ui/Modal.svelte';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
 import { createI18n } from '$lib/i18n/create-i18n.js';
+import { localToday } from '$lib/utils/local-today.js';
 import type { CollectiveResponse } from '$shared';
 
 const visibleMemberContactIds = getAppContext().stores.keyboardModes.members.visibleItems;
@@ -33,7 +34,7 @@ let shouldShowAddMember = $state(false);
 let shouldShowDeactivateModal = $state(false);
 let deactivatingMemberId = $state<string | null>(null);
 let deactivateReason = $state('');
-let deactivateDate = $state(new Date().toISOString().slice(0, 10));
+let deactivateDate = $state(localToday());
 
 // Member removal confirmation (ConfirmDialog owns the in-flight state)
 let removeConfirmMemberId = $state<string | null>(null);
@@ -81,7 +82,7 @@ async function handleAddMember(contactId: string, roleId: string, skipAutoRelati
 function handleDeactivateClick(memberId: string) {
   deactivatingMemberId = memberId;
   deactivateReason = '';
-  deactivateDate = new Date().toISOString().slice(0, 10);
+  deactivateDate = localToday();
   shouldShowDeactivateModal = true;
 }
 

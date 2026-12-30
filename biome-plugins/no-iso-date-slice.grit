@@ -1,0 +1,13 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// A calendar day taken from toISOString() is the UTC day, which differs from the
+// local day near midnight.
+
+or {
+  `$date.toISOString().split($...)`,
+  `$date.toISOString().slice($...)`,
+  `$date.toISOString().substring($...)`
+} as $call where {
+  register_diagnostic(span=$call, message="toISOString() converts to UTC and can shift the day; use formatDateOnly (local day) or formatUtcDate (UTC day).")
+}

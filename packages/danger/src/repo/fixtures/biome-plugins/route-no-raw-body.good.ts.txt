@@ -1,0 +1,7 @@
+import type { Context } from 'hono';
+
+declare function parseBody(c: Context): Promise<string>;
+
+export async function read(c: Context) {
+  return await parseBody(c);
+}

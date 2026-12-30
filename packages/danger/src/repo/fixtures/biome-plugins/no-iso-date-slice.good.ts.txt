@@ -1,0 +1,5 @@
+declare function formatDateOnly(value: Date): string;
+
+export function today() {
+  return formatDateOnly(new Date());
+}

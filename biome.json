@@ -1,6 +1,39 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
   "extends": ["@datenknoten/biome-config/biome"],
+  "plugins": [
+    {
+      "path": "./biome-plugins/no-raw-error.grit",
+      "includes": ["**/apps/*/src/**", "**/packages/*/src/**", "!**/scripts/**", "!**/*.test.ts"]
+    },
+    {
+      "path": "./biome-plugins/error-class-location.grit",
+      "includes": ["**/apps/backend/src/**", "!**/apps/backend/src/errors/**"]
+    },
+    {
+      "path": "./biome-plugins/route-no-swallowing-catch.grit",
+      "includes": ["**/apps/backend/src/routes/**"]
+    },
+    {
+      "path": "./biome-plugins/route-no-hand-built-body.grit",
+      "includes": ["**/apps/backend/src/routes/**"]
+    },
+    {
+      "path": "./biome-plugins/route-no-raw-body.grit",
+      "includes": ["**/apps/backend/src/routes/**"]
+    },
+    {
+      "path": "./biome-plugins/no-raw-query.grit",
+      "includes": [
+        "**/apps/backend/src/services/**",
+        "!**/apps/backend/src/services/external/postgis-address.client.ts"
+      ]
+    },
+    {
+      "path": "./biome-plugins/no-iso-date-slice.grit",
+      "includes": ["**/apps/*/src/**", "**/packages/*/src/**"]
+    }
+  ],
   "files": {
     "includes": [
       "!**/node_modules",
@@ -34,6 +67,73 @@
             "noUnusedVariables": "off",
             "noUnusedImports": "off",
             "noUndeclaredVariables": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "apps/backend/src/**",
+        "apps/mcp-server/src/**",
+        "packages/shared/src/**",
+        "packages/danger/src/**"
+      ],
+      "linter": { "rules": { "suspicious": { "noConsole": "error" } } }
+    },
+    {
+      "includes": ["apps/backend/src/scripts/**"],
+      "linter": { "rules": { "suspicious": { "noConsole": "off" } } }
+    },
+    {
+      "includes": ["apps/backend/src/routes/**", "apps/backend/src/middleware/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": { "pg": "Routes call a service; services call the PgTyped queries." },
+                "patterns": [
+                  {
+                    "group": ["**/models/queries/**"],
+                    "message": "Routes call a service; services call the PgTyped queries."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/shared/src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "useConsistentTypeDefinitions": {
+              "level": "error",
+              "options": { "style": "interface" }
+            },
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "svelte",
+                      "svelte/*",
+                      "@sveltejs/*",
+                      "$app/*",
+                      "hono",
+                      "hono/*",
+                      "pg",
+                      "node:*"
+                    ],
+                    "message": "packages/shared stays framework- and I/O-free."
+                  }
+                ]
+              }
+            }
           }
         }
       }

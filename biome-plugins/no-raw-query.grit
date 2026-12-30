@@ -1,0 +1,8 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// SQL in .sql files is typed by PgTyped and checked against the schema.
+
+`$db.query($...)` as $call where {
+  register_diagnostic(span=$call, message="Put the SQL in src/models/queries/<resource>.sql and call the generated PgTyped query.")
+}

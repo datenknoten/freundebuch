@@ -35,6 +35,7 @@ import {
   updateMembershipRole,
 } from '../../models/queries/collectives.queries.js';
 import { parseRelationshipDirection } from '../../utils/parse-relationship-direction.js';
+import { withTransaction } from '../../utils/with-transaction.js';
 
 export interface MembershipsServiceOptions {
   db: Pool;
@@ -72,96 +73,89 @@ export class MembershipsService {
     collectiveExternalId: string,
     data: MembershipCreateData,
   ) {
-    const client = await this.db.connect();
-    try {
-      await client.query('BEGIN');
+    const membershipExternalId = await withTransaction(this.db, (client) =>
+      this.insertMembership(client, userExternalId, collectiveExternalId, data),
+    );
 
-      // Check for duplicate active membership (inside transaction for consistency)
-      const duplicateCheck = await checkDuplicateActiveMembership.run(
-        { userExternalId, collectiveExternalId, contactExternalId: data.friendId },
-        client,
-      );
+    const membership = await getMembershipById.run(
+      { userExternalId, collectiveExternalId, membershipExternalId },
+      this.db,
+    );
 
-      if ((duplicateCheck[0]?.count ?? 0) > 0) {
-        throw new DuplicateMembershipError();
-      }
-
-      const [collectiveResult, contactResult, roleResult] = await Promise.all([
-        getCollectiveInternalId.run({ userExternalId, collectiveExternalId }, client),
-        getContactInternalId.run({ userExternalId, contactExternalId: data.friendId }, client),
-        getRoleInternalId.run(
-          { userExternalId, collectiveExternalId, roleExternalId: data.roleId },
-          client,
-        ),
-      ]);
-
-      const [collective] = collectiveResult;
-      if (collective === undefined) {
-        throw new CollectiveNotFoundError(collectiveExternalId);
-      }
-      const [contact] = contactResult;
-      if (contact === undefined) {
-        throw new FriendNotFoundError(data.friendId);
-      }
-      const [role] = roleResult;
-      if (role === undefined) {
-        throw new RoleNotFoundError(data.roleId);
-      }
-
-      const collectiveId = collective.id;
-      const contactId = contact.id;
-      const roleId = role.id;
-
-      const membershipResult = await addMembership.run(
-        {
-          collectiveId,
-          contactId,
-          roleId,
-          joinedDate: data.joinedDate ?? null,
-          notes: data.notes ?? null,
-        },
-        client,
-      );
-
-      const [createdMembership] = membershipResult;
-      if (createdMembership === undefined) {
-        throw new MembershipCreationError();
-      }
-
-      const membershipId = createdMembership.id;
-      const membershipExternalId = createdMembership.external_id;
-
-      if (data.shouldSkipAutoRelationships !== true) {
-        await this.createAutoRelationships(client, collectiveId, contactId, roleId, membershipId);
-      }
-
-      await client.query('COMMIT');
-
-      const membership = await getMembershipById.run(
-        { userExternalId, collectiveExternalId, membershipExternalId },
-        this.db,
-      );
-
-      const [membershipRow] = membership;
-      if (membershipRow === undefined) {
-        throw new MembershipCreationError('Failed to retrieve created membership');
-      }
-
-      return mapMember(membershipRow);
-    } catch (error) {
-      try {
-        await client.query('ROLLBACK');
-      } catch {
-        // Ignore rollback errors to preserve the original error
-      }
-      throw error;
-    } finally {
-      try {
-        client.release();
-      } catch {
-        // Prevent connection leak from masking the original error
-      }
+    const [membershipRow] = membership;
+    if (membershipRow === undefined) {
+      throw new MembershipCreationError('Failed to retrieve created membership');
     }
+
+    return mapMember(membershipRow);
+  }
+
+  private async insertMembership(
+    client: PoolClient,
+    userExternalId: string,
+    collectiveExternalId: string,
+    data: MembershipCreateData,
+  ) {
+    // Check for duplicate active membership (inside transaction for consistency)
+    const duplicateCheck = await checkDuplicateActiveMembership.run(
+      { userExternalId, collectiveExternalId, contactExternalId: data.friendId },
+      client,
+    );
+
+    if ((duplicateCheck[0]?.count ?? 0) > 0) {
+      throw new DuplicateMembershipError();
+    }
+
+    const [collectiveResult, contactResult, roleResult] = await Promise.all([
+      getCollectiveInternalId.run({ userExternalId, collectiveExternalId }, client),
+      getContactInternalId.run({ userExternalId, contactExternalId: data.friendId }, client),
+      getRoleInternalId.run(
+        { userExternalId, collectiveExternalId, roleExternalId: data.roleId },
+        client,
+      ),
+    ]);
+
+    const [collective] = collectiveResult;
+    if (collective === undefined) {
+      throw new CollectiveNotFoundError(collectiveExternalId);
+    }
+    const [contact] = contactResult;
+    if (contact === undefined) {
+      throw new FriendNotFoundError(data.friendId);
+    }
+    const [role] = roleResult;
+    if (role === undefined) {
+      throw new RoleNotFoundError(data.roleId);
+    }
+
+    const collectiveId = collective.id;
+    const contactId = contact.id;
+    const roleId = role.id;
+
+    const membershipResult = await addMembership.run(
+      {
+        collectiveId,
+        contactId,
+        roleId,
+        joinedDate: data.joinedDate ?? null,
+        notes: data.notes ?? null,
+      },
+      client,
+    );
+
+    const [createdMembership] = membershipResult;
+    if (createdMembership === undefined) {
+      throw new MembershipCreationError();
+    }
+
+    const membershipId = createdMembership.id;
+    const membershipExternalId = createdMembership.external_id;
+
+    if (data.shouldSkipAutoRelationships !== true) {
+      await this.createAutoRelationships(client, collectiveId, contactId, roleId, membershipId);
+    }
+
+    return membershipExternalId;
   }
 
   public async updateMemberRole(
@@ -273,10 +267,7 @@ export class MembershipsService {
     collectiveExternalId: string,
     membershipExternalId: string,
   ) {
-    const client = await this.db.connect();
-    try {
-      await client.query('BEGIN');
-
+    async function deleteMembership(client: PoolClient) {
       const membershipResult = await getMembershipById.run(
         { userExternalId, collectiveExternalId, membershipExternalId },
         client,
@@ -299,22 +290,9 @@ export class MembershipsService {
       if (deleteResult.length === 0) {
         throw new MembershipNotFoundError(membershipExternalId);
       }
-
-      await client.query('COMMIT');
-    } catch (error) {
-      try {
-        await client.query('ROLLBACK');
-      } catch {
-        // Ignore rollback errors to preserve the original error
-      }
-      throw error;
-    } finally {
-      try {
-        client.release();
-      } catch {
-        // Prevent connection leak from masking the original error
-      }
     }
+
+    await withTransaction(this.db, deleteMembership);
   }
 
   //#endregion

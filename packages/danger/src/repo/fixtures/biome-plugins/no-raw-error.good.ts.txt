@@ -1,0 +1,5 @@
+import { ValidationError } from '@datenknoten/kit';
+
+export function fail() {
+  throw new ValidationError('x');
+}

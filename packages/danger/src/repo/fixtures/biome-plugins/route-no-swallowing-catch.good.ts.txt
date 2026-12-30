@@ -1,0 +1,11 @@
+import { ValidationError } from '@datenknoten/kit';
+
+declare function load(): Promise<string>;
+
+export async function read() {
+  try {
+    return await load();
+  } catch {
+    throw new ValidationError('x');
+  }
+}

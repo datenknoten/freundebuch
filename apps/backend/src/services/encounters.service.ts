@@ -7,7 +7,7 @@ import type {
   EncounterType,
   LastEncounterSummaryResponse,
 } from '@freundebuch/shared/index.js';
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import { EncounterCreationError } from '../errors/encounter-creation.error.js';
 import { EncounterNotFoundError } from '../errors/encounter-not-found.error.js';
 import { ResourceNotFoundError } from '../errors/resource-not-found.error.js';
@@ -32,6 +32,7 @@ import {
 } from '../models/queries/encounters.queries.js';
 import { formatDateOnly } from '../utils/date.js';
 import { escapeLikePattern } from '../utils/escape-like-pattern.js';
+import { withTransaction } from '../utils/with-transaction.js';
 
 const PREVIEW_FRIEND_LIMIT = 3;
 
@@ -157,10 +158,7 @@ export class EncountersService {
   }
 
   public async createEncounter(userExternalId: string, data: EncounterCreateData) {
-    const client = await this.db.connect();
-    try {
-      await client.query('BEGIN');
-
+    async function insertEncounter(client: PoolClient) {
       const [encounter] = await createEncounter.run(
         {
           userExternalId,
@@ -188,15 +186,11 @@ export class EncountersService {
               client,
             );
 
-      await client.query('COMMIT');
-
-      return this.mapEncounter(encounter, this.mapFriendResults(friendResults));
-    } catch (error) {
-      await client.query('ROLLBACK');
-      throw error;
-    } finally {
-      client.release();
+      return { encounter, friendResults };
     }
+
+    const { encounter, friendResults } = await withTransaction(this.db, insertEncounter);
+    return this.mapEncounter(encounter, this.mapFriendResults(friendResults));
   }
 
   public async updateEncounter(
@@ -204,10 +198,9 @@ export class EncountersService {
     encounterExternalId: string,
     data: EncounterUpdateData,
   ) {
-    const client = await this.db.connect();
-    try {
-      await client.query('BEGIN');
+    const mapFriendResults = this.mapFriendResults.bind(this);
 
+    async function applyUpdate(client: PoolClient) {
       const [encounter] = await updateEncounter.run(
         {
           userExternalId,
@@ -232,8 +225,7 @@ export class EncountersService {
           { encounterExternalId, userExternalId },
           client,
         );
-        await client.query('COMMIT');
-        return this.mapEncounter(encounter, existingFriends);
+        return { encounter, friends: existingFriends };
       }
 
       await clearEncounterFriends.run({ encounterExternalId, userExternalId }, client);
@@ -249,15 +241,11 @@ export class EncountersService {
               client,
             );
 
-      await client.query('COMMIT');
-
-      return this.mapEncounter(encounter, this.mapFriendResults(friendResults));
-    } catch (error) {
-      await client.query('ROLLBACK');
-      throw error;
-    } finally {
-      client.release();
+      return { encounter, friends: mapFriendResults(friendResults) };
     }
+
+    const { encounter, friends } = await withTransaction(this.db, applyUpdate);
+    return this.mapEncounter(encounter, friends);
   }
 
   public async deleteEncounter(userExternalId: string, encounterExternalId: string) {

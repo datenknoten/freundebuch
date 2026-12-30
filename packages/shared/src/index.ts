@@ -69,6 +69,7 @@ export * from './countries/country-display-name.js';
 export * from './countries/country-name.js';
 export * from './countries/country-name-to-code.js';
 export * from './countries/list-countries.js';
+export * from './dates/format-utc-date.js';
 export * from './dates/iso-date-filter-schema.js';
 export * from './dates/iso-date-string-schema.js';
 export * from './encounters/encounter-create-input.js';

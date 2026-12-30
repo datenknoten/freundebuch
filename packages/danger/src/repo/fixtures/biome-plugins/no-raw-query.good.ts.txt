@@ -1,0 +1,6 @@
+declare const db: object;
+declare const listFriends: { run(params: object, db: object): Promise<string> };
+
+export async function read() {
+  return await listFriends.run({}, db);
+}

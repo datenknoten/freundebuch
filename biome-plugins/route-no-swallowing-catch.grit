@@ -1,0 +1,10 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// E3 of the typescript-conventions skill: errors travel to app.onError, which
+// logs them and maps them to a status.
+
+JsCatchClause(body=$body) as $catch where {
+  $body <: not contains `throw new $type($...)`,
+  register_diagnostic(span=$catch, message="Let the error reach app.onError; a catch in a route only converts a foreign failure into a typed error.")
+}

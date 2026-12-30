@@ -3,8 +3,9 @@ import { parseJson } from '@datenknoten/kit/schema';
 import { type } from 'arktype';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { ExternalServiceError } from '../errors/external-service.error.js';
+import { PayloadTooLargeError } from '../errors/payload-too-large.error.js';
+import { SentryRejectedError } from '../errors/sentry-rejected.error.js';
 import type { AppContext } from '../types/context.js';
 
 // Cap the forwarded envelope size — this endpoint is unauthenticated.
@@ -58,7 +59,7 @@ export function createSentryTunnelRoutes(options: SentryTunnelRoutesOptions) {
   // Without a configured DSN the tunnel would relay envelopes to any Sentry
   // project: a free relay for anyone. It is off instead.
   if (tunnelDsn === undefined || tunnelDsn === '') {
-    sentryTunnelRoutes.post('/', (c) => c.json({ error: 'Not Found' }, 404));
+    // No route: the app answers 404.
     return sentryTunnelRoutes;
   }
 
@@ -89,8 +90,8 @@ export function createSentryTunnelRoutes(options: SentryTunnelRoutesOptions) {
     rateLimitMiddleware,
     bodyLimit({
       maxSize: MAX_ENVELOPE_BYTES,
-      onError(c) {
-        return c.json({ error: 'Envelope too large' }, 413);
+      onError() {
+        throw new PayloadTooLargeError('Envelope too large');
       },
     }),
     async (c) => {
@@ -157,12 +158,9 @@ export function createSentryTunnelRoutes(options: SentryTunnelRoutesOptions) {
       // and collapse upstream 5xx and redirects to 502 (a bad gateway from our
       // perspective; redirects are never followed).
       logger.warn({ upstreamStatus: response.status }, 'Sentry upstream rejected envelope');
-      // What remains below 500 is an upstream 4xx, and every 4xx carries a body.
-      const status: ContentfulStatusCode =
-        response.status >= 500 || response.status < 400
-          ? 502
-          : (response.status as ContentfulStatusCode);
-      return c.json({ success: false, error: 'Sentry rejected the envelope' }, status);
+      throw new SentryRejectedError(
+        response.status >= 500 || response.status < 400 ? 502 : response.status,
+      );
     },
   );
 

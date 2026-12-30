@@ -9,7 +9,6 @@ import { type DeceasedPrecisionChoice } from '$lib/components/friends/deceased-d
 import FriendAvatar from '$lib/components/friends/FriendAvatar.svelte';
 import ImageCropModal from '$lib/components/friends/ImageCropModal.svelte';
 import { isDeceasedDateInFuture } from '$lib/components/friends/is-deceased-date-in-future.js';
-import { localToday } from '$lib/components/friends/local-today.js';
 import { toDeceasedFormFields } from '$lib/components/friends/to-deceased-form-fields.js';
 import { toDeceasedInput } from '$lib/components/friends/to-deceased-input.js';
 import Button from '$lib/components/ui/Button.svelte';
@@ -22,7 +21,9 @@ import { HEADING_CLASSES } from '$lib/components/ui/heading-classes.js';
 import Spinner from '$lib/components/ui/Spinner.svelte';
 import MarkdownEditor from '$lib/editor/MarkdownEditor.svelte';
 import MarkdownField from '$lib/editor/MarkdownField.svelte';
+import { InvalidFriendFormError } from '$lib/errors/invalid-friend-form.error.js';
 import { createI18n } from '$lib/i18n/create-i18n.js';
+import { localToday } from '$lib/utils/local-today.js';
 import { ALLOWED_MIME_TYPES, type FriendResponse, MAX_FILE_SIZE } from '$shared';
 
 const i18n = createI18n();
@@ -338,10 +339,10 @@ async function updateAndNavigate(friendId: string, metInfo: FriendCreateData['me
         })
       : null;
   if (deceased === undefined) {
-    throw new Error($i18n.t('friendForm.deceasedDateInvalid'));
+    throw new InvalidFriendFormError($i18n.t('friendForm.deceasedDateInvalid'));
   }
   if (deceased !== null && isDeceasedDateInFuture(deceased, localToday()) === true) {
-    throw new Error($i18n.t('friendForm.deceasedDateInFuture'));
+    throw new InvalidFriendFormError($i18n.t('friendForm.deceasedDateInFuture'));
   }
 
   await friends.updateFriend(friendId, {

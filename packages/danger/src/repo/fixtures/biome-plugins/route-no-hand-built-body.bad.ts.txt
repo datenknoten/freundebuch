@@ -1,0 +1,5 @@
+import type { Context } from 'hono';
+
+export function answer(c: Context) {
+  return c.json({ success: false, error: 'Rejected' }, 502);
+}
