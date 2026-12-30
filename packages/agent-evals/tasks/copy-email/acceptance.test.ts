@@ -1,19 +1,31 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import EmailRow from '$lib/components/friends/subresources/EmailRow.svelte';
+import { createFriendDescriptors } from '$lib/components/friends/subresource-descriptors.js';
+import SubresourceSection from '$lib/components/subresources/SubresourceSection.svelte';
 import de from '$lib/i18n/locales/de.json';
 import { anEmail } from '$lib/test/fixtures.js';
 import { useLanguage } from '$lib/test/locale.js';
-import { cleanup, fireEvent, render, screen, waitFor } from '$lib/test/render.js';
+import { cleanup, fireEvent, screen, waitFor } from '$lib/test/render.js';
+import { renderWithContext } from '$lib/test/render-with-context.js';
+import { createTestAppContext } from '$lib/test/test-app-context.js';
 
 const ADDRESS = 'ada@example.com';
 
-function renderRow() {
+/** The section as the friend page renders it: the button may be an option of its descriptor. */
+function renderEmailSection() {
   const writeText = vi.fn(() => Promise.resolve());
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
-  render(EmailRow, {
-    email: anEmail({ emailAddress: ADDRESS }),
-    onEdit: vi.fn(),
-    onDelete: vi.fn(),
+  const context = createTestAppContext();
+  const descriptors = createFriendDescriptors({
+    friendsStore: context.stores.friends,
+    friendNotesApi: context.api.friendNotes,
+  });
+  renderWithContext(SubresourceSection, {
+    props: {
+      descriptor: descriptors.email,
+      ownerId: 'friend-1',
+      ownerName: 'Ada',
+      items: [anEmail({ emailAddress: ADDRESS })],
+    },
   });
   return writeText;
 }
@@ -39,7 +51,7 @@ afterEach(() => {
 describe('copying an email address', () => {
   it('copies and confirms in English', async () => {
     await useLanguage('en');
-    const writeText = renderRow();
+    const writeText = renderEmailSection();
 
     await fireEvent.click(screen.getAllByRole('button', { name: /copy/i })[0] as HTMLElement);
 
@@ -49,9 +61,13 @@ describe('copying an email address', () => {
 
   it('names the button in German', async () => {
     await useLanguage('de');
-    const writeText = renderRow();
-    // The row renders twice and also has edit and delete buttons.
-    const others = [de.subresources.email.editAria, de.subresources.email.deleteAria];
+    const writeText = renderEmailSection();
+    // The row renders twice and also has edit and delete buttons; the section has an add button.
+    const others = [
+      de.subresources.email.editAria,
+      de.subresources.email.deleteAria,
+      de.friendDetail.actions.addEmail,
+    ];
     const candidates = screen
       .getAllByRole('button')
       .filter((button) => others.includes(accessibleName(button)) === false);
