@@ -8,6 +8,7 @@ export * from './app-passwords/app-password-create-input.js';
 export * from './app-passwords/app-password-create-response.js';
 export * from './app-passwords/app-password-response.js';
 export * from './auth/birthday-format.js';
+export * from './auth/email-schema.js';
 export * from './auth/error-response.js';
 export * from './auth/forgot-password-input.js';
 export * from './auth/forgot-password-response.js';

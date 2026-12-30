@@ -13,8 +13,12 @@ export const MatrixCredentialsSchema = type({
   roomId: /^!.+:.+/,
 });
 
+export type MatrixCredentials = typeof MatrixCredentialsSchema.infer;
+
 export const MatrixCredentialsUpdateSchema = type({
   'homeserver?': /^https:\/\/.+/,
   'accessToken?': 'string > 0',
   'roomId?': /^!.+:.+/,
 });
+
+export type MatrixCredentialsUpdate = typeof MatrixCredentialsUpdateSchema.infer;

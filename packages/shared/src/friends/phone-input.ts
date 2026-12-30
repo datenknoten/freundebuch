@@ -16,6 +16,8 @@ function checkPhoneNumber(value: string, ctx: Traversal) {
  */
 export const PhoneNumberSchema = type('string > 0').narrow(checkPhoneNumber);
 
+export type PhoneNumber = typeof PhoneNumberSchema.infer;
+
 export const PhoneInputSchema = type({
   phone_number: PhoneNumberSchema,
   phone_type: PhoneTypeSchema,
