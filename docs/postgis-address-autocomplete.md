@@ -33,16 +33,18 @@ docker compose -f docker-compose.prod.yml up -d postgres
 
 ### 2. Run Database Migration
 
-The migration creates the `geodata` schema, enables the PostGIS extension, and sets up the required tables and indexes:
+The migration creates the `geodata` schema, enables the PostGIS extension, and sets up the required tables and indexes. The `app` container applies it when it starts:
 
 ```bash
-docker compose -f docker-compose.prod.yml exec backend \
-  node /app/database/dist/migrate.js
+docker compose -f docker-compose.prod.yml up -d app
 ```
 
 ### 3. Import OSM Data
 
-Import address data for your desired region:
+Import address data for your desired region. No image is published for the
+importer: compose builds it from the repository on the first run. Set
+`OSM_IMPORT_REF=vX.Y.Z` to build the release that you run, and add `--build` to
+rebuild it after an upgrade.
 
 ```bash
 # Import Rheinland-Pfalz (recommended for initial testing)
@@ -67,10 +69,10 @@ POSTGIS_ADDRESS_ENABLED=true
 POSTGIS_ADDRESS_DACH_ONLY=true
 ```
 
-Then restart the backend:
+Then restart the app:
 
 ```bash
-docker compose -f docker-compose.prod.yml up -d backend
+docker compose -f docker-compose.prod.yml up -d app
 ```
 
 ## How It Works

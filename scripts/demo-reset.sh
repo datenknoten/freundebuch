@@ -12,7 +12,7 @@ COMPOSE_DIR="${COMPOSE_DIR:-/srv/demo.freundebuch.datenknoten.me}"
 COMPOSE_FILE="${COMPOSE_DIR}/docker-compose.yml"
 
 # Services to start after the wipe (the full stack of docker-compose.prod.yml)
-SERVICES=("nginx" "backend" "mcp-server" "sabredav")
+SERVICES=("app")
 
 cd "${COMPOSE_DIR}"
 
@@ -20,13 +20,15 @@ echo "[INFO] Wiping demo stack including volumes..."
 docker compose -f "${COMPOSE_FILE}" down --volumes
 
 echo "[INFO] Running database migrations..."
-# `compose run` starts the postgres dependency and waits for it to be healthy
+# `compose run` starts the postgres dependency and waits for it to be healthy.
+# The entrypoint of the app would migrate as well, but the seed below must not
+# race it, so the migration runs to completion first.
 docker compose -f "${COMPOSE_FILE}" run --rm \
-    --entrypoint "node" \
-    backend \
-    node_modules/node-pg-migrate/bin/node-pg-migrate.js \
+    --entrypoint node \
+    app \
+    /app/node_modules/node-pg-migrate/bin/node-pg-migrate.js \
     --decamelize \
-    --migrations-dir database/dist \
+    --migrations-dir /app/database/dist \
     up
 
 echo "[INFO] Seeding demo data..."
@@ -34,7 +36,7 @@ echo "[INFO] Seeding demo data..."
 # otherwise generates a random one.
 docker compose -f "${COMPOSE_FILE}" run --rm \
     --entrypoint node \
-    backend \
+    app \
     /app/apps/backend/dist/scripts/seed.js \
     --password 'DemoPassword123!'
 

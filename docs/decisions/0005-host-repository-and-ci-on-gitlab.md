@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: "accepted; image publication superseded by [ADR 0008](./0008-one-image-from-the-house-components.md)"
 date: 2026-09-19
 ---
 

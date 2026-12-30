@@ -6,99 +6,30 @@ pieces fit together, this one explains how to run them.
 
 ## What you're deploying
 
-The default deployment is five containers, all published to the GitLab container
-registry (`registry.gitlab.com/datenknoten/freundebuch/…`) as multi-arch images
-(amd64 + arm64) on every release — plus a single-container alternative,
-described below:
+One application image plus PostgreSQL 18 with PostGIS 3.6. Each release
+publishes `registry.gitlab.com/datenknoten/freundebuch` for amd64 and arm64
+with the tags `X.Y.Z` and `latest`. Pin `VERSION` to a full version rather than
+tracking `latest`, so upgrades are something you choose. The compose file uses
+`imresamu/postgis:18-3.6.1-trixie` for the database, picked for its arm64
+builds.
 
-| Image | Role |
-|-------|------|
-| `registry.gitlab.com/datenknoten/freundebuch/nginx` | Reverse proxy **and** the built frontend — the static SPA is baked into this image, there is no separate frontend service |
-| `registry.gitlab.com/datenknoten/freundebuch/backend` | Hono API, Better Auth, and the compiled database migrations |
-| `registry.gitlab.com/datenknoten/freundebuch/mcp-server` | MCP endpoint for AI assistants (`/mcp`) |
-| `registry.gitlab.com/datenknoten/freundebuch/sabredav` | CalDAV/CardDAV (PHP-FPM) |
-| `registry.gitlab.com/datenknoten/freundebuch/osm-import` | One-shot OSM address import, only under the `import` profile |
+The `app` container runs under supervisord:
 
-Plus PostgreSQL 18 with PostGIS 3.6. The compose file uses
-`imresamu/postgis:18-3.6.1-trixie`, picked for its arm64 builds.
+| Process | Role |
+|---------|------|
+| nginx | Reverse proxy and the built frontend |
+| backend | Hono API and Better Auth |
+| mcp-server | MCP endpoint for AI assistants (`/mcp`) |
+| php-fpm | CalDAV/CardDAV (SabreDAV) |
 
-Every release pushes four tags per image: the full version (`2.92.0`), the minor
-series (`2.92`), the major series (`2`), and `latest`. Pin `VERSION` to a full
-version or a series rather than tracking `latest`, so upgrades are something you
-choose. Every image index is signed keyless with Sigstore and carries an SPDX
-SBOM attestation. Verify with `cosign verify --certificate-oidc-issuer
-https://gitlab.com --certificate-identity
-'https://gitlab.com/datenknoten/freundebuch//.gitlab-ci.yml@refs/tags/v<version>'
-registry.gitlab.com/datenknoten/freundebuch/backend:<version>` and
-`cosign verify-attestation --type spdxjson` with the same flags.
+Its entrypoint applies the pending migrations before supervisord starts, and
+exits if they fail. The container runs with a read-only root filesystem and
+only the capabilities that supervisord, nginx and PHP-FPM need. The image
+brings no database: `docker-compose.prod.yml` adds one, or point `DATABASE_URL`
+at your own.
 
-### The all-in-one alternative
-
-`registry.gitlab.com/datenknoten/freundebuch/all-in-one` (built from the repository root
-`Dockerfile`, same tags and attestations) packs nginx, the frontend, the
-backend, the MCP server and PHP-FPM into one container under supervisord. It
-brings no database: point `DATABASE_URL` at your own Postgres 18 + PostGIS and
-publish the container's port 80. Its entrypoint applies the pending migrations
-before starting supervisord and exits if they fail, so it needs no separate
-`migrate` step. It also trusts no proxy by default — see `NGINX_REAL_IP_FROM`
-under [nginx](#nginx). Everything else on this page applies unchanged; the
-five-container split is what the maintainer runs and what
-`docker-compose.prod.yml` describes.
-
-An example with its own database, published on `127.0.0.1:8080`:
-
-```yaml
-services:
-  freundebuch:
-    image: registry.gitlab.com/datenknoten/freundebuch/all-in-one:${VERSION:-latest}
-    restart: unless-stopped
-    ports: ["127.0.0.1:8080:80"]
-    environment:
-      DATABASE_URL: postgresql://freundebuch:${POSTGRES_PASSWORD}@postgres:5432/freundebuch
-      FRONTEND_URL: https://${PUBLIC_HOST}
-      BACKEND_URL: https://${PUBLIC_HOST}
-      BETTER_AUTH_URL: https://${PUBLIC_HOST}
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
-      WEBAUTHN_RP_ID: ${PUBLIC_HOST}
-      NGINX_REAL_IP_FROM: 172.31.251.1/32
-      # The backend runs in /app/apps/backend; keep uploads on the volume.
-      UPLOAD_DIR: /app/uploads/friends
-    volumes: [uploads:/app/uploads]
-    depends_on:
-      postgres:
-        condition: service_healthy
-  postgres:
-    image: imresamu/postgis:18-3.6.1-trixie
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: freundebuch
-      POSTGRES_USER: freundebuch
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
-    volumes: [postgres_data:/var/lib/postgresql]
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U freundebuch -d freundebuch"]
-      interval: 10s
-networks:
-  default:
-    ipam:
-      config:
-        - subnet: 172.31.251.0/24
-volumes:
-  uploads:
-  postgres_data:
-```
-
-`ENV`, `NODE_ENV` and `TRUST_PROXY` are pinned in `docker/supervisord.conf`.
-`UPLOAD_DIR` is needed, because supervisord starts the backend in
-`/app/apps/backend`; without it, uploads land in the container layer and an
-upgrade deletes them.
-
-Set `BETTER_AUTH_URL` to your public HTTPS origin on this container: the MCP
-server inside it runs with `ENV=production` and refuses to start without it.
-
-The all-in-one image runs supervisord and the nginx master as root; prefer
-`docker-compose.prod.yml`, whose services run read-only without
-capabilities.
+The OSM address import has no published image. Compose builds it from the
+repository under the `import` profile.
 
 ## Before you start
 
@@ -129,7 +60,7 @@ freundebuch.example.com {
   `NGINX_REAL_IP_FROM` to the address of that proxy. Let only the proxy reach
   the port.
 - **Traefik.** Add the overlay, which needs Docker Compose 2.24.4 or newer. It
-  attaches nginx to the external `traefik` network, sets the router labels and
+  attaches the app to the external `traefik` network, sets the router labels and
   publishes no port. `NGINX_REAL_IP_FROM` is then required: the CIDR of the
   `traefik` network. The overlay expects the entrypoints `web` and `websecure`,
   the certificate resolver `letsencrypt` and the external network `traefik`.
@@ -142,17 +73,16 @@ freundebuch.example.com {
 
 Set upstream, so you do not have to:
 
-- `ENV: production` **and** `NODE_ENV: production` on the backend. The backend's
-  config reads `ENV`; without it you get development logs and reset links in the
-  debug log. `NODE_ENV` is Node's own switch. Neither replaces the other.
+- `ENV: production` **and** `NODE_ENV: production`. The backend's config reads
+  `ENV`; without it you get development logs and reset links in the debug log.
+  `NODE_ENV` is Node's own switch. Neither replaces the other.
 - `TRUST_PROXY: "true"`, because nginx always fronts the backend. Drop it only
   if you expose the backend directly.
 - `TRUSTED_PROXY_HOPS: "1"`. This is correct behind any proxy, because nginx
   resolves the client and appends it to `X-Forwarded-For`. Raise it only if you
   delete `NGINX_REAL_IP_FROM` from the compose file.
-- `BETTER_AUTH_SECRET` goes to the backend and the MCP server from one variable.
-  Both must have the same value, or the backend can fail to sign MCP access
-  tokens.
+- The backend and the MCP server read the same `BETTER_AUTH_SECRET` and
+  `BETTER_AUTH_URL`.
 - `WEBAUTHN_RP_ID` has no default, and compose refuses to start without it. The
   fallback of the backend is `localhost`, and browsers reject every passkey
   registration for that on an https origin.
@@ -167,7 +97,7 @@ All variables that matter in production:
 
 | Variable | Required | Notes |
 |----------|----------|-------|
-| `DATABASE_URL` | no (compose) | Set by compose from `POSTGRES_*`. For an external database, set it to that database's URL; it then also reaches `migrate`, `mcp-server`, `sabredav` and `osm-import`. Compose still requires `POSTGRES_PASSWORD` (any value) and still starts the bundled `postgres` container, which then stays unused. Must start with `postgres://` or `postgresql://`; validated at boot |
+| `DATABASE_URL` | no (compose) | Set by compose from `POSTGRES_*`. For an external database, set it to that database's URL; it then also reaches every process of the app and `osm-import`. Compose still requires `POSTGRES_PASSWORD` (any value) and still starts the bundled `postgres` container, which then stays unused. Must start with `postgres://` or `postgresql://`; validated at boot |
 | `BETTER_AUTH_SECRET` | yes | **At least 32 characters**, and it must not contain `change-this`, `your-secret`, or `REPLACE` — the config schema rejects placeholder secrets outright. `openssl rand -base64 48` is fine. Not rotatable without user-visible loss — see [Rotating `BETTER_AUTH_SECRET`](#rotating-better_auth_secret) |
 | `ENV` | yes | `production`. This is the one the backend's config reads; leaving it unset silently gives you development behaviour (pretty-printed logs, `development` as the Sentry environment, password-reset URLs written to the debug log) |
 | `NODE_ENV` | yes | `production`. Separate from `ENV` and **not interchangeable with it**: `NODE_ENV` is Node's own switch, which package managers use to prune devDependencies and libraries use to pick dev-only warnings and slow paths. Set both |
@@ -199,7 +129,7 @@ All variables that matter in production:
 |----------|----------|-------|
 | `HTTP_BIND` / `HTTP_PORT` | no | Where compose publishes nginx: `127.0.0.1` and `8080` by default. The Traefik overlay publishes no port |
 | `EDGE_SUBNET` | no | Subnet of the network that nginx is published on, `172.31.250.0/24` by default. Change it together with `NGINX_REAL_IP_FROM` |
-| `NGINX_REAL_IP_FROM` | with the Traefik overlay | Space-separated CIDRs of the proxies in front of nginx, whose `X-Forwarded-For` it may believe. `docker-compose.prod.yml` defaults to the gateway of the edge network, `172.31.250.1/32`, which fits a proxy on the same host. Empty in both images unless set. nginx then rewrites `$remote_addr` to the real client, which is what the auth/DAV/MCP rate-limit zones key on and what it appends to `X-Forwarded-For` for the backend. With Traefik, find the CIDR with `docker network inspect traefik --format '{{(index .IPAM.Config 0).Subnet}}'`. Only the edge proxy may reach the nginx container on that network: any other container in that subnet can forge client addresses. An empty value turns realip off — then raise `TRUSTED_PROXY_HOPS` accordingly |
+| `NGINX_REAL_IP_FROM` | with the Traefik overlay | Space-separated CIDRs of the proxies in front of nginx, whose `X-Forwarded-For` it may believe. `docker-compose.prod.yml` defaults to the gateway of the edge network, `172.31.250.1/32`, which fits a proxy on the same host. Empty in the image unless set. nginx then rewrites `$remote_addr` to the real client, which is what the auth/DAV/MCP rate-limit zones key on and what it appends to `X-Forwarded-For` for the backend. With Traefik, find the CIDR with `docker network inspect traefik --format '{{(index .IPAM.Config 0).Subnet}}'`. Only the edge proxy may reach the app container on that network: any other container in that subnet can forge client addresses. An empty value turns realip off — then raise `TRUSTED_PROXY_HOPS` accordingly |
 | `NGINX_ACCESS_LOG` | no | `off` by default; set a path such as `/dev/stdout` to enable |
 | `NGINX_ERROR_LOG_LEVEL` | no | `warn` by default |
 
@@ -209,9 +139,9 @@ All variables that matter in production:
 |----------|----------|-------|
 | `DATABASE_URL` | yes | The same database as the backend |
 | `ENV` | yes | `production`. No default — the MCP server refuses to boot without it, deliberately |
-| `BETTER_AUTH_SECRET` | yes | **Byte-identical to the backend's.** It co-locates a Better Auth instance that reads the OAuth signing keys and can create the first one; a key created with a different secret cannot be used by the backend to sign tokens |
+| `BETTER_AUTH_SECRET` | yes | The same value as the backend's. It co-locates a Better Auth instance that reads the OAuth signing keys and can create the first one |
 | `BETTER_AUTH_URL` | yes (`ENV=production`) | Same value as the backend's. The MCP server refuses to boot in production without it: otherwise it would build the OAuth challenge URL from the client-supplied `Host` header. `docker-compose.prod.yml` sets it from `PUBLIC_HOST` |
-| `MCP_PORT` | no | `3100` by default |
+| `MCP_PORT` | no | `3100`; the image sets it, and nginx expects it |
 
 ### Database
 
@@ -229,13 +159,13 @@ messages and the daily digest fail until each affected user re-enters the
 credential under *Profile → Notifications*.
 
 So rotate only when you mean to — a leaked secret, say — and tell your users to
-re-save their channels afterwards. Change it in **both** the backend and the
-MCP server at the same time; they must stay byte-identical.
+re-save their channels afterwards.
 
 The secret also encrypts the OAuth signing keys in `auth.jwks`. After a
 rotation the backend cannot sign MCP access tokens until you delete the old
 keys with `DELETE FROM auth.jwks;`. The next token request creates a new key;
 connected MCP clients get a new access token with their refresh token.
+Set the new value in `.env`, then restart the app.
 
 To decouple the two, set `CREDENTIALS_ENCRYPTION_KEY` on the backend
 (`openssl rand -hex 32`). On the next start the backend re-encrypts every
@@ -257,25 +187,19 @@ it, so the pools have to fit. With the shipped defaults:
 
 | Consumer | Connections | Where it comes from |
 |----------|-------------|---------------------|
-| Backend, main pool | up to 10 | `DATABASE_POOL_MAX`, default `10` (`apps/backend/src/config.ts`) |
+| Backend, main pool | up to 10 | `DATABASE_POOL_MAX`, default `10` in `docker-compose.prod.yml` |
 | Backend, Better Auth pool | up to 5 | Better Auth needs `search_path=auth`, so it gets its own pool at half the main sizes — `max(2, ⌊DATABASE_POOL_MAX/2⌋)` (`apps/backend/src/lib/auth.ts`) |
-| MCP server, main pool | up to 5 | Its own `DATABASE_POOL_MAX`, default `5` (`apps/mcp-server/src/config.ts`) |
-| MCP server, Better Auth pool | up to 2 | It co-locates the backend's Better Auth instance to validate OAuth tokens, so the same halved pool is built — but from the MCP container's `DATABASE_POOL_MAX` of `5`, i.e. `max(2, ⌊5/2⌋)` |
-| SabreDAV | up to 20 | One non-persistent PDO connection per busy PHP-FPM worker, and `pm.max_children = 20` (`docker/Dockerfile.sabredav.prod`) |
-| **Total** | **≈ 42** | of 100, three of which Postgres reserves for superusers |
+| MCP server, main pool | up to 10 | The same `DATABASE_POOL_MAX` |
+| MCP server, Better Auth pool | up to 5 | It co-locates the backend's Better Auth instance to validate OAuth tokens, so the same halved pool is built |
+| SabreDAV | up to 20 | One non-persistent PDO connection per busy PHP-FPM worker, and `pm.max_children = 20` (`docker/php-fpm-pool.conf`) |
+| **Total** | **≈ 50** | of 100, three of which Postgres reserves for superusers |
 
-That leaves room for `psql`, `pg_dump` and a migration run. Two things to watch
-when tuning:
+That leaves room for `psql`, `pg_dump` and a migration run.
+`DATABASE_POOL_MIN`/`DATABASE_POOL_MAX` are read by the backend **and** the MCP
+server, so setting `DATABASE_POOL_MAX: 20` gives you 30 backend + 30 MCP + 20
+SabreDAV = 80.
 
-- `DATABASE_POOL_MIN`/`DATABASE_POOL_MAX` are read by the backend **and** the
-  MCP server. `docker-compose.prod.yml` passes the same `.env` value to both
-  (with different fallbacks: `10` for the backend, `5` for the MCP server), so
-  setting `DATABASE_POOL_MAX: 20` gives you 30 backend + 30 MCP + 20 SabreDAV
-  = 80, not 42.
-- Raising `pm.max_children` in a SabreDAV image raises its ceiling one
-  connection at a time; DAV clients are chatty but each request is short.
-
-The budget assumes exactly one of each container — see
+The budget assumes exactly one app container — see
 [ADR 0004](./decisions/0004-single-instance-deployment.md).
 
 ## First run
@@ -294,15 +218,16 @@ docker compose -f docker-compose.prod.yml up -d
 Open your domain and register the first account. Registration then closes,
 unless you set `ALLOW_SIGNUP=true`.
 
-Migrations run automatically: a one-shot `migrate` service applies the compiled
-migrations from `database/dist`, and `backend` waits for it
-(`service_completed_successfully`). A failed migration therefore keeps the old
-backend from being replaced by one that expects a schema it did not get.
+Migrations run automatically: the entrypoint of the app applies the compiled
+migrations from `database/dist` before it starts any process. A failed
+migration stops the container.
 
 To run them by hand anyway — say, to see the SQL before it lands:
 
 ```bash
-docker compose -f docker-compose.prod.yml run --rm migrate
+docker compose -f docker-compose.prod.yml run --rm --entrypoint node app \
+  /app/node_modules/node-pg-migrate/bin/node-pg-migrate.js \
+  --decamelize --migrations-dir /app/database/dist up
 ```
 
 ## Upgrading
@@ -316,7 +241,28 @@ docker compose -f docker-compose.prod.yml pull
 docker compose -f docker-compose.prod.yml up -d
 ```
 
-`up -d` runs `migrate` to completion before starting the new backend.
+The new container applies the migrations before it serves requests.
+
+### Upgrading to 8.0.0: one image
+
+Release 8.0.0 replaces the images `freundebuch/{nginx,backend,mcp-server,sabredav,osm-import,all-in-one}`
+with the one image `registry.gitlab.com/datenknoten/freundebuch`.
+
+1. Back up the database and the uploads volume ([Backups](#backups)).
+2. Download `docker-compose.prod.yml` again, and the Traefik overlay when you use
+   it. Your `.env` and your volumes stay.
+3. Run `docker compose -f docker-compose.prod.yml down --remove-orphans`.
+4. Run `docker compose -f docker-compose.prod.yml up -d`.
+
+Also note:
+
+- Only the tags `X.Y.Z` and `latest` exist. Series tags such as `7` or `7.0` are
+  gone; change `VERSION` in `.env` when it holds one.
+- The OSM import builds from source. Set `OSM_IMPORT_REF=vX.Y.Z` to build your
+  release.
+- Images are no longer signed and carry no SBOM.
+- The MCP server now reads the same `DATABASE_POOL_MAX` as the backend
+  ([Connection budget](#connection-budget)).
 
 Starting with the release after 6.0.0, registration closes once an account
 exists, and `DISABLE_SIGNUP` is ignored. Download `docker-compose.prod.yml`
@@ -345,9 +291,9 @@ changed, and releases live at
 <https://gitlab.com/datenknoten/freundebuch/-/releases>.
 
 **Registry move:** images moved from `ghcr.io/datenknoten/freundebuch-<svc>` to
-`registry.gitlab.com/datenknoten/freundebuch/<svc>`. The ghcr.io tags stay but
-receive no new releases; change every `image:` line in your compose file (or
-re-copy `docker-compose.prod.yml`) before pulling the next version.
+`registry.gitlab.com/datenknoten/freundebuch`. The ghcr.io tags stay but
+receive no new releases; copy `docker-compose.prod.yml` again before pulling
+the next version.
 
 ## Connecting AI assistants (MCP)
 
@@ -359,12 +305,11 @@ to authenticate:
 - **OAuth 2.1** — required by remote connectors such as claude.ai, which
   register themselves dynamically and will not accept a static credential.
 
-For OAuth you must set `BETTER_AUTH_URL` to your public HTTPS origin **on both
-the backend and the MCP server**. The OAuth issuer is
-`${BETTER_AUTH_URL}/api/auth`, and `${BETTER_AUTH_URL}/mcp` is the RFC 9728
-resource and the access-token audience; if the two services disagree, or either
-disagrees with the origin the client actually reached, discovery and token
-verification fail rather than degrading quietly.
+For OAuth, `BETTER_AUTH_URL` must be your public HTTPS origin. The OAuth issuer
+is `${BETTER_AUTH_URL}/api/auth`, and `${BETTER_AUTH_URL}/mcp` is the RFC 9728
+resource and the access-token audience; if it disagrees with the origin the
+client actually reached, discovery and token verification fail rather than
+degrading quietly.
 
 The nginx config already exposes the discovery documents at the origin root,
 where clients probe for them:
@@ -384,7 +329,7 @@ curl -s https://your-domain/.well-known/oauth-authorization-server | jq .issuer
 ```
 
 The `issuer` must equal your public origin followed by `/api/auth`. If it comes
-back as something else, `BETTER_AUTH_URL` is wrong or not reaching the backend
+back as something else, `BETTER_AUTH_URL` is wrong or not reaching the app
 container.
 
 Per-client setup instructions (claude.ai, Claude Desktop, Claude Code, generic
@@ -437,7 +382,7 @@ Two volumes hold state you cannot regenerate:
 | Volume | Contents |
 |--------|----------|
 | `postgres_data` | Everything — friends, encounters, accounts, passkeys, OAuth grants |
-| `freundebuch_uploads` | Uploaded photos (mounted at `/app/uploads` in the backend) |
+| `freundebuch_uploads` | Uploaded photos (mounted at `/app/uploads` in the app) |
 
 `osm_data` only caches downloaded PBF files and is safe to lose.
 
@@ -491,17 +436,17 @@ Verify with `docker compose -f docker-compose.prod.yml exec postgres psql -U
 
 ## Health checks
 
-Every service defines a Docker healthcheck, so `docker compose ps` shows real
+Both services define a Docker healthcheck, so `docker compose ps` shows real
 status. Manually:
 
 | Endpoint | Serves |
 |----------|--------|
-| `https://your-domain/health` | nginx |
-| `http://backend:3000/health` | Backend liveness — process is up. No database access, so a database blip never restarts a healthy container. Inside the container the body also names the `release` |
-| `http://backend:3000/health/ready` | Backend readiness — both connection pools plus the uploads volume. Inside the container: 200 `{"status":"ready","checks":{"db":true,"authDb":true,"uploads":true},"signupEnabled":true,"demoMode":false,"emailEnabled":true}` or 503 with the failing check `false`. This is what the container healthcheck watches |
-| `http://mcp-server:3100/health` | MCP server (internal network) |
+| `https://your-domain/health` | Backend liveness through nginx |
+| `http://localhost:3000/health` (inside the app) | Backend liveness — process is up. No database access, so a database blip never restarts a healthy container. The body also names the `release` |
+| `http://localhost:3000/health/ready` (inside the app) | Backend readiness — both connection pools plus the uploads volume: 200 `{"status":"ready","checks":{"db":true,"authDb":true,"uploads":true},"signupEnabled":true,"demoMode":false,"emailEnabled":true}` or 503 with the failing check `false`. The container healthcheck watches this check through nginx |
+| `http://localhost:3100/health` (inside the app) | MCP server |
 
-Only requests from inside the backend container (loopback, no
+Only requests from inside the container to port 3000 (loopback, no
 `X-Forwarded-For`) see the release, `checks` and `emailEnabled`. Every request
 through nginx gets `{"status":"ok"}` and
 `{"status":…,"signupEnabled":…,"demoMode":…}` only, plus `sentryDsn` when
@@ -510,7 +455,7 @@ exact version, the mail setup or the state of the dependencies. To see the
 details, run the request in the container:
 
 ```sh
-docker exec freundebuch-backend node -e "require('http').get('http://localhost:3000/health/ready',r=>r.pipe(process.stdout))"
+docker exec freundebuch curl -s http://localhost:3000/health/ready
 ```
 
 `emailEnabled` mirrors whether `SMTP_HOST` is set. `signupEnabled` is true while
@@ -526,15 +471,14 @@ seconds before `curl` reflects it.
 
 | Symptom | Likely cause |
 |---------|--------------|
-| Backend exits at boot with a config validation error | `BETTER_AUTH_SECRET` is under 32 characters or still contains a placeholder phrase |
-| MCP server exits at boot | `ENV` is unset — it has no default on purpose |
-| Logs are pretty-printed and colourful in production | `ENV` is not `production` on the backend |
+| The backend or the MCP server restarts at boot with a config validation error | `BETTER_AUTH_SECRET` is under 32 characters or still contains a placeholder phrase |
+| Logs are pretty-printed and colourful in production | `ENV` is not `production` |
 | Passkey registration fails | `WEBAUTHN_RP_ID` does not match the browser's origin — it must be the bare domain, no scheme and no port. Compose refuses to start when it is unset, so it cannot simply be absent |
-| claude.ai cannot connect, but Claude Desktop with an app password can | OAuth discovery — check the `issuer` with the `curl` above, and that both containers share `BETTER_AUTH_URL` and `BETTER_AUTH_SECRET` |
-| MCP bearer tokens are always rejected | The MCP server points at a different database, or its `BETTER_AUTH_URL` differs from the backend's (issuer and audience no longer match) |
-| Token requests fail and the backend logs "Failed to decrypt private key" | `BETTER_AUTH_SECRET` changed, or the MCP server created the signing key with a different secret. Make both secrets equal, then run `DELETE FROM auth.jwks;` (see [Rotating `BETTER_AUTH_SECRET`](#rotating-better_auth_secret)) |
+| claude.ai cannot connect, but Claude Desktop with an app password can | OAuth discovery — check the `issuer` with the `curl` above |
+| MCP bearer tokens are always rejected | `BETTER_AUTH_URL` differs from the origin that the client reaches (issuer and audience no longer match) |
+| Token requests fail and the backend logs "Failed to decrypt private key" | `BETTER_AUTH_SECRET` changed. Run `DELETE FROM auth.jwks;` (see [Rotating `BETTER_AUTH_SECRET`](#rotating-better_auth_secret)) |
 | One AI assistant gets 401 on `/mcp` while others work | The client sends no `resource` parameter, so it received an opaque access token; the MCP server accepts only JWT access tokens |
 | Rate limiting throttles everyone at once | `TRUST_PROXY` is unset, so every request looks like it comes from the proxy — or `TRUSTED_PROXY_HOPS` does not match your chain, so the key is an inner proxy's address rather than the client's. With the bundled nginx resolving the client (`NGINX_REAL_IP_FROM`), `1` is correct even behind Traefik |
 | Notification channels show `****` and digests stop arriving | `BETTER_AUTH_SECRET` changed, so the stored channel credentials no longer decrypt — users must re-enter them, see [Rotating `BETTER_AUTH_SECRET`](#rotating-better_auth_secret) |
 | Password-reset mails never arrive | `SMTP_HOST` is unset (nothing is sent at all), or the relay rejects the default `no-reply@<domain>` sender — set `SMTP_FROM`. Delivery failures are logged at `error` with `kind: "password-reset"` |
-| Container is marked unhealthy but the app responds | `/health/ready` is failing: `curl http://backend:3000/health/ready` and look at which `checks` entry is `false` (uploads volume read-only is the usual one) |
+| Container is marked unhealthy but the app responds | `/health/ready` is failing: `docker exec freundebuch curl -s http://localhost:3000/health/ready` and look at which `checks` entry is `false` (uploads volume read-only is the usual one) |

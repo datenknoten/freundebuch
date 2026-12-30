@@ -48,7 +48,7 @@ docker compose -f docker-compose.prod.yml up -d
 
 Point your reverse proxy at `127.0.0.1:8080` and open your domain. The first account can register. After that, registration closes, unless you set `ALLOW_SIGNUP=true`.
 
-Images: amd64 and arm64, on `registry.gitlab.com/datenknoten/freundebuch`, signed with Sigstore and with an SBOM. There is also a single-container image. The [self-hosting guide](docs/self-hosting.md) covers configuration, Traefik, the all-in-one image, backups and upgrades.
+One image, `registry.gitlab.com/datenknoten/freundebuch`, for amd64 and arm64, holds the whole app; the database is a separate PostGIS container. The [self-hosting guide](docs/self-hosting.md) covers configuration, Traefik, backups and upgrades.
 
 ## What it does not do (yet)
 
