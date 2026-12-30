@@ -45,6 +45,21 @@ const silentLogger = {
 
 const TEMPLATE_DATABASE = 'test';
 
+/**
+ * The container healthcheck, run without a shell. The module's default runs
+ * `pg_isready` through `sh -c` every 250 ms with a 1 s timeout. Under load
+ * Docker kills the timed-out shell, the orphaned `pg_isready` is re-parented
+ * to the postmaster (PID 1 in the container), and PostgreSQL 18 treats the
+ * exit of that "untracked child process" as a crash: it restarts every
+ * backend, and all suites fail with "Connection terminated unexpectedly".
+ */
+const HEALTH_CHECK: Parameters<PostgreSqlContainer['withHealthCheck']>[0] = {
+  test: ['CMD', 'pg_isready', '--host', 'localhost', '--username', 'test', '--dbname', 'test'],
+  interval: 1000,
+  timeout: 5000,
+  retries: 120,
+};
+
 /** Swap the database name in a postgres connection URI. */
 function withDatabase(uri: string, databaseName: string) {
   const url = new URL(uri);
@@ -93,6 +108,7 @@ export async function setup({ provide }: GlobalSetupContext) {
       .withUsername('test')
       .withPassword('test')
       .withStartupTimeout(CONTAINER_STARTUP_TIMEOUT_MS)
+      .withHealthCheck(HEALTH_CHECK)
       .withWaitStrategy(Wait.forHealthCheck())
       .start();
     templateUri = container.getConnectionUri();

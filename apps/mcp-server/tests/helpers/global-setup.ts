@@ -15,6 +15,18 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CONTAINER_STARTUP_TIMEOUT_MS = 120_000;
 const TEMPLATE_DATABASE = 'test';
 
+/**
+ * The container healthcheck, run without a shell; see the same constant in
+ * apps/backend/tests/helpers/global-setup.ts for the crash that the default
+ * shell healthcheck causes under load.
+ */
+const HEALTH_CHECK: Parameters<PostgreSqlContainer['withHealthCheck']>[0] = {
+  test: ['CMD', 'pg_isready', '--host', 'localhost', '--username', 'test', '--dbname', 'test'],
+  interval: 1000,
+  timeout: 5000,
+  retries: 120,
+};
+
 const silentLogger = {
   info() {
     return undefined;
@@ -88,6 +100,7 @@ export async function setup({ provide }: GlobalSetupContext) {
       .withUsername('test')
       .withPassword('test')
       .withStartupTimeout(CONTAINER_STARTUP_TIMEOUT_MS)
+      .withHealthCheck(HEALTH_CHECK)
       .withWaitStrategy(Wait.forHealthCheck())
       .start();
     templateUri = container.getConnectionUri();
