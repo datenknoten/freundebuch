@@ -147,9 +147,21 @@ INNER JOIN auth."user" bu ON bu.id = u.external_id::text
 -- notify_time <= now (not exact equality): if a tick is delayed past the
 -- minute boundary (GC pause, restart, deploy), the digest still fires on the
 -- next tick. The last_notified_date gate keeps it to once per day.
+--
+-- The second branch catches up a digest that an outage across midnight
+-- skipped: the new day's clock is below notify_time again, so the first
+-- branch alone would wait until the evening. updated_at must be older than
+-- the missed send time. Otherwise a channel that was just re-enabled or
+-- rescheduled would count as overdue and send at once.
 WHERE nc.is_enabled = true
-  AND nc.notify_time <= :notifyTime::time
-  AND (nc.last_notified_date IS NULL OR nc.last_notified_date < :today::date);
+  AND (nc.last_notified_date IS NULL OR nc.last_notified_date < :today::date)
+  AND (
+    nc.notify_time <= :notifyTime::time
+    OR (
+      nc.last_notified_date < :today::date - 1
+      AND nc.updated_at AT TIME ZONE 'UTC' < (:today::date - 1) + nc.notify_time
+    )
+  );
 
 /* @name ClaimChannelForNotification */
 -- Claimed *before* the digest is sent, so a crash between claim and send

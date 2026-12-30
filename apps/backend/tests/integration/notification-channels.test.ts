@@ -1,6 +1,7 @@
 import { parseWith } from '@datenknoten/kit/schema';
 import { NotificationChannelResponseSchema } from '@freundebuch/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { getEnabledChannelsDueAt } from '../../src/models/queries/notification-channels.queries.js';
 import { credentialContext } from '../../src/utils/credential-context.js';
 import { createCredentialKeyring } from '../../src/utils/credential-keyring.js';
 import { decrypt } from '../../src/utils/decrypt.js';
@@ -152,6 +153,86 @@ describe('/api/notification-channels', () => {
         },
       });
       expect(res.status).toBe(201);
+    });
+  });
+
+  describe('due channels', () => {
+    const LONG_AGO = '2026-06-01T12:00:00Z';
+
+    // Every channel sends at 23:59 UTC, and today is 2026-06-10.
+    it.each([
+      {
+        name: 'sends at the notify time',
+        lastNotified: '2026-06-09',
+        updatedAt: LONG_AGO,
+        now: '23:59',
+        isDue: true,
+      },
+      {
+        name: 'waits for the notify time after a digest yesterday',
+        lastNotified: '2026-06-09',
+        updatedAt: LONG_AGO,
+        now: '00:01',
+        isDue: false,
+      },
+      {
+        name: 'sends only once per day',
+        lastNotified: '2026-06-10',
+        updatedAt: LONG_AGO,
+        now: '23:59',
+        isDue: false,
+      },
+      {
+        name: 'catches up a digest that an outage across midnight skipped',
+        lastNotified: '2026-06-08',
+        updatedAt: LONG_AGO,
+        now: '00:01',
+        isDue: true,
+      },
+      {
+        name: 'catches up when the last change was just before the missed send time',
+        lastNotified: '2026-06-08',
+        updatedAt: '2026-06-09T23:58:00Z',
+        now: '00:01',
+        isDue: true,
+      },
+      {
+        name: 'does not send at once after a change past the missed send time',
+        lastNotified: '2026-06-01',
+        updatedAt: '2026-06-10T00:00:00Z',
+        now: '00:01',
+        isDue: false,
+      },
+      {
+        name: 'waits for the notify time when it never sent a digest',
+        lastNotified: null,
+        updatedAt: LONG_AGO,
+        now: '00:01',
+        isDue: false,
+      },
+      {
+        name: 'never sends for a disabled channel',
+        lastNotified: '2026-06-08',
+        updatedAt: LONG_AGO,
+        now: '23:59',
+        isEnabled: false,
+        isDue: false,
+      },
+    ])('$name', async ({ lastNotified, updatedAt, now, isEnabled = true, isDue }) => {
+      // Raw SQL: a trigger overwrites updated_at on every UPDATE.
+      await context.pool.query(
+        `INSERT INTO system.notification_channels
+           (user_id, platform, is_enabled, discord_webhook_url, notify_time, last_notified_date, updated_at)
+         SELECT id, 'discord', $2, $3, '23:59', $4, $5 FROM auth.users WHERE external_id = $1`,
+        [user.externalId, isEnabled, DISCORD_WEBHOOK, lastNotified, updatedAt],
+      );
+
+      const due = await getEnabledChannelsDueAt.run(
+        { notifyTime: now, today: '2026-06-10' },
+        context.pool,
+      );
+
+      expect(due).toHaveLength(isDue === true ? 1 : 0);
     });
   });
 

@@ -412,7 +412,7 @@ export interface IGetEnabledChannelsDueAtQuery {
   result: IGetEnabledChannelsDueAtResult;
 }
 
-const getEnabledChannelsDueAtIR: any = {"usedParamSet":{"notifyTime":true,"today":true},"params":[{"name":"notifyTime","required":false,"transform":{"type":"scalar"},"locs":[{"a":897,"b":907}]},{"name":"today","required":false,"transform":{"type":"scalar"},"locs":[{"a":979,"b":984}]}],"statement":"-- Cron, not a request: deliberately spans every user. The auth.users join is\n-- here to return the owner's external id and language, not to scope.\nSELECT\n    nc.id,\n    nc.external_id,\n    nc.platform,\n    nc.telegram_bot_token,\n    nc.telegram_chat_id,\n    nc.matrix_homeserver,\n    nc.matrix_access_token,\n    nc.matrix_room_id,\n    nc.discord_webhook_url,\n    nc.lookahead_days,\n    u.external_id AS user_external_id,\n    COALESCE(bu.preferences->>'language', 'en') AS user_language\nFROM system.notification_channels nc\nINNER JOIN auth.users u ON nc.user_id = u.id\nINNER JOIN auth.\"user\" bu ON bu.id = u.external_id::text\n-- notify_time <= now (not exact equality): if a tick is delayed past the\n-- minute boundary (GC pause, restart, deploy), the digest still fires on the\n-- next tick. The last_notified_date gate keeps it to once per day.\nWHERE nc.is_enabled = true\n  AND nc.notify_time <= :notifyTime::time\n  AND (nc.last_notified_date IS NULL OR nc.last_notified_date < :today::date)"};
+const getEnabledChannelsDueAtIR: any = {"usedParamSet":{"today":true,"notifyTime":true},"params":[{"name":"today","required":false,"transform":{"type":"scalar"},"locs":[{"a":1290,"b":1295},{"a":1391,"b":1396},{"a":1454,"b":1459}]},{"name":"notifyTime","required":false,"transform":{"type":"scalar"},"locs":[{"a":1334,"b":1344}]}],"statement":"-- Cron, not a request: deliberately spans every user. The auth.users join is\n-- here to return the owner's external id and language, not to scope.\nSELECT\n    nc.id,\n    nc.external_id,\n    nc.platform,\n    nc.telegram_bot_token,\n    nc.telegram_chat_id,\n    nc.matrix_homeserver,\n    nc.matrix_access_token,\n    nc.matrix_room_id,\n    nc.discord_webhook_url,\n    nc.lookahead_days,\n    u.external_id AS user_external_id,\n    COALESCE(bu.preferences->>'language', 'en') AS user_language\nFROM system.notification_channels nc\nINNER JOIN auth.users u ON nc.user_id = u.id\nINNER JOIN auth.\"user\" bu ON bu.id = u.external_id::text\n-- notify_time <= now (not exact equality): if a tick is delayed past the\n-- minute boundary (GC pause, restart, deploy), the digest still fires on the\n-- next tick. The last_notified_date gate keeps it to once per day.\n--\n-- The second branch catches up a digest that an outage across midnight\n-- skipped: the new day's clock is below notify_time again, so the first\n-- branch alone would wait until the evening. updated_at must be older than\n-- the missed send time. Otherwise a channel that was just re-enabled or\n-- rescheduled would count as overdue and send at once.\nWHERE nc.is_enabled = true\n  AND (nc.last_notified_date IS NULL OR nc.last_notified_date < :today::date)\n  AND (\n    nc.notify_time <= :notifyTime::time\n    OR (\n      nc.last_notified_date < :today::date - 1\n      AND nc.updated_at AT TIME ZONE 'UTC' < (:today::date - 1) + nc.notify_time\n    )\n  )"};
 
 /**
  * Query generated from SQL:
@@ -438,9 +438,21 @@ const getEnabledChannelsDueAtIR: any = {"usedParamSet":{"notifyTime":true,"today
  * -- notify_time <= now (not exact equality): if a tick is delayed past the
  * -- minute boundary (GC pause, restart, deploy), the digest still fires on the
  * -- next tick. The last_notified_date gate keeps it to once per day.
+ * --
+ * -- The second branch catches up a digest that an outage across midnight
+ * -- skipped: the new day's clock is below notify_time again, so the first
+ * -- branch alone would wait until the evening. updated_at must be older than
+ * -- the missed send time. Otherwise a channel that was just re-enabled or
+ * -- rescheduled would count as overdue and send at once.
  * WHERE nc.is_enabled = true
- *   AND nc.notify_time <= :notifyTime::time
  *   AND (nc.last_notified_date IS NULL OR nc.last_notified_date < :today::date)
+ *   AND (
+ *     nc.notify_time <= :notifyTime::time
+ *     OR (
+ *       nc.last_notified_date < :today::date - 1
+ *       AND nc.updated_at AT TIME ZONE 'UTC' < (:today::date - 1) + nc.notify_time
+ *     )
+ *   )
  * ```
  */
 export const getEnabledChannelsDueAt = new PreparedQuery<IGetEnabledChannelsDueAtParams,IGetEnabledChannelsDueAtResult>(getEnabledChannelsDueAtIR);
