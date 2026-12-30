@@ -24,7 +24,8 @@ const rawEnv = process.env.ENV;
 const appEnv = rawEnv === undefined || rawEnv === '' ? 'development' : rawEnv;
 
 const isProduction = appEnv === 'production';
-const version = process.env.VERSION ?? '0.0.0-dev';
+const rawVersion = process.env.VERSION;
+const version = rawVersion === undefined || rawVersion === '' ? '0.0.0-dev' : rawVersion;
 
 if (sentryDsn !== undefined && sentryDsn !== '') {
   Sentry.init({
