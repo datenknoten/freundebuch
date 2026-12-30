@@ -12,7 +12,7 @@ const BooleanString = type('"true" | "false" | "TRUE" | "FALSE" | "1" | "0" | bo
 // connect with an opaque error.
 const DatabaseUrlType = type('string').and(/^postgres(?:ql)?:\/\//);
 
-const ConfigSchema = type({
+export const ConfigSchema = type({
   // Database
   DATABASE_URL: DatabaseUrlType,
   DATABASE_POOL_MIN: 'string.integer.parse = "2"',
@@ -107,7 +107,6 @@ const ConfigSchema = type({
   // Address Lookup APIs
   OVERPASS_API_URL: 'string = "https://overpass-api.de/api/interpreter"',
   OVERPASS_FALLBACK_URL: 'string = "https://overpass.kumi.systems/api/interpreter"',
-  ADDRESS_CACHE_TTL_HOURS: 'string.integer.parse = "24"',
 
   // Nominatim geocoding contact email. OSM usage policy requires identifying
   // contact info — without it the User-Agent is generic and OSM may

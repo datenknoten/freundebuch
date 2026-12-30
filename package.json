@@ -6,7 +6,7 @@
   "license": "AGPL-3.0-only",
   "description": "Freundebuch - A digital friendship book for adults",
   "scripts": {
-    "dev": "aube --parallel --stream run dev",
+    "dev": "aube --filter @freundebuch/shared run build && aube --parallel --stream run dev",
     "build": "aube --filter @freundebuch/shared run build && aube --filter '!@freundebuch/shared' --recursive run build",
     "test": "aube --filter @freundebuch/shared run build && aube --recursive run test",
     "test:php": "cd apps/sabredav && ./vendor/bin/phpunit",

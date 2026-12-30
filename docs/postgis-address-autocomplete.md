@@ -146,7 +146,7 @@ For local development:
 
 ```bash
 # Start postgres with PostGIS
-docker compose up -d postgres
+mise run db:up
 
 # Run migration
 aube migrate

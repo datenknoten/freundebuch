@@ -65,7 +65,7 @@ mise install        # installs all pinned tools and registers git hooks via hk
 aube install        # installs JS dependencies (reads aube-lock.yaml)
 
 # Start the database
-mise run docker:up
+mise run db:up
 
 # Run migrations and seed data
 aube migrate

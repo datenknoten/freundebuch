@@ -81,7 +81,7 @@ Freundebuch is a one-person project by Tim Schumacher. A large part of the code 
 # Prerequisites: Docker and mise (https://mise.jdx.dev)
 mise install
 aube install
-mise run docker:up
+mise run db:up
 aube migrate
 aube dev
 ```

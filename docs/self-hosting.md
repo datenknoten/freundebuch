@@ -93,35 +93,52 @@ Set upstream, so you do not have to:
 most instances need. ([`.env.example`](../.env.example) is for development only.)
 All variables that matter in production:
 
-### Backend
+### Compose and Node
 
 | Variable | Required | Notes |
 |----------|----------|-------|
-| `DATABASE_URL` | no (compose) | Set by compose from `POSTGRES_*`. For an external database, set it to that database's URL; it then also reaches every process of the app and `osm-import`. Compose still requires `POSTGRES_PASSWORD` (any value) and still starts the bundled `postgres` container, which then stays unused. Must start with `postgres://` or `postgresql://`; validated at boot |
-| `BETTER_AUTH_SECRET` | yes | **At least 32 characters**, and it must not contain `change-this`, `your-secret`, or `REPLACE` — the config schema rejects placeholder secrets outright. `openssl rand -base64 48` is fine. Not rotatable without user-visible loss — see [Rotating `BETTER_AUTH_SECRET`](#rotating-better_auth_secret) |
-| `ENV` | yes | `production`. This is the one the backend's config reads; leaving it unset silently gives you development behaviour (pretty-printed logs, `development` as the Sentry environment, password-reset URLs written to the debug log) |
-| `NODE_ENV` | yes | `production`. Separate from `ENV` and **not interchangeable with it**: `NODE_ENV` is Node's own switch, which package managers use to prune devDependencies and libraries use to pick dev-only warnings and slow paths. Set both |
-| `PUBLIC_HOST` | yes (compose) | Bare domain, e.g. `freundebuch.example.com` — no scheme, no port, like `WEBAUTHN_RP_ID`. `docker-compose.prod.yml` derives `FRONTEND_URL`, `BACKEND_URL` and the default `BETTER_AUTH_URL` from it (the Traefik overlay also its router rules) and refuses to start without it |
-| `FRONTEND_URL` | yes | Your public HTTPS origin. Also the Better Auth trusted origin. Set by compose from `PUBLIC_HOST` |
-| `BACKEND_URL` | yes | Same origin — everything is served from one host behind nginx. Set by compose from `PUBLIC_HOST` |
-| `BETTER_AUTH_URL` | for MCP OAuth | Your public HTTPS origin; compose defaults it to `https://$PUBLIC_HOST`. Leave it unset or keep it equal to that. See [Connecting AI assistants](#connecting-ai-assistants-mcp) |
-| `TRUST_PROXY` | behind a proxy | `true` so rate limiting uses the real client IP from `X-Forwarded-For` |
-| `TRUSTED_PROXY_HOPS` | rarely | How many proxies front the app; the client is that many entries from the right of `X-Forwarded-For`. Default `1`, which is right whenever nginx resolves the client itself (see [nginx](#nginx)). Only raise it when realip is off, e.g. `2` for Traefik → nginx |
-| `WEBAUTHN_RP_ID` | yes | Bare domain, e.g. `freundebuch.example.com` — no scheme, no port. Only passkeys read it, but `docker-compose.prod.yml` requires it because the fallback (`localhost`) fails in a way nobody notices until a user tries to register one |
-| `NOMINATIM_CONTACT_EMAIL` | recommended | OSM's usage policy wants a contact address; without one, geocoding may get rate-limited |
-| `LOG_LEVEL` | no | `info` by default |
-| `SENTRY_DSN` | no | Backend error tracking, off when unset. `docker-compose.prod.yml` does not pass it on. The privacy page follows only `SENTRY_TUNNEL_DSN`, so tell your users if you set this one |
-| `SENTRY_TUNNEL_DSN` | no | Browser error reporting: the frontend's public Sentry DSN. When set, the browser starts Sentry (errors, traces, 10 % session replay) through `/api/sentry-tunnel`, and the privacy page lists Sentry. Unset: no browser Sentry |
-| `CREDENTIALS_ENCRYPTION_KEY` | recommended | Dedicated key (≥ 32 characters, e.g. `openssl rand -hex 32`) for the notification credentials at rest. Unset, they are keyed by `BETTER_AUTH_SECRET`. See [Rotating `BETTER_AUTH_SECRET`](#rotating-better_auth_secret) |
-| `CREDENTIALS_ENCRYPTION_KEY_PREVIOUS` | during a key rotation | The old `CREDENTIALS_ENCRYPTION_KEY`, read-only, until the boot backfill has re-encrypted everything |
-| `POSTGIS_ADDRESS_ENABLED` | no | Turn on only after running the OSM import — see [postgis-address-autocomplete.md](./postgis-address-autocomplete.md) |
-| `SMTP_HOST` | for password reset | Hostname of your SMTP relay. **Without it no mail is ever sent**: "forgot password" still answers 200, but the reset link only reaches the log — and only outside production. Nobody can recover an account until you configure this |
-| `SMTP_PORT` | no | Defaults to `587` (`465` when `SMTP_SECURE=true`) |
-| `SMTP_USER` / `SMTP_PASSWORD` | for authenticated relays | Omit `SMTP_USER` for an unauthenticated relay on your own network |
-| `SMTP_FROM` | no | Envelope sender, e.g. `Freundebuch <no-reply@example.com>`. Defaults to `no-reply@<FRONTEND_URL host>`, which many relays reject — set it |
-| `SMTP_SECURE` | no | `true` for implicit TLS (port 465). `false` (default) connects in the clear and upgrades via STARTTLS, which is what 587 expects. The upgrade is mandatory unless `SMTP_HOST` is `localhost`, `127.0.0.1` or `::1`: a relay that cannot do STARTTLS makes the send fail |
-| `ALLOW_SIGNUP` | no | `false` by default: the first account can register, then registration closes. `POST /api/auth/sign-up/email` returns 403 `SIGNUP_DISABLED` and the frontend hides the register link. `true` keeps registration open. Existing accounts are unaffected |
-| `DEMO_MODE` | no | For a public demo with one shared account. `true` shows a banner and refuses with 403 `DEMO_MODE`: registration, changes to the password, email and account, account deletion, the session list, session revocation, password reset and verification mails, passkey registration, change and removal, creating, changing and testing notification channels, and photo uploads. The banner says that the data resets regularly; install a reset job such as `scripts/demo-reset.sh` yourself |
+| `PUBLIC_HOST` | yes | Bare domain, e.g. `freundebuch.example.com` (no scheme, no port), like `WEBAUTHN_RP_ID`. `docker-compose.prod.yml` derives `FRONTEND_URL`, `BACKEND_URL` and the default `BETTER_AUTH_URL` from it (the Traefik overlay also its router rules) and refuses to start without it |
+| `NODE_ENV` | yes | `production`; compose sets it. Separate from `ENV` and **not interchangeable with it**: `NODE_ENV` is Node's own switch, which package managers use to prune devDependencies and libraries use to pick dev-only warnings and slow paths |
+
+### Backend
+
+<!-- generated:backend-env:start -->
+| Variable | Default | Required | Notes |
+|---|---|---|---|
+| `DATABASE_URL` | — | yes | Set by compose from `POSTGRES_*`. For an external database, set it to that database's URL; it then also reaches every process of the app and `osm-import`. Compose still requires `POSTGRES_PASSWORD` (any value) and still starts the bundled `postgres` container, which then stays unused. Must start with `postgres://` or `postgresql://`; validated at boot |
+| `BETTER_AUTH_SECRET` | — | yes | **At least 32 characters**, and it must not contain `change-this`, `your-secret`, or `REPLACE`: the config schema rejects placeholder secrets. `openssl rand -base64 48` is fine. Not rotatable without user-visible loss, see [Rotating `BETTER_AUTH_SECRET`](#rotating-better_auth_secret) |
+| `ENV` | `development` | yes | `production`. This is the one the backend's config reads; unset, you get development behaviour (pretty-printed logs, `development` as the Sentry environment, password-reset URLs in the debug log) |
+| `FRONTEND_URL` | `http://localhost:5173` | yes | Your public HTTPS origin. Also the Better Auth trusted origin. Set by compose from `PUBLIC_HOST` |
+| `BACKEND_URL` | `http://localhost:3000` | yes | Same origin: everything is served from one host behind nginx. Set by compose from `PUBLIC_HOST` |
+| `BETTER_AUTH_URL` | — | no | Needed for MCP OAuth: your public HTTPS origin; compose defaults it to `https://$PUBLIC_HOST`. Leave it unset or keep it equal to that. See [Connecting AI assistants](#connecting-ai-assistants-mcp) |
+| `WEBAUTHN_RP_ID` | — | yes | Bare domain, e.g. `freundebuch.example.com` (no scheme, no port). Only passkeys read it, but `docker-compose.prod.yml` requires it because the fallback (`localhost`) fails unnoticed until a user tries to register one |
+| `TRUST_PROXY` | `false` | no | `true` behind a proxy, so rate limiting uses the real client IP from `X-Forwarded-For` |
+| `TRUSTED_PROXY_HOPS` | `1` | no | How many proxies front the app; the client is that many entries from the right of `X-Forwarded-For`. `1` is right whenever nginx resolves the client itself (see [nginx](#nginx)). Only raise it when realip is off, e.g. `2` for Traefik → nginx |
+| `DATABASE_POOL_MIN` | `2` | no | Minimum size of the database pool; see [Connection budget](#connection-budget) |
+| `DATABASE_POOL_MAX` | `10` | no | Maximum size of the database pool; see [Connection budget](#connection-budget) |
+| `DATABASE_CONNECTION_TIMEOUT_MS` | `5000` | no | How long to wait for a new database connection |
+| `DATABASE_IDLE_TIMEOUT_MS` | `30000` | no | When an idle pooled connection is closed |
+| `DATABASE_STATEMENT_TIMEOUT_MS` | `30000` | no | Longest run time of one SQL statement |
+| `PORT` | `3000` | no | HTTP port of the backend; the image sets it, and nginx expects it |
+| `NOMINATIM_CONTACT_EMAIL` | — | no | Recommended: OSM's usage policy wants a contact address; without one, geocoding may get rate-limited |
+| `OVERPASS_API_URL` | `https://overpass-api.de/api/interpreter` | no | Overpass endpoint for the address lookup |
+| `OVERPASS_FALLBACK_URL` | `https://overpass.kumi.systems/api/interpreter` | no | Overpass endpoint used when the first one fails |
+| `LOG_LEVEL` | `info` | no | Log verbosity |
+| `SENTRY_DSN` | — | no | Backend error tracking, off when unset. `docker-compose.prod.yml` does not pass it on. The privacy page follows only `SENTRY_TUNNEL_DSN`, so tell your users if you set this one |
+| `SENTRY_TUNNEL_DSN` | — | no | Browser error reporting: the frontend's public Sentry DSN. When set, the browser starts Sentry (errors, traces, 10 % session replay) through `/api/sentry-tunnel`, and the privacy page lists Sentry. Unset: no browser Sentry |
+| `CREDENTIALS_ENCRYPTION_KEY` | — | no | Recommended: dedicated key (≥ 32 characters, e.g. `openssl rand -hex 32`) for the notification credentials at rest. Unset, they are keyed by `BETTER_AUTH_SECRET`. See [Rotating `BETTER_AUTH_SECRET`](#rotating-better_auth_secret) |
+| `CREDENTIALS_ENCRYPTION_KEY_PREVIOUS` | — | no | The old `CREDENTIALS_ENCRYPTION_KEY`, read-only during a key rotation, until the boot backfill has re-encrypted everything |
+| `POSTGIS_ADDRESS_ENABLED` | `false` | no | Turn on only after running the OSM import, see [postgis-address-autocomplete.md](./postgis-address-autocomplete.md) |
+| `POSTGIS_ADDRESS_DACH_ONLY` | `true` | no | Limit the local address data to Germany, Austria and Switzerland |
+| `SMTP_HOST` | — | no | Needed for password reset: hostname of your SMTP relay. **Without it no mail is ever sent**: "forgot password" still answers 200, but the reset link only reaches the log, and only outside production |
+| `SMTP_PORT` | — | no | Defaults to `587` (`465` when `SMTP_SECURE=true`) |
+| `SMTP_USER` | — | no | For authenticated relays; omit it for an unauthenticated relay on your own network |
+| `SMTP_PASSWORD` | — | no | Password for `SMTP_USER` |
+| `SMTP_FROM` | — | no | Envelope sender, e.g. `Freundebuch <no-reply@example.com>`. Defaults to `no-reply@<FRONTEND_URL host>`, which many relays reject, so set it |
+| `SMTP_SECURE` | `false` | no | `true` for implicit TLS (port 465). `false` connects in the clear and upgrades via STARTTLS, which is what 587 expects. The upgrade is mandatory unless `SMTP_HOST` is `localhost`, `127.0.0.1` or `::1`: a relay that cannot do STARTTLS makes the send fail |
+| `ALLOW_SIGNUP` | `false` | no | The first account can always register, then registration closes: `POST /api/auth/sign-up/email` returns 403 `SIGNUP_DISABLED` and the frontend hides the register link. `true` keeps registration open. Existing accounts are unaffected |
+| `DEMO_MODE` | `false` | no | For a public demo with one shared account. `true` shows a banner and refuses with 403 `DEMO_MODE`: registration, changes to the password, email and account, account deletion, the session list, session revocation, password reset and verification mails, passkey registration, change and removal, creating, changing and testing notification channels, and photo uploads. The banner says that the data resets regularly; install a reset job such as `scripts/demo-reset.sh` yourself |
+<!-- generated:backend-env:end -->
 
 ### nginx
 
@@ -135,13 +152,35 @@ All variables that matter in production:
 
 ### MCP server
 
-| Variable | Required | Notes |
-|----------|----------|-------|
-| `DATABASE_URL` | yes | The same database as the backend |
-| `ENV` | yes | `production`. No default — the MCP server refuses to boot without it, deliberately |
-| `BETTER_AUTH_SECRET` | yes | The same value as the backend's. It co-locates a Better Auth instance that reads the OAuth signing keys and can create the first one |
-| `BETTER_AUTH_URL` | yes (`ENV=production`) | Same value as the backend's. The MCP server refuses to boot in production without it: otherwise it would build the OAuth challenge URL from the client-supplied `Host` header. `docker-compose.prod.yml` sets it from `PUBLIC_HOST` |
-| `MCP_PORT` | no | `3100`; the image sets it, and nginx expects it |
+<!-- generated:mcp-env:start -->
+| Variable | Default | Required | Notes |
+|---|---|---|---|
+| `DATABASE_URL` | — | yes | The same database as the backend |
+| `ENV` | — | yes | `production`. No default: the MCP server refuses to boot without it, deliberately |
+| `BETTER_AUTH_SECRET` | — | yes | The same value as the backend's. It co-locates a Better Auth instance that reads the OAuth signing keys and can create the first one |
+| `BETTER_AUTH_URL` | — | yes | The same value as the backend's. The MCP server refuses to boot in production without it: otherwise it would build the OAuth challenge URL from the client-supplied `Host` header. `docker-compose.prod.yml` sets it from `PUBLIC_HOST` |
+| `MCP_PORT` | `3100` | no | HTTP port of the MCP server; the image sets it, and nginx expects it |
+| `LOG_LEVEL` | `info` | no | Log verbosity |
+| `DATABASE_POOL_MIN` | `1` | no | The same value as the backend's |
+| `DATABASE_POOL_MAX` | `5` | no | The same value as the backend's |
+| `DATABASE_CONNECTION_TIMEOUT_MS` | `5000` | no | The same value as the backend's |
+| `DATABASE_IDLE_TIMEOUT_MS` | `30000` | no | The same value as the backend's |
+| `DATABASE_STATEMENT_TIMEOUT_MS` | `30000` | no | The same value as the backend's |
+| `FRONTEND_URL` | `http://localhost:5173` | no | The same value as the backend's |
+| `BACKEND_URL` | `http://localhost:3000` | no | The same value as the backend's |
+| `WEBAUTHN_RP_ID` | — | no | The same value as the backend's |
+| `SMTP_HOST` | — | no | The same value as the backend's |
+| `SMTP_PORT` | — | no | The same value as the backend's |
+| `SMTP_USER` | — | no | The same value as the backend's |
+| `SMTP_PASSWORD` | — | no | The same value as the backend's |
+| `SMTP_FROM` | — | no | The same value as the backend's |
+| `SMTP_SECURE` | `false` | no | The same value as the backend's |
+| `OVERPASS_API_URL` | `https://overpass-api.de/api/interpreter` | no | The same value as the backend's |
+| `OVERPASS_FALLBACK_URL` | `https://overpass.kumi.systems/api/interpreter` | no | The same value as the backend's |
+| `NOMINATIM_CONTACT_EMAIL` | — | no | The same value as the backend's |
+| `POSTGIS_ADDRESS_ENABLED` | `false` | no | The same value as the backend's |
+| `POSTGIS_ADDRESS_DACH_ONLY` | `true` | no | The same value as the backend's |
+<!-- generated:mcp-env:end -->
 
 ### Database
 

@@ -46,7 +46,8 @@ mise tasks            # list every mise task with its description
 mise run setup        # first-time install (JS + PHP deps + git hooks)
 mise run ci           # mirror CI: check + type-check + test + build
 mise run db:reset     # drop + recreate dev DB, run migrations + seed
-mise run docker:up    # start docker services
+mise run db:up        # start only the database
+mise run docker:up    # start all docker services
 mise run db:psql      # open psql shell on dev database
 ```
 

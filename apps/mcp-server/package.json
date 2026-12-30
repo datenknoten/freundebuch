@@ -11,7 +11,8 @@
     "test:unit": "vitest run --config vitest.unit.config.ts",
     "test:integration": "vitest run",
     "test:watch": "vitest",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "docs:env": "tsx scripts/generate-env-docs.ts"
   },
   "dependencies": {
     "@datenknoten/kit": "2.0.0",

@@ -9,7 +9,7 @@
  * BETTER_AUTH_* variables itself.
  *
  * Clearing the config surface here gives every test file the same empty
- * baseline. Keep CONFIG_ENV_KEYS in sync with ConfigSchema in src/config.ts.
+ * baseline. env-docs.test.ts fails when this list and ConfigSchema differ.
  */
 const CONFIG_ENV_KEYS = [
   // Database
@@ -30,6 +30,8 @@ const CONFIG_ENV_KEYS = [
   // Authentication
   'BETTER_AUTH_SECRET',
   'BETTER_AUTH_URL',
+  'CREDENTIALS_ENCRYPTION_KEY',
+  'CREDENTIALS_ENCRYPTION_KEY_PREVIOUS',
   'WEBAUTHN_RP_ID',
   // Email
   'SMTP_HOST',
@@ -50,7 +52,6 @@ const CONFIG_ENV_KEYS = [
   // Address lookup
   'OVERPASS_API_URL',
   'OVERPASS_FALLBACK_URL',
-  'ADDRESS_CACHE_TTL_HOURS',
   'NOMINATIM_CONTACT_EMAIL',
   'POSTGIS_ADDRESS_ENABLED',
   'POSTGIS_ADDRESS_DACH_ONLY',

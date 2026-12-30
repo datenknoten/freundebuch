@@ -71,6 +71,10 @@ depends = ["docker:down", "docker:up", "migrate"]
 # of skipping.
 run = "aube --filter @freundebuch/backend run seed --reset"
 
+[tasks."db:up"]
+description = "Start only the Postgres container"
+run = "docker-compose up -d postgres"
+
 [tasks."docker:up"]
 description = "Start Docker services"
 run = "docker-compose up -d"

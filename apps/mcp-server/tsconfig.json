@@ -10,6 +10,6 @@
       "@freundebuch/backend/*": ["../backend/src/*"]
     }
   },
-  "include": ["src/**/*", "tests/**/*", "../backend/src/**/*"],
+  "include": ["src/**/*", "tests/**/*", "scripts/**/*", "../backend/src/**/*"],
   "exclude": ["node_modules", "dist"]
 }

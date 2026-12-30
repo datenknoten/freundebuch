@@ -9,7 +9,7 @@ const BooleanString = type('"true" | "false" | "TRUE" | "FALSE" | "1" | "0"').pi
   (value) => value === 'true' || value === 'TRUE' || value === '1',
 );
 
-const ConfigSchema = type({
+export const ConfigSchema = type({
   DATABASE_URL: 'string > 0',
   DATABASE_POOL_MIN: 'string.integer.parse = "1"',
   DATABASE_POOL_MAX: 'string.integer.parse = "5"',

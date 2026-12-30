@@ -59,7 +59,7 @@ aube run check:ci             # Lint + format
 aube test                     # Run the unit tests across workspaces
 
 # Docker
-mise run docker:up            # Start database
+mise run db:up                # Start database
 mise run docker:down          # Stop database
 
 # Hooks (managed by hk, see hk.pkl)

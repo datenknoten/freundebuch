@@ -22,6 +22,7 @@
     "test:integration": "vitest run --coverage",
     "test:watch": "vitest",
     "type-check": "tsc --noEmit",
+    "docs:env": "tsx scripts/generate-env-docs.ts",
     "migrate": "tsx --env-file-if-exists=../../.env ../../node_modules/node-pg-migrate/bin/node-pg-migrate.js --decamelize --migrations-dir ../../database/migrations up",
     "migrate:down": "tsx --env-file-if-exists=../../.env ../../node_modules/node-pg-migrate/bin/node-pg-migrate.js --decamelize --migrations-dir ../../database/migrations down",
     "migrate:create": "tsx --env-file-if-exists=../../.env ../../node_modules/node-pg-migrate/bin/node-pg-migrate.js --decamelize --migrations-dir ../../database/migrations create",
