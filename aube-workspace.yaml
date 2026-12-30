@@ -10,14 +10,19 @@ onlyBuiltDependencies:
   - sharp
   - ssh2
   - '@sentry/cli'
-# Both semantic-release plugins load the `conventionalcommits` preset from their
-# own location. @commitlint/config-conventional pulls in preset 10.x, and aube's
-# hidden hoisting puts that copy in front of the root's 8.0.0. Preset 10 needs
-# conventional-changelog-writer 9, but release-notes-generator 14 ships writer 8.
-packageExtensions:
-  '@semantic-release/commit-analyzer@13':
-    dependencies:
-      conventional-changelog-conventionalcommits: 8.0.0
-  '@semantic-release/release-notes-generator@14':
-    dependencies:
-      conventional-changelog-conventionalcommits: 8.0.0
+
+# The house packages of datenknoten/conventions. aube refuses a package name
+# younger than 30 days in a non-interactive install (ERR_AUBE_NEW_PACKAGE_NAME).
+allowedUnpopularPackages:
+  - "@datenknoten/*"
+
+# Graph-wide pins. Remove an entry when `aube why <package>` no longer resolves
+# the version it replaces.
+overrides:
+  # semantic-release 25 bundles conventional-changelog-writer@8, and the v10
+  # preset aborts on it ("Missing helper: … requires conventional-changelog-writer@9
+  # or newer"). @commitlint/config-conventional pulls v10 in, and aube links that
+  # copy into node_modules/.aube/node_modules, where the release plugins find it
+  # before the 9.3.1 pin of @datenknoten/semantic-release-config.
+  # gitlab-ci-conventions R8.
+  conventional-changelog-conventionalcommits: 9.3.1

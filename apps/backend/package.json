@@ -1,6 +1,5 @@
 {
   "name": "@freundebuch/backend",
-  "version": "7.0.1",
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -36,7 +35,7 @@
     "@better-auth/passkey": "1.7.30",
     "@better-auth/utils": "0.5.2",
     "@better-fetch/fetch": "1.3.3",
-    "@datenknoten/kit": "1.1.0",
+    "@datenknoten/kit": "2.0.0",
     "@freundebuch/shared": "workspace:*",
     "@hono/node-server": "1.19.19",
     "@pgtyped/runtime": "2.4.2",
@@ -60,7 +59,7 @@
     "yargs": "18.2.0"
   },
   "devDependencies": {
-    "@datenknoten/tsconfig": "1.1.0",
+    "@datenknoten/tsconfig": "2.0.0",
     "@pgtyped/cli": "2.4.3",
     "@testcontainers/postgresql": "11.14.0",
     "@types/bcrypt": "6.0.0",

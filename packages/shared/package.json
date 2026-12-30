@@ -1,6 +1,5 @@
 {
   "name": "@freundebuch/shared",
-  "version": "7.0.1",
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -23,13 +22,13 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
-    "@datenknoten/kit": "1.1.0",
+    "@datenknoten/kit": "2.0.0",
     "arktype": "2.2.8",
     "i18n-iso-countries": "7.14.0",
     "libphonenumber-js": "1.12.33"
   },
   "devDependencies": {
-    "@datenknoten/tsconfig": "1.1.0",
+    "@datenknoten/tsconfig": "2.0.0",
     "typescript": "5.9.3",
     "vitest": "4.1.12"
   }

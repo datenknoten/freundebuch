@@ -1,6 +1,5 @@
 {
   "name": "@freundebuch/frontend",
-  "version": "7.0.1",
   "dependencies": {
     "@better-auth/core": "1.7.30",
     "@better-auth/oauth-provider": "1.7.30",
@@ -13,7 +12,7 @@
     "@codemirror/language": "6.12.3",
     "@codemirror/state": "6.6.0",
     "@codemirror/view": "6.43.0",
-    "@datenknoten/kit": "1.1.0",
+    "@datenknoten/kit": "2.0.0",
     "@lezer/common": "1.5.2",
     "@lezer/highlight": "1.2.3",
     "@sentry/sveltekit": "10.78.0",
@@ -33,7 +32,7 @@
     "svelte-i18next": "2.2.2"
   },
   "devDependencies": {
-    "@datenknoten/tsconfig": "1.1.0",
+    "@datenknoten/tsconfig": "2.0.0",
     "@playwright/test": "1.57.0",
     "@sveltejs/adapter-static": "3.0.11",
     "@sveltejs/kit": "2.70.4",

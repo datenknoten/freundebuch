@@ -1,6 +1,5 @@
 {
   "name": "@freundebuch/danger",
-  "version": "7.0.1",
   "private": true,
   "description": "Danger.js rules consumed by dangerfile.ts at the repo root",
   "license": "AGPL-3.0-only",
@@ -19,14 +18,14 @@
   "dependencies": {
     "@commitlint/lint": "21.2.3",
     "@commitlint/load": "21.2.3",
-    "@datenknoten/kit": "1.1.0",
+    "@datenknoten/kit": "2.0.0",
     "arktype": "2.2.8",
     "yaml": "2.9.1"
   },
   "devDependencies": {
-    "@datenknoten/tsconfig": "1.1.0",
+    "@datenknoten/tsconfig": "2.0.0",
     "@types/node": "25.0.3",
-    "danger": "12.3.3",
+    "danger": "14.2.2",
     "danger-plugin-coverage": "1.6.2",
     "typescript": "5.9.3",
     "vitest": "4.1.12"
