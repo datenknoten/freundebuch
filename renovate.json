@@ -1,13 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
-  "timezone": "Europe/Berlin",
-  "rangeStrategy": "pin",
-  "automerge": false,
-  "labels": ["dependencies"],
-  "prConcurrentLimit": 3,
-  "commitMessageLowerCase": "never",
-  "rebaseWhen": "conflicted",
+  "extends": ["gitlab>datenknoten/conventions#2.1.0"],
   "postUpgradeTasks": {
     "commands": [
       "git checkout {{{baseBranch}}} -- aube-lock.yaml",
@@ -27,49 +20,5 @@
       "fileFilters": ["aube-lock.yaml"],
       "executionMode": "branch"
     }
-  },
-  "pin": {
-    "description": "Pin updates default to rebaseWhen=behind-base-branch, which repushes the branch on every commit to main and costs a pipeline each time",
-    "rebaseWhen": "conflicted"
-  },
-  "major": {
-    "dependencyDashboardApproval": true
-  },
-  "registryAliases": { "$CI_SERVER_FQDN": "gitlab.com" },
-  "packageRules": [
-    {
-      "description": "One MR for everything without a major bump: an MR pipeline here runs the whole test suite plus docker-smoke, so a fan-out of MRs is paid per MR",
-      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
-      "groupName": "all non-major dependencies",
-      "groupSlug": "all-minor-patch"
-    },
-    {
-      "description": "The house packages and components of datenknoten/conventions share one version; update them together",
-      "matchPackageNames": ["@datenknoten/**", "datenknoten/conventions"],
-      "groupName": "datenknoten conventions",
-      "groupSlug": "datenknoten-conventions"
-    },
-    {
-      "description": "Pin Docker base images by digest, so a re-pushed tag cannot change what CI builds",
-      "matchDatasources": ["docker"],
-      "pinDigests": true
-    }
-  ],
-  "customManagers": [
-    {
-      "customType": "regex",
-      "description": "The aube that regenerates aube-lock.yaml in postUpgradeTasks must stay on the version that mise.toml pins",
-      "managerFilePatterns": ["/^renovate\\.json$/"],
-      "matchStrings": ["@endevco/aube@(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
-      "depNameTemplate": "@endevco/aube",
-      "datasourceTemplate": "npm"
-    }
-  ],
-  "osvVulnerabilityAlerts": true,
-  "vulnerabilityAlerts": {
-    "labels": ["security"],
-    "groupName": "security fixes",
-    "groupSlug": "security",
-    "dependencyDashboardApproval": false
   }
 }
