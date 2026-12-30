@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:unit": "vitest run",
     "test:watch": "vitest",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "docs:indexes": "tsx src/repo/doc-indexes.ts"
   },
   "dependencies": {
     "@commitlint/lint": "21.2.3",
@@ -27,6 +28,7 @@
     "@types/node": "25.0.3",
     "danger": "14.2.2",
     "danger-plugin-coverage": "1.6.2",
+    "tsx": "4.21.0",
     "typescript": "5.9.3",
     "vitest": "4.1.12"
   }

@@ -65,7 +65,7 @@ aube test:e2e               # Run E2E tests (Playwright)
 aube --filter @freundebuch/backend run test:integration # All backend tests with coverage
 
 # Code Quality
-aube check                  # Run Biome check (lint + format, auto-fixes)
+aube run check              # Run Biome check (lint + format, auto-fixes)
 aube lint                   # Run Biome linter
 aube format                 # Run Biome formatter
 aube type-check             # Run TypeScript compiler

@@ -128,7 +128,7 @@ aube test
 ```bash
 aube migrate:create <name>    # Create new migration
 aube migrate                  # Run pending migrations
-aube migrate:down             # Rollback last migration
+aube --filter @freundebuch/backend run migrate:down             # Rollback last migration
 ```
 
 - Always implement `down()` for rollback

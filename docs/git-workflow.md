@@ -131,14 +131,14 @@ There is no per-app build step in pre-commit; full builds run only on pre-push. 
 
 ### Commit-msg
 
-Runs `aube commitlint --edit <commit-msg-file>`. Non-conforming messages are rejected with a clear error.
+Runs `npx commitlint --edit <commit-msg-file>`. Non-conforming messages are rejected with a clear error.
 
 ### Pre-push
 
 Mirrors CI - if this passes locally, the pipeline should too. Steps are wired with explicit `depends` in `hk.pkl` so they always run in this order:
 
 1. **danger** - `npx danger local --base main`
-2. **check** - `aube check` (Biome lint + format across the whole codebase)
+2. **check** - `aube run check:ci` (Biome lint + format across the whole codebase)
 3. **type-check** - `aube type-check` (all TypeScript workspaces)
 4. **test** - `aube --recursive run test` across all workspaces
 5. **test-php** - `apps/sabredav` PHPUnit suite (installs Composer deps if missing)

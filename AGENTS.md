@@ -55,7 +55,7 @@ aube pgtyped                  # Generate types from SQL
 
 # Development
 aube dev                      # Run all dev servers
-aube check                    # Lint + format
+aube run check:ci             # Lint + format
 aube test                     # Run the unit tests across workspaces
 
 # Docker

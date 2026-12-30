@@ -92,7 +92,7 @@ Keep branch names descriptive and short. Prefix with the commit type (`feat/`, `
 - Run checks locally before pushing:
 
 ```bash
-aube check          # Biome lint + format
+aube run check:ci   # Biome lint + format
 aube type-check     # TypeScript
 aube test           # Unit tests; CI also runs test:integration and test:php
 ```
@@ -135,7 +135,7 @@ All jobs must pass before merging.
 [Biome](https://biomejs.dev/) handles both linting and formatting. There is no separate ESLint or Prettier setup.
 
 ```bash
-aube check          # Lint + format check (what CI runs)
+aube run check:ci   # Lint + format check (what CI runs)
 aube lint           # Linting only
 aube format         # Auto-fix formatting
 aube format:check   # Check formatting without fixing
