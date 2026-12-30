@@ -442,8 +442,8 @@ status. Manually:
 | Endpoint | Serves |
 |----------|--------|
 | `https://your-domain/health` | Backend liveness through nginx |
-| `http://localhost:3000/health` (inside the app) | Backend liveness — process is up. No database access, so a database blip never restarts a healthy container. The body also names the `release` |
-| `http://localhost:3000/health/ready` (inside the app) | Backend readiness — both connection pools plus the uploads volume: 200 `{"status":"ready","checks":{"db":true,"authDb":true,"uploads":true},"signupEnabled":true,"demoMode":false,"emailEnabled":true}` or 503 with the failing check `false`. The container healthcheck watches this check through nginx |
+| `http://localhost:3000/health` (inside the app) | Backend liveness — process is up. No database access, so a database blip never restarts a healthy container. The body also names the `release`. The container healthcheck watches this check through nginx. |
+| `http://localhost:3000/health/ready` (inside the app) | Backend readiness — both connection pools plus the uploads volume: 200 `{"status":"ready","checks":{"db":true,"authDb":true,"uploads":true},"signupEnabled":true,"demoMode":false,"emailEnabled":true}` or 503 with the failing check `false`. Point your monitoring here; the container healthcheck does not watch it, because Traefik drops an unhealthy container from its routes. |
 | `http://localhost:3100/health` (inside the app) | MCP server |
 
 Only requests from inside the container to port 3000 (loopback, no
@@ -481,4 +481,4 @@ seconds before `curl` reflects it.
 | Rate limiting throttles everyone at once | `TRUST_PROXY` is unset, so every request looks like it comes from the proxy — or `TRUSTED_PROXY_HOPS` does not match your chain, so the key is an inner proxy's address rather than the client's. With the bundled nginx resolving the client (`NGINX_REAL_IP_FROM`), `1` is correct even behind Traefik |
 | Notification channels show `****` and digests stop arriving | `BETTER_AUTH_SECRET` changed, so the stored channel credentials no longer decrypt — users must re-enter them, see [Rotating `BETTER_AUTH_SECRET`](#rotating-better_auth_secret) |
 | Password-reset mails never arrive | `SMTP_HOST` is unset (nothing is sent at all), or the relay rejects the default `no-reply@<domain>` sender — set `SMTP_FROM`. Delivery failures are logged at `error` with `kind: "password-reset"` |
-| Container is marked unhealthy but the app responds | `/health/ready` is failing: `docker exec freundebuch curl -s http://localhost:3000/health/ready` and look at which `checks` entry is `false` (uploads volume read-only is the usual one) |
+| The app opens, but every request fails while the container is healthy | `/health/ready` is failing: `docker exec freundebuch curl -s http://localhost:3000/health/ready` and look at which `checks` entry is `false` (uploads volume read-only is the usual one) |

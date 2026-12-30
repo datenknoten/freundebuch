@@ -22,9 +22,10 @@ docker-smoke:
   script:
     # The previous main image is the layer cache, as in the container job.
     - docker build --target production --build-arg VERSION=ci --tag registry.gitlab.com/datenknoten/freundebuch:ci --cache-from "$CI_REGISTRY_IMAGE:main" .
-    # --wait succeeds only when the healthcheck reaches /health/ready.
+    # --wait proves liveness only, because the healthcheck does not watch the
+    # dependencies; the next line polls the readiness.
     - docker compose -f docker-compose.prod.yml up -d --wait app
-    - test "$(docker compose -f docker-compose.prod.yml exec -T app curl -s -o /dev/null -w '%{http_code}' http://localhost/health/ready)" = 200
+    - docker compose -f docker-compose.prod.yml exec -T app curl -fsS --retry 10 --retry-delay 3 --retry-all-errors -o /dev/null http://localhost/health/ready
     - test "$(docker compose -f docker-compose.prod.yml exec -T app curl -s -o /dev/null -w '%{http_code}' http://localhost/mcp)" = 401
     - test "$(docker compose -f docker-compose.prod.yml exec -T app curl -s -o /dev/null -w '%{http_code}' http://localhost/carddav/)" = 401
   after_script:

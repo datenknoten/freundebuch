@@ -121,8 +121,11 @@ services:
     networks:
       - edge
       - internal
+    # Liveness on purpose: Traefik removes an unhealthy container from its
+    # routes, so a database outage would take the static frontend offline too.
+    # /health/ready is for monitoring.
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost/health/ready"]
+      test: ["CMD", "curl", "-f", "http://localhost/health"]
       interval: 30s
       timeout: 10s
       retries: 3

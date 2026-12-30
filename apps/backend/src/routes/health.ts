@@ -21,9 +21,9 @@ export function createHealthRoutes(options: HealthRoutesOptions) {
 
   /**
    * Liveness: is the process up and serving? Deliberately does not touch the
-   * database — this is what the container HEALTHCHECK used to hit, and a database
-   * blip must not get a perfectly healthy process restarted. Use /health/ready
-   * for dependency state.
+   * database — this is what the container healthcheck hits, and a database blip
+   * must not get a perfectly healthy process restarted. Use /health/ready for
+   * dependency state.
    *
    * Both endpoints are public through nginx. Anonymous callers learn only what
    * the frontend needs: the status, whether sign-up is open, whether this is a
