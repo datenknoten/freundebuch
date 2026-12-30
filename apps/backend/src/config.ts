@@ -33,6 +33,8 @@ const ConfigSchema = type({
   // and slow paths. A deployment sets both, and dropping either changes
   // behaviour somewhere unrelated to the other.
   ENV: '"development" | "production" | "test" = "development"',
+  // The release of the running image; the Dockerfile sets it from the build argument.
+  VERSION: 'string = "0.0.0-dev"',
   PORT: 'string.integer.parse = "3000"',
   FRONTEND_URL: 'string = "http://localhost:5173"',
   BACKEND_URL: 'string = "http://localhost:3000"',

@@ -57,7 +57,7 @@ function healthAppWith(context: AuthTestContext, pool: pg.Pool = context.pool) {
     c.set('logger', context.logger);
     await next();
   });
-  app.route('/health', createHealthRoutes({ readinessService }));
+  app.route('/health', createHealthRoutes({ readinessService, release: '9.9.9' }));
   return { app, readinessService };
 }
 
@@ -103,13 +103,9 @@ describe('/health', () => {
       const { app } = healthAppWith(getContext());
 
       const response = await app.fetch(new Request('http://localhost/health'));
-      const body = parseWith(
-        type({ status: "'ok'", release: 'string > 0' }),
-        await response.json(),
-      );
+      const body = parseWith(type({ status: "'ok'", release: 'string' }), await response.json());
 
-      expect(body.status).toBe('ok');
-      expect(body.release.length).toBeGreaterThan(0);
+      expect(body).toEqual({ status: 'ok', release: '9.9.9' });
     });
 
     it('does not touch the database', async () => {

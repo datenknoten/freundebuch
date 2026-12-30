@@ -176,6 +176,7 @@ function startMcpHttpServer(
       pool,
       auth,
       oauth: { issuer: `${publicBaseUrl}/api/auth`, audience: `${publicBaseUrl}/mcp` },
+      version: '9.9.9',
     });
     const httpServer = http.createServer(handler);
 

@@ -75,6 +75,8 @@ export interface Services {
   appPasswordsService: AppPasswordsService;
   notificationChannelsService: NotificationChannelsService;
   readinessService: ReadinessService;
+  /** The image version that /health reports. */
+  release: string;
 }
 
 /**
@@ -173,5 +175,6 @@ export function createServices(options: ServicesOptions) {
       config,
       signupGate: usersService,
     }),
+    release: config.VERSION,
   } satisfies Services;
 }

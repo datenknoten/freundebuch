@@ -32,6 +32,8 @@ export interface McpRequestHandlerOptions {
   /** Expected `iss` and `aud` of OAuth access tokens. */
   oauth: { issuer: string; audience: string };
   maxBodyBytes?: number;
+  /** The server version that clients see in the initialize result. */
+  version: string;
 }
 
 type AuthScheme = 'Bearer' | 'Basic';
@@ -262,7 +264,7 @@ function readSessionIdHeader(req: IncomingMessage, res: ServerResponse) {
 }
 
 export function createMcpRequestHandler(options: McpRequestHandlerOptions) {
-  const { services, logger, sessions, betterAuthUrl } = options;
+  const { services, logger, sessions, betterAuthUrl, version } = options;
   const maxBodyBytes = options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES;
 
   return async function handleRequest(req: IncomingMessage, res: ServerResponse) {
@@ -357,7 +359,7 @@ export function createMcpRequestHandler(options: McpRequestHandlerOptions) {
 
       const userId = user.userId;
       await closeOldestSessionIfFull(sessions, userId);
-      const server = createMcpServer(services, () => userId);
+      const server = createMcpServer(services, () => userId, version);
       sessions.set(newSessionId, { transport, userId, lastSeenAt: Date.now() });
 
       transport.onclose = function onSessionClose() {

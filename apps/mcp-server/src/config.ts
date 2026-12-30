@@ -17,6 +17,8 @@ const ConfigSchema = type({
   DATABASE_IDLE_TIMEOUT_MS: 'string.integer.parse = "30000"',
   DATABASE_STATEMENT_TIMEOUT_MS: 'string.integer.parse = "30000"',
   MCP_PORT: 'string.integer.parse = "3100"',
+  // The release of the running image; the Dockerfile sets it from the build argument.
+  VERSION: 'string = "0.0.0-dev"',
   LOG_LEVEL: type.enumerated(...LOG_LEVELS).default('info'),
   // No default: deploying to production without explicitly setting ENV would
   // silently use development defaults (e.g. pino-pretty transport). Fail closed.

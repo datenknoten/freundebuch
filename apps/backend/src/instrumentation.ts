@@ -3,7 +3,6 @@
  * modules like 'pg' before the application loads them. Sentry uses
  * monkey-patching, which only works on modules loaded after its init.
  */
-import { createRequire } from 'node:module';
 import * as Sentry from '@sentry/node';
 import { redactSecretPaths } from './utils/redact-secret-paths.js';
 import { redactUrl } from './utils/redact-url.js';
@@ -12,12 +11,6 @@ import { scrubBreadcrumb } from './utils/scrub-breadcrumb.js';
 import { scrubErrorEvent } from './utils/scrub-error-event.js';
 import { scrubEventRequest } from './utils/scrub-event-request.js';
 import { SENSITIVE_LOG_KEYS } from './utils/sensitive-log-keys.js';
-
-// Read version from package.json for release tracking
-const require = createRequire(import.meta.url);
-// biome-ignore lint/correctness/useImportExtensions: package.json is correct, not package.js
-const pkg: Record<string, unknown> = require('../package.json');
-const pkgVersion = typeof pkg.version === 'string' ? pkg.version : 'unknown';
 
 // Read directly from process.env: this file runs before the application and
 // its config module exist.
@@ -31,12 +24,13 @@ const rawEnv = process.env.ENV;
 const appEnv = rawEnv === undefined || rawEnv === '' ? 'development' : rawEnv;
 
 const isProduction = appEnv === 'production';
+const version = process.env.VERSION ?? '0.0.0-dev';
 
 if (sentryDsn !== undefined && sentryDsn !== '') {
   Sentry.init({
     dsn: sentryDsn,
     environment: appEnv,
-    release: `freundebuch-backend@${pkgVersion}`,
+    release: `freundebuch-backend@${version}`,
 
     // Full tracing in dev for debugging; sample in production to bound cost.
     tracesSampleRate: isProduction === true ? 0.1 : 1.0,

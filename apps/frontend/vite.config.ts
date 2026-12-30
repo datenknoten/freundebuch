@@ -1,12 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { parseJson } from '@datenknoten/kit/schema';
 import { sentrySvelteKit } from '@sentry/sveltekit';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { svelteTesting } from '@testing-library/svelte/vite';
-import { type } from 'arktype';
 import { defineConfig } from 'vitest/config';
 
-const pkg = parseJson(type({ version: 'string' }), readFileSync('./package.json', 'utf-8'));
 const isVitest = process.env.VITEST !== undefined && process.env.VITEST !== '';
 
 export default defineConfig({
@@ -27,7 +23,7 @@ export default defineConfig({
     ...(isVitest === true ? [svelteTesting()] : []),
   ],
   define: {
-    __APP_VERSION__: JSON.stringify(pkg.version),
+    __APP_VERSION__: JSON.stringify(process.env.VERSION ?? '0.0.0-dev'),
   },
   ssr: {
     // Bundled into the SSR output, the package's Node entry cannot resolve the locale files it

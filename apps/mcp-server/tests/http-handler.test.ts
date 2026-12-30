@@ -59,6 +59,7 @@ describe('createMcpRequestHandler', () => {
         pool,
         auth,
         oauth: OAUTH,
+        version: '9.9.9',
       }),
     );
     await new Promise<void>((resolve) => httpServer.listen(0, resolve));

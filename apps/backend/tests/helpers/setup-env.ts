@@ -21,6 +21,7 @@ const CONFIG_ENV_KEYS = [
   'DATABASE_STATEMENT_TIMEOUT_MS',
   // Server
   'ENV',
+  'VERSION',
   'PORT',
   'FRONTEND_URL',
   'BACKEND_URL',

@@ -1,14 +1,8 @@
-import { createRequire } from 'node:module';
 import type { ReadinessResponse } from '@freundebuch/shared/index.js';
 import { Hono } from 'hono';
 import type { ReadinessService } from '../services/readiness.service.js';
 import type { AppContext } from '../types/context.js';
 import { isInternalRequest } from '../utils/is-internal-request.js';
-
-const require = createRequire(import.meta.url);
-// biome-ignore lint/correctness/useImportExtensions: package.json is correct, not package.js
-const pkg: Record<string, unknown> = require('../../package.json');
-const RELEASE = typeof pkg.version === 'string' ? pkg.version : 'unknown';
 
 /** GET /health — liveness. The release is only shown to internal callers. */
 interface LivenessResponse {
@@ -18,10 +12,11 @@ interface LivenessResponse {
 
 export interface HealthRoutesOptions {
   readinessService: ReadinessService;
+  release: string;
 }
 
 export function createHealthRoutes(options: HealthRoutesOptions) {
-  const { readinessService } = options;
+  const { readinessService, release } = options;
   const health = new Hono<AppContext>();
 
   /**
@@ -38,7 +33,7 @@ export function createHealthRoutes(options: HealthRoutesOptions) {
    */
   health.get('/', (c) => {
     const body: LivenessResponse =
-      isInternalRequest(c) === true ? { status: 'ok', release: RELEASE } : { status: 'ok' };
+      isInternalRequest(c) === true ? { status: 'ok', release } : { status: 'ok' };
     return c.json(body);
   });
 

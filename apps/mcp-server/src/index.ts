@@ -80,6 +80,7 @@ async function main() {
       auth,
       betterAuthUrl: publicBaseUrl,
       oauth: { issuer: `${publicBaseUrl}/api/auth`, audience: `${publicBaseUrl}/mcp` },
+      version: config.VERSION,
     }),
   );
 
