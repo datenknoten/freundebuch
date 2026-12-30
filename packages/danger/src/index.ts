@@ -1,3 +1,4 @@
+import { agentContextBudget } from './rules/agent-context-budget';
 import { changelogOwnedByRelease } from './rules/changelog-owned-by-release';
 import { claSignatures } from './rules/cla-signatures';
 import { commitBodyRationale } from './rules/commit-body-rationale';
@@ -25,5 +26,6 @@ export const DANGER_RULES = [
   pgtypedSync,
   foreignLockfiles,
   changelogOwnedByRelease,
+  agentContextBudget,
   coverage,
 ] as const satisfies readonly DangerRule[];
