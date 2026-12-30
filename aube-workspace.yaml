@@ -31,3 +31,9 @@ overrides:
   # before the 9.3.1 pin of @datenknoten/semantic-release-config.
   # gitlab-ci-conventions R8.
   conventional-changelog-conventionalcommits: 9.3.1
+
+# aube 2.12 removed the hoist of the global virtual store, and
+# @sentry/node-core imports @opentelemetry/core, which it declares only as an
+# optional peer. In the project's own node_modules aube still hoists it. CI
+# installs use that layout anyway, so local and image builds now match them.
+enableGlobalVirtualStore: false
