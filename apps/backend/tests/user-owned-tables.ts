@@ -1,0 +1,36 @@
+/**
+ * Tables whose rows belong to exactly one user: the foreign key closure of
+ * auth.users. The schema test keeps this list equal to the database.
+ */
+export const USER_OWNED = [
+  'friends.friends',
+  'friends.circles',
+  'friends.search_history',
+  'friends.friend_changes',
+  'friends.friend_changes_pruned',
+  'friends.friend_phones',
+  'friends.friend_emails',
+  'friends.friend_addresses',
+  'friends.friend_urls',
+  'friends.friend_dates',
+  'friends.friend_social_profiles',
+  'friends.friend_professional_history',
+  'friends.friend_met_info',
+  'friends.friend_relationships',
+  'friends.friend_circles',
+  'friends.friend_notes',
+  'encounters.encounters',
+  'encounters.encounter_friends',
+  'collectives.collectives',
+  'collectives.collective_types',
+  'collectives.collective_memberships',
+  'collectives.collective_roles',
+  'collectives.collective_relationship_rules',
+  'collectives.collective_phones',
+  'collectives.collective_emails',
+  'collectives.collective_addresses',
+  'collectives.collective_urls',
+  'collectives.collective_circle_memberships',
+  'auth.app_passwords',
+  'system.notification_channels',
+];

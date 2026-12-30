@@ -733,7 +733,7 @@ class FreundebuchCardDAVBackend extends AbstractBackend implements SyncSupport
                                'deleted_at', f.deleted_at)
                              ORDER BY f.external_id, m.id)
                         FROM collectives.collective_memberships m
-                        JOIN friends.friends f ON f.id = m.contact_id
+                        JOIN friends.friends f ON f.id = m.friend_id
                        WHERE m.collective_id = c.id
                          AND f.user_id = c.user_id),
                      '[]'::json
@@ -904,7 +904,7 @@ class FreundebuchCardDAVBackend extends AbstractBackend implements SyncSupport
     private function insertDates(int $friendId, array $dates): void
     {
         $stmt = $this->pdo->prepare('
-            INSERT INTO friends.friend_dates (friend_id, date_value, year_known, date_type)
+            INSERT INTO friends.friend_dates (friend_id, date_value, is_year_known, date_type)
             VALUES (:friend_id, :date_value, :year_known, :date_type)
         ');
         foreach ($dates as $date) {

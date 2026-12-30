@@ -2,7 +2,7 @@
 SELECT
     d.external_id,
     d.date_value,
-    d.year_known,
+    d.is_year_known,
     d.date_type,
     d.label,
     d.created_at
@@ -18,7 +18,7 @@ ORDER BY d.date_type ASC, d.created_at ASC;
 SELECT
     d.external_id,
     d.date_value,
-    d.year_known,
+    d.is_year_known,
     d.date_type,
     d.label,
     d.created_at
@@ -34,7 +34,7 @@ WHERE d.external_id = :dateExternalId
 INSERT INTO friends.friend_dates (
     friend_id,
     date_value,
-    year_known,
+    is_year_known,
     date_type,
     label
 )
@@ -52,7 +52,7 @@ WHERE c.external_id = :friendExternalId
 RETURNING
     external_id,
     date_value,
-    year_known,
+    is_year_known,
     date_type,
     label,
     created_at;
@@ -61,7 +61,7 @@ RETURNING
 UPDATE friends.friend_dates d
 SET
     date_value = :dateValue::date,
-    year_known = :yearKnown,
+    is_year_known = :yearKnown,
     date_type = :dateType,
     label = :label
 FROM friends.friends c
@@ -74,7 +74,7 @@ WHERE d.external_id = :dateExternalId
 RETURNING
     d.external_id,
     d.date_value,
-    d.year_known,
+    d.is_year_known,
     d.date_type,
     d.label,
     d.created_at;
@@ -105,7 +105,7 @@ WITH date_calc AS (
     SELECT
         d.external_id AS date_external_id,
         d.date_value,
-        d.year_known,
+        d.is_year_known,
         d.date_type,
         d.label,
         c.external_id AS friend_external_id,
@@ -122,7 +122,17 @@ WITH date_calc AS (
 ),
 safe_dates AS (
     SELECT
-        dc.*,
+        dc.date_external_id,
+        dc.date_value,
+        dc.is_year_known,
+        dc.date_type,
+        dc.label,
+        dc.friend_external_id,
+        dc.friend_display_name,
+        dc.friend_photo_thumbnail_url,
+        dc.date_month,
+        dc.date_day,
+        dc.current_year,
         -- Handle Feb 29 in non-leap years by using Feb 28
         CASE
             WHEN dc.date_month = 2 AND dc.date_day = 29
@@ -142,7 +152,7 @@ with_days_until AS (
     SELECT
         sd.date_external_id,
         sd.date_value,
-        sd.year_known,
+        sd.is_year_known,
         sd.date_type,
         sd.label,
         sd.friend_external_id,
@@ -158,7 +168,7 @@ with_days_until AS (
 SELECT
     date_external_id,
     date_value,
-    year_known,
+    is_year_known,
     date_type,
     label,
     friend_external_id,

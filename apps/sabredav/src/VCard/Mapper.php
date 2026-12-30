@@ -622,7 +622,7 @@ class Mapper
     private function loadDates(int $friendId): array
     {
         $stmt = $this->pdo->prepare('
-            SELECT * FROM friends.friend_dates
+            SELECT *, is_year_known AS year_known FROM friends.friend_dates
             WHERE friend_id = :friend_id
             ORDER BY date_type ASC, created_at ASC
         ');

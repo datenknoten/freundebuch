@@ -72,12 +72,13 @@ SELECT
     c.photo_thumbnail_url,
     c.created_at,
     c.deleted_at,
-    COUNT(DISTINCT cm.id) FILTER (WHERE cm.id IS NOT NULL)::int AS member_count,
-    COUNT(DISTINCT cm.id) FILTER (WHERE cm.is_active = TRUE)::int AS active_member_count
+    COUNT(DISTINCT cm.id) FILTER (WHERE f.id IS NOT NULL)::int AS member_count,
+    COUNT(DISTINCT cm.id) FILTER (WHERE cm.is_active = TRUE AND f.id IS NOT NULL)::int AS active_member_count
 FROM collectives.collectives c
 INNER JOIN auth.users u ON c.user_id = u.id
 INNER JOIN collectives.collective_types ct ON c.collective_type_id = ct.id
 LEFT JOIN collectives.collective_memberships cm ON cm.collective_id = c.id
+LEFT JOIN friends.friends f ON f.id = cm.friend_id AND f.deleted_at IS NULL
 WHERE u.external_id = :userExternalId::uuid
   AND (
     :includeDeleted::boolean = TRUE
@@ -137,12 +138,13 @@ SELECT
     c.created_at,
     c.updated_at,
     c.deleted_at,
-    COUNT(DISTINCT cm.id) FILTER (WHERE cm.id IS NOT NULL)::int AS member_count,
-    COUNT(DISTINCT cm.id) FILTER (WHERE cm.is_active = TRUE)::int AS active_member_count
+    COUNT(DISTINCT cm.id) FILTER (WHERE f.id IS NOT NULL)::int AS member_count,
+    COUNT(DISTINCT cm.id) FILTER (WHERE cm.is_active = TRUE AND f.id IS NOT NULL)::int AS active_member_count
 FROM collectives.collectives c
 INNER JOIN auth.users u ON c.user_id = u.id
 INNER JOIN collectives.collective_types ct ON c.collective_type_id = ct.id
 LEFT JOIN collectives.collective_memberships cm ON cm.collective_id = c.id
+LEFT JOIN friends.friends f ON f.id = cm.friend_id AND f.deleted_at IS NULL
 WHERE c.external_id = :collectiveExternalId::uuid
   AND u.external_id = :userExternalId::uuid
 GROUP BY c.id, c.external_id, c.name, ct.external_id, ct.name, ct.description, ct.is_system_default,
@@ -166,7 +168,7 @@ CROSS JOIN LATERAL (
         COALESCE(f.display_name, f.nickname, 'Unknown') AS display_name,
         f.photo_url
     FROM friends.friends f
-    INNER JOIN collectives.collective_memberships cm ON cm.contact_id = f.id
+    INNER JOIN collectives.collective_memberships cm ON cm.friend_id = f.id
     WHERE cm.collective_id = c.id
       AND cm.is_active = TRUE
       AND f.deleted_at IS NULL
@@ -194,7 +196,7 @@ SELECT
     cm.created_at,
     cm.updated_at
 FROM collectives.collective_memberships cm
-INNER JOIN friends.friends f ON cm.contact_id = f.id
+INNER JOIN friends.friends f ON cm.friend_id = f.id
 INNER JOIN collectives.collective_roles cr ON cm.role_id = cr.id
 INNER JOIN collectives.collectives c ON cm.collective_id = c.id
 INNER JOIN auth.users u ON c.user_id = u.id
@@ -332,7 +334,8 @@ SELECT c.id
 FROM collectives.collectives c
 INNER JOIN auth.users u ON c.user_id = u.id
 WHERE c.external_id = :collectiveExternalId::uuid
-  AND u.external_id = :userExternalId::uuid;
+  AND u.external_id = :userExternalId::uuid
+  AND c.deleted_at IS NULL;
 
 /* @name CollectiveExistsForUser */
 -- Owner check for sub-resource lists: a soft-deleted collective counts as
@@ -384,7 +387,7 @@ WHERE f.external_id = :contactExternalId::uuid
 /* @name AddMembership */
 INSERT INTO collectives.collective_memberships (
     collective_id,
-    contact_id,
+    friend_id,
     role_id,
     joined_date,
     notes
@@ -400,7 +403,7 @@ RETURNING
     id,
     external_id,
     collective_id,
-    contact_id,
+    friend_id,
     role_id,
     is_active,
     joined_date,
@@ -427,7 +430,7 @@ SELECT
     cm.created_at,
     cm.updated_at
 FROM collectives.collective_memberships cm
-INNER JOIN friends.friends f ON cm.contact_id = f.id
+INNER JOIN friends.friends f ON cm.friend_id = f.id
 INNER JOIN collectives.collective_roles cr ON cm.role_id = cr.id
 INNER JOIN collectives.collectives c ON cm.collective_id = c.id
 INNER JOIN auth.users u ON c.user_id = u.id
@@ -447,6 +450,7 @@ WHERE cm.external_id = :membershipExternalId::uuid
   AND c.user_id = u.id
   AND c.external_id = :collectiveExternalId::uuid
   AND u.external_id = :userExternalId::uuid
+  AND c.deleted_at IS NULL
   AND cm.is_active = TRUE
 RETURNING cm.external_id, cm.role_id;
 
@@ -463,6 +467,7 @@ WHERE cm.external_id = :membershipExternalId::uuid
   AND c.user_id = u.id
   AND c.external_id = :collectiveExternalId::uuid
   AND u.external_id = :userExternalId::uuid
+  AND c.deleted_at IS NULL
   AND cm.is_active = TRUE
 RETURNING cm.external_id, cm.id;
 
@@ -479,6 +484,7 @@ WHERE cm.external_id = :membershipExternalId::uuid
   AND c.user_id = u.id
   AND c.external_id = :collectiveExternalId::uuid
   AND u.external_id = :userExternalId::uuid
+  AND c.deleted_at IS NULL
   AND cm.is_active = FALSE
 RETURNING cm.external_id;
 
@@ -491,6 +497,7 @@ WHERE cm.external_id = :membershipExternalId::uuid
   AND c.user_id = u.id
   AND c.external_id = :collectiveExternalId::uuid
   AND u.external_id = :userExternalId::uuid
+  AND c.deleted_at IS NULL
 RETURNING cm.id, cm.external_id;
 
 /* @name GetOtherActiveMembers */
@@ -498,7 +505,7 @@ RETURNING cm.id, cm.external_id;
 SELECT
     cm.id AS membership_id,
     cm.external_id AS membership_external_id,
-    f.id AS contact_id,
+    f.id AS friend_id,
     f.external_id AS contact_external_id,
     COALESCE(f.display_name, f.nickname, 'Unknown') AS display_name,
     f.photo_url,
@@ -506,7 +513,7 @@ SELECT
     cr.external_id AS role_external_id,
     cr.role_key
 FROM collectives.collective_memberships cm
-INNER JOIN friends.friends f ON cm.contact_id = f.id
+INNER JOIN friends.friends f ON cm.friend_id = f.id
 INNER JOIN collectives.collective_roles cr ON cm.role_id = cr.id
 INNER JOIN collectives.collectives c ON cm.collective_id = c.id
 WHERE c.id = :collectiveId
@@ -612,7 +619,7 @@ FROM collectives.collective_memberships cm
 INNER JOIN collectives.collectives c ON cm.collective_id = c.id
 INNER JOIN collectives.collective_types ct ON c.collective_type_id = ct.id
 INNER JOIN collectives.collective_roles cr ON cm.role_id = cr.id
-INNER JOIN friends.friends f ON cm.contact_id = f.id
+INNER JOIN friends.friends f ON cm.friend_id = f.id
 INNER JOIN auth.users u ON c.user_id = u.id
 WHERE f.external_id = :contactExternalId::uuid
   AND u.external_id = :userExternalId::uuid
@@ -630,9 +637,11 @@ ORDER BY c.name ASC;
 SELECT COUNT(*)::int AS count
 FROM collectives.collective_memberships cm
 INNER JOIN collectives.collectives c ON cm.collective_id = c.id
-INNER JOIN friends.friends f ON cm.contact_id = f.id
+INNER JOIN friends.friends f ON cm.friend_id = f.id
 INNER JOIN auth.users u ON c.user_id = u.id
 WHERE c.external_id = :collectiveExternalId::uuid
   AND f.external_id = :contactExternalId::uuid
   AND u.external_id = :userExternalId::uuid
+  AND c.deleted_at IS NULL
+  AND f.deleted_at IS NULL
   AND cm.is_active = TRUE;

@@ -191,7 +191,7 @@ export function formatNotificationMessage(
     const { month, day } = extractMonthDay(occurrence);
     const formattedDate = l.formatDate(month, day);
 
-    const age = computeAge(date.date_value, date.year_known, occurrence);
+    const age = computeAge(date.date_value, date.is_year_known, occurrence);
     const agePhrase = findAgePhrase(l, date.date_type, age);
     const datePart = agePhrase !== undefined ? `${formattedDate}, ${agePhrase}` : formattedDate;
 

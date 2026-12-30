@@ -29,7 +29,7 @@ export interface IGetCirclesByUserIdQuery {
   result: IGetCirclesByUserIdResult;
 }
 
-const getCirclesByUserIdIR: any = {"usedParamSet":{"userExternalId":true},"params":[{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":399,"b":413}]}],"statement":"SELECT\n    c.external_id,\n    c.name,\n    c.color,\n    pc.external_id AS parent_circle_external_id,\n    c.sort_order,\n    c.created_at,\n    c.updated_at,\n    COUNT(fc.id)::int AS friend_count\nFROM friends.circles c\nINNER JOIN auth.users u ON c.user_id = u.id\nLEFT JOIN friends.circles pc ON c.parent_circle_id = pc.id\nLEFT JOIN friends.friend_circles fc ON fc.circle_id = c.id\nWHERE u.external_id = :userExternalId::uuid\nGROUP BY c.id, c.external_id, c.name, c.color, pc.external_id, c.sort_order, c.created_at, c.updated_at\nORDER BY c.sort_order ASC, c.name ASC"};
+const getCirclesByUserIdIR: any = {"usedParamSet":{"userExternalId":true},"params":[{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":474,"b":488}]}],"statement":"SELECT\n    c.external_id,\n    c.name,\n    c.color,\n    pc.external_id AS parent_circle_external_id,\n    c.sort_order,\n    c.created_at,\n    c.updated_at,\n    COUNT(f.id)::int AS friend_count\nFROM friends.circles c\nINNER JOIN auth.users u ON c.user_id = u.id\nLEFT JOIN friends.circles pc ON c.parent_circle_id = pc.id\nLEFT JOIN friends.friend_circles fc ON fc.circle_id = c.id\nLEFT JOIN friends.friends f ON f.id = fc.friend_id AND f.deleted_at IS NULL\nWHERE u.external_id = :userExternalId::uuid\nGROUP BY c.id, c.external_id, c.name, c.color, pc.external_id, c.sort_order, c.created_at, c.updated_at\nORDER BY c.sort_order ASC, c.name ASC"};
 
 /**
  * Query generated from SQL:
@@ -42,11 +42,12 @@ const getCirclesByUserIdIR: any = {"usedParamSet":{"userExternalId":true},"param
  *     c.sort_order,
  *     c.created_at,
  *     c.updated_at,
- *     COUNT(fc.id)::int AS friend_count
+ *     COUNT(f.id)::int AS friend_count
  * FROM friends.circles c
  * INNER JOIN auth.users u ON c.user_id = u.id
  * LEFT JOIN friends.circles pc ON c.parent_circle_id = pc.id
  * LEFT JOIN friends.friend_circles fc ON fc.circle_id = c.id
+ * LEFT JOIN friends.friends f ON f.id = fc.friend_id AND f.deleted_at IS NULL
  * WHERE u.external_id = :userExternalId::uuid
  * GROUP BY c.id, c.external_id, c.name, c.color, pc.external_id, c.sort_order, c.created_at, c.updated_at
  * ORDER BY c.sort_order ASC, c.name ASC
@@ -84,7 +85,7 @@ export interface IGetCircleByIdQuery {
   result: IGetCircleByIdResult;
 }
 
-const getCircleByIdIR: any = {"usedParamSet":{"circleExternalId":true,"userExternalId":true},"params":[{"name":"circleExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":399,"b":415}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":445,"b":459}]}],"statement":"SELECT\n    c.external_id,\n    c.name,\n    c.color,\n    pc.external_id AS parent_circle_external_id,\n    c.sort_order,\n    c.created_at,\n    c.updated_at,\n    COUNT(fc.id)::int AS friend_count\nFROM friends.circles c\nINNER JOIN auth.users u ON c.user_id = u.id\nLEFT JOIN friends.circles pc ON c.parent_circle_id = pc.id\nLEFT JOIN friends.friend_circles fc ON fc.circle_id = c.id\nWHERE c.external_id = :circleExternalId::uuid\n  AND u.external_id = :userExternalId::uuid\nGROUP BY c.id, c.external_id, c.name, c.color, pc.external_id, c.sort_order, c.created_at, c.updated_at"};
+const getCircleByIdIR: any = {"usedParamSet":{"circleExternalId":true,"userExternalId":true},"params":[{"name":"circleExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":474,"b":490}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":520,"b":534}]}],"statement":"SELECT\n    c.external_id,\n    c.name,\n    c.color,\n    pc.external_id AS parent_circle_external_id,\n    c.sort_order,\n    c.created_at,\n    c.updated_at,\n    COUNT(f.id)::int AS friend_count\nFROM friends.circles c\nINNER JOIN auth.users u ON c.user_id = u.id\nLEFT JOIN friends.circles pc ON c.parent_circle_id = pc.id\nLEFT JOIN friends.friend_circles fc ON fc.circle_id = c.id\nLEFT JOIN friends.friends f ON f.id = fc.friend_id AND f.deleted_at IS NULL\nWHERE c.external_id = :circleExternalId::uuid\n  AND u.external_id = :userExternalId::uuid\nGROUP BY c.id, c.external_id, c.name, c.color, pc.external_id, c.sort_order, c.created_at, c.updated_at"};
 
 /**
  * Query generated from SQL:
@@ -97,11 +98,12 @@ const getCircleByIdIR: any = {"usedParamSet":{"circleExternalId":true,"userExter
  *     c.sort_order,
  *     c.created_at,
  *     c.updated_at,
- *     COUNT(fc.id)::int AS friend_count
+ *     COUNT(f.id)::int AS friend_count
  * FROM friends.circles c
  * INNER JOIN auth.users u ON c.user_id = u.id
  * LEFT JOIN friends.circles pc ON c.parent_circle_id = pc.id
  * LEFT JOIN friends.friend_circles fc ON fc.circle_id = c.id
+ * LEFT JOIN friends.friends f ON f.id = fc.friend_id AND f.deleted_at IS NULL
  * WHERE c.external_id = :circleExternalId::uuid
  *   AND u.external_id = :userExternalId::uuid
  * GROUP BY c.id, c.external_id, c.name, c.color, pc.external_id, c.sort_order, c.created_at, c.updated_at

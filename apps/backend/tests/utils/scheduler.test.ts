@@ -78,7 +78,7 @@ const UPCOMING_DATE = {
   days_until: 4,
   date_month: 9,
   date_day: 10,
-  year_known: false,
+  is_year_known: false,
   friend_external_id: '44444444-4444-4444-8444-444444444444',
   friend_photo_thumbnail_url: null,
 };

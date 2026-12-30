@@ -243,7 +243,7 @@ export interface IGetCollectivesByUserIdQuery {
   result: IGetCollectivesByUserIdResult;
 }
 
-const getCollectivesByUserIdIR: any = {"usedParamSet":{"userExternalId":true,"includeDeleted":true,"typeExternalId":true,"search":true,"pageSize":true,"offset":true},"params":[{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":601,"b":615}]},{"name":"includeDeleted","required":false,"transform":{"type":"scalar"},"locs":[{"a":635,"b":649}]},{"name":"typeExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":711,"b":725},{"a":765,"b":779}]},{"name":"search","required":false,"transform":{"type":"scalar"},"locs":[{"a":803,"b":809},{"a":852,"b":858},{"a":895,"b":901}]},{"name":"pageSize","required":false,"transform":{"type":"scalar"},"locs":[{"a":1085,"b":1093}]},{"name":"offset","required":false,"transform":{"type":"scalar"},"locs":[{"a":1102,"b":1108}]}],"statement":"SELECT\n    c.external_id,\n    c.name,\n    ct.external_id AS type_external_id,\n    ct.name AS type_name,\n    c.photo_url,\n    c.photo_thumbnail_url,\n    c.created_at,\n    c.deleted_at,\n    COUNT(DISTINCT cm.id) FILTER (WHERE cm.id IS NOT NULL)::int AS member_count,\n    COUNT(DISTINCT cm.id) FILTER (WHERE cm.is_active = TRUE)::int AS active_member_count\nFROM collectives.collectives c\nINNER JOIN auth.users u ON c.user_id = u.id\nINNER JOIN collectives.collective_types ct ON c.collective_type_id = ct.id\nLEFT JOIN collectives.collective_memberships cm ON cm.collective_id = c.id\nWHERE u.external_id = :userExternalId::uuid\n  AND (\n    :includeDeleted::boolean = TRUE\n    OR c.deleted_at IS NULL\n  )\n  AND (\n    :typeExternalId::uuid IS NULL\n    OR ct.external_id = :typeExternalId::uuid\n  )\n  AND (\n    :search::text IS NULL\n    OR c.name ILIKE '%' || :search || '%'\n    OR c.notes ILIKE '%' || :search || '%'\n  )\nGROUP BY c.id, c.external_id, c.name, ct.external_id, ct.name, c.photo_url, c.photo_thumbnail_url, c.created_at, c.deleted_at\nORDER BY c.name ASC, c.created_at DESC\nLIMIT :pageSize\nOFFSET :offset"};
+const getCollectivesByUserIdIR: any = {"usedParamSet":{"userExternalId":true,"includeDeleted":true,"typeExternalId":true,"search":true,"pageSize":true,"offset":true},"params":[{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":697,"b":711}]},{"name":"includeDeleted","required":false,"transform":{"type":"scalar"},"locs":[{"a":731,"b":745}]},{"name":"typeExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":807,"b":821},{"a":861,"b":875}]},{"name":"search","required":false,"transform":{"type":"scalar"},"locs":[{"a":899,"b":905},{"a":948,"b":954},{"a":991,"b":997}]},{"name":"pageSize","required":false,"transform":{"type":"scalar"},"locs":[{"a":1181,"b":1189}]},{"name":"offset","required":false,"transform":{"type":"scalar"},"locs":[{"a":1198,"b":1204}]}],"statement":"SELECT\n    c.external_id,\n    c.name,\n    ct.external_id AS type_external_id,\n    ct.name AS type_name,\n    c.photo_url,\n    c.photo_thumbnail_url,\n    c.created_at,\n    c.deleted_at,\n    COUNT(DISTINCT cm.id) FILTER (WHERE f.id IS NOT NULL)::int AS member_count,\n    COUNT(DISTINCT cm.id) FILTER (WHERE cm.is_active = TRUE AND f.id IS NOT NULL)::int AS active_member_count\nFROM collectives.collectives c\nINNER JOIN auth.users u ON c.user_id = u.id\nINNER JOIN collectives.collective_types ct ON c.collective_type_id = ct.id\nLEFT JOIN collectives.collective_memberships cm ON cm.collective_id = c.id\nLEFT JOIN friends.friends f ON f.id = cm.friend_id AND f.deleted_at IS NULL\nWHERE u.external_id = :userExternalId::uuid\n  AND (\n    :includeDeleted::boolean = TRUE\n    OR c.deleted_at IS NULL\n  )\n  AND (\n    :typeExternalId::uuid IS NULL\n    OR ct.external_id = :typeExternalId::uuid\n  )\n  AND (\n    :search::text IS NULL\n    OR c.name ILIKE '%' || :search || '%'\n    OR c.notes ILIKE '%' || :search || '%'\n  )\nGROUP BY c.id, c.external_id, c.name, ct.external_id, ct.name, c.photo_url, c.photo_thumbnail_url, c.created_at, c.deleted_at\nORDER BY c.name ASC, c.created_at DESC\nLIMIT :pageSize\nOFFSET :offset"};
 
 /**
  * Query generated from SQL:
@@ -257,12 +257,13 @@ const getCollectivesByUserIdIR: any = {"usedParamSet":{"userExternalId":true,"in
  *     c.photo_thumbnail_url,
  *     c.created_at,
  *     c.deleted_at,
- *     COUNT(DISTINCT cm.id) FILTER (WHERE cm.id IS NOT NULL)::int AS member_count,
- *     COUNT(DISTINCT cm.id) FILTER (WHERE cm.is_active = TRUE)::int AS active_member_count
+ *     COUNT(DISTINCT cm.id) FILTER (WHERE f.id IS NOT NULL)::int AS member_count,
+ *     COUNT(DISTINCT cm.id) FILTER (WHERE cm.is_active = TRUE AND f.id IS NOT NULL)::int AS active_member_count
  * FROM collectives.collectives c
  * INNER JOIN auth.users u ON c.user_id = u.id
  * INNER JOIN collectives.collective_types ct ON c.collective_type_id = ct.id
  * LEFT JOIN collectives.collective_memberships cm ON cm.collective_id = c.id
+ * LEFT JOIN friends.friends f ON f.id = cm.friend_id AND f.deleted_at IS NULL
  * WHERE u.external_id = :userExternalId::uuid
  *   AND (
  *     :includeDeleted::boolean = TRUE
@@ -385,7 +386,7 @@ export interface IGetCollectiveByIdQuery {
   result: IGetCollectiveByIdResult;
 }
 
-const getCollectiveByIdIR: any = {"usedParamSet":{"collectiveExternalId":true,"userExternalId":true},"params":[{"name":"collectiveExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":880,"b":900}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":930,"b":944}]}],"statement":"SELECT\n    c.external_id,\n    c.name,\n    ct.external_id AS type_external_id,\n    ct.name AS type_name,\n    ct.description AS type_description,\n    ct.is_system_default AS type_is_system_default,\n    c.photo_url,\n    c.photo_thumbnail_url,\n    c.notes,\n    c.address_street_line1,\n    c.address_street_line2,\n    c.address_city,\n    c.address_state_province,\n    c.address_postal_code,\n    c.address_country,\n    c.created_at,\n    c.updated_at,\n    c.deleted_at,\n    COUNT(DISTINCT cm.id) FILTER (WHERE cm.id IS NOT NULL)::int AS member_count,\n    COUNT(DISTINCT cm.id) FILTER (WHERE cm.is_active = TRUE)::int AS active_member_count\nFROM collectives.collectives c\nINNER JOIN auth.users u ON c.user_id = u.id\nINNER JOIN collectives.collective_types ct ON c.collective_type_id = ct.id\nLEFT JOIN collectives.collective_memberships cm ON cm.collective_id = c.id\nWHERE c.external_id = :collectiveExternalId::uuid\n  AND u.external_id = :userExternalId::uuid\nGROUP BY c.id, c.external_id, c.name, ct.external_id, ct.name, ct.description, ct.is_system_default,\n         c.photo_url, c.photo_thumbnail_url, c.notes,\n         c.address_street_line1, c.address_street_line2, c.address_city,\n         c.address_state_province, c.address_postal_code, c.address_country,\n         c.created_at, c.updated_at, c.deleted_at"};
+const getCollectiveByIdIR: any = {"usedParamSet":{"collectiveExternalId":true,"userExternalId":true},"params":[{"name":"collectiveExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":976,"b":996}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":1026,"b":1040}]}],"statement":"SELECT\n    c.external_id,\n    c.name,\n    ct.external_id AS type_external_id,\n    ct.name AS type_name,\n    ct.description AS type_description,\n    ct.is_system_default AS type_is_system_default,\n    c.photo_url,\n    c.photo_thumbnail_url,\n    c.notes,\n    c.address_street_line1,\n    c.address_street_line2,\n    c.address_city,\n    c.address_state_province,\n    c.address_postal_code,\n    c.address_country,\n    c.created_at,\n    c.updated_at,\n    c.deleted_at,\n    COUNT(DISTINCT cm.id) FILTER (WHERE f.id IS NOT NULL)::int AS member_count,\n    COUNT(DISTINCT cm.id) FILTER (WHERE cm.is_active = TRUE AND f.id IS NOT NULL)::int AS active_member_count\nFROM collectives.collectives c\nINNER JOIN auth.users u ON c.user_id = u.id\nINNER JOIN collectives.collective_types ct ON c.collective_type_id = ct.id\nLEFT JOIN collectives.collective_memberships cm ON cm.collective_id = c.id\nLEFT JOIN friends.friends f ON f.id = cm.friend_id AND f.deleted_at IS NULL\nWHERE c.external_id = :collectiveExternalId::uuid\n  AND u.external_id = :userExternalId::uuid\nGROUP BY c.id, c.external_id, c.name, ct.external_id, ct.name, ct.description, ct.is_system_default,\n         c.photo_url, c.photo_thumbnail_url, c.notes,\n         c.address_street_line1, c.address_street_line2, c.address_city,\n         c.address_state_province, c.address_postal_code, c.address_country,\n         c.created_at, c.updated_at, c.deleted_at"};
 
 /**
  * Query generated from SQL:
@@ -409,12 +410,13 @@ const getCollectiveByIdIR: any = {"usedParamSet":{"collectiveExternalId":true,"u
  *     c.created_at,
  *     c.updated_at,
  *     c.deleted_at,
- *     COUNT(DISTINCT cm.id) FILTER (WHERE cm.id IS NOT NULL)::int AS member_count,
- *     COUNT(DISTINCT cm.id) FILTER (WHERE cm.is_active = TRUE)::int AS active_member_count
+ *     COUNT(DISTINCT cm.id) FILTER (WHERE f.id IS NOT NULL)::int AS member_count,
+ *     COUNT(DISTINCT cm.id) FILTER (WHERE cm.is_active = TRUE AND f.id IS NOT NULL)::int AS active_member_count
  * FROM collectives.collectives c
  * INNER JOIN auth.users u ON c.user_id = u.id
  * INNER JOIN collectives.collective_types ct ON c.collective_type_id = ct.id
  * LEFT JOIN collectives.collective_memberships cm ON cm.collective_id = c.id
+ * LEFT JOIN friends.friends f ON f.id = cm.friend_id AND f.deleted_at IS NULL
  * WHERE c.external_id = :collectiveExternalId::uuid
  *   AND u.external_id = :userExternalId::uuid
  * GROUP BY c.id, c.external_id, c.name, ct.external_id, ct.name, ct.description, ct.is_system_default,
@@ -451,7 +453,7 @@ export interface IGetMemberPreviewBatchQuery {
   result: IGetMemberPreviewBatchResult;
 }
 
-const getMemberPreviewBatchIR: any = {"usedParamSet":{"limit":true,"collectiveExternalIds":true,"userExternalId":true},"params":[{"name":"limit","required":false,"transform":{"type":"scalar"},"locs":[{"a":643,"b":648}]},{"name":"collectiveExternalIds","required":false,"transform":{"type":"scalar"},"locs":[{"a":682,"b":703}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":736,"b":750}]}],"statement":"-- Gets first N members for each collective in a batch (avoids N+1)\nSELECT\n    c.external_id AS collective_external_id,\n    sub.external_id,\n    sub.display_name,\n    sub.photo_url\nFROM collectives.collectives c\nINNER JOIN auth.users u ON c.user_id = u.id\nCROSS JOIN LATERAL (\n    SELECT\n        f.external_id,\n        COALESCE(f.display_name, f.nickname, 'Unknown') AS display_name,\n        f.photo_url\n    FROM friends.friends f\n    INNER JOIN collectives.collective_memberships cm ON cm.contact_id = f.id\n    WHERE cm.collective_id = c.id\n      AND cm.is_active = TRUE\n      AND f.deleted_at IS NULL\n    ORDER BY display_name ASC\n    LIMIT :limit\n) sub\nWHERE c.external_id = ANY(:collectiveExternalIds::uuid[])\n  AND u.external_id = :userExternalId::uuid"};
+const getMemberPreviewBatchIR: any = {"usedParamSet":{"limit":true,"collectiveExternalIds":true,"userExternalId":true},"params":[{"name":"limit","required":false,"transform":{"type":"scalar"},"locs":[{"a":642,"b":647}]},{"name":"collectiveExternalIds","required":false,"transform":{"type":"scalar"},"locs":[{"a":681,"b":702}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":735,"b":749}]}],"statement":"-- Gets first N members for each collective in a batch (avoids N+1)\nSELECT\n    c.external_id AS collective_external_id,\n    sub.external_id,\n    sub.display_name,\n    sub.photo_url\nFROM collectives.collectives c\nINNER JOIN auth.users u ON c.user_id = u.id\nCROSS JOIN LATERAL (\n    SELECT\n        f.external_id,\n        COALESCE(f.display_name, f.nickname, 'Unknown') AS display_name,\n        f.photo_url\n    FROM friends.friends f\n    INNER JOIN collectives.collective_memberships cm ON cm.friend_id = f.id\n    WHERE cm.collective_id = c.id\n      AND cm.is_active = TRUE\n      AND f.deleted_at IS NULL\n    ORDER BY display_name ASC\n    LIMIT :limit\n) sub\nWHERE c.external_id = ANY(:collectiveExternalIds::uuid[])\n  AND u.external_id = :userExternalId::uuid"};
 
 /**
  * Query generated from SQL:
@@ -470,7 +472,7 @@ const getMemberPreviewBatchIR: any = {"usedParamSet":{"limit":true,"collectiveEx
  *         COALESCE(f.display_name, f.nickname, 'Unknown') AS display_name,
  *         f.photo_url
  *     FROM friends.friends f
- *     INNER JOIN collectives.collective_memberships cm ON cm.contact_id = f.id
+ *     INNER JOIN collectives.collective_memberships cm ON cm.friend_id = f.id
  *     WHERE cm.collective_id = c.id
  *       AND cm.is_active = TRUE
  *       AND f.deleted_at IS NULL
@@ -528,7 +530,7 @@ export interface IGetMembersByCollectiveIdQuery {
   result: IGetMembersByCollectiveIdResult;
 }
 
-const getMembersByCollectiveIdIR: any = {"usedParamSet":{"collectiveExternalId":true,"userExternalId":true,"includeInactive":true},"params":[{"name":"collectiveExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":730,"b":750}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":780,"b":794}]},{"name":"includeInactive","required":false,"transform":{"type":"scalar"},"locs":[{"a":841,"b":856}]}],"statement":"SELECT\n    cm.external_id AS membership_external_id,\n    f.external_id AS contact_external_id,\n    COALESCE(f.display_name, f.nickname, 'Unknown') AS display_name,\n    f.photo_url,\n    cr.external_id AS role_external_id,\n    cr.role_key,\n    cr.label AS role_label,\n    cr.sort_order AS role_sort_order,\n    cm.is_active,\n    cm.inactive_reason,\n    cm.inactive_date,\n    cm.joined_date,\n    cm.notes,\n    cm.created_at,\n    cm.updated_at\nFROM collectives.collective_memberships cm\nINNER JOIN friends.friends f ON cm.contact_id = f.id\nINNER JOIN collectives.collective_roles cr ON cm.role_id = cr.id\nINNER JOIN collectives.collectives c ON cm.collective_id = c.id\nINNER JOIN auth.users u ON c.user_id = u.id\nWHERE c.external_id = :collectiveExternalId::uuid\n  AND u.external_id = :userExternalId::uuid\n  AND f.deleted_at IS NULL\n  AND (\n    :includeInactive::boolean = TRUE\n    OR cm.is_active = TRUE\n  )\nORDER BY cm.is_active DESC, cr.sort_order ASC, display_name ASC"};
+const getMembersByCollectiveIdIR: any = {"usedParamSet":{"collectiveExternalId":true,"userExternalId":true,"includeInactive":true},"params":[{"name":"collectiveExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":729,"b":749}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":779,"b":793}]},{"name":"includeInactive","required":false,"transform":{"type":"scalar"},"locs":[{"a":840,"b":855}]}],"statement":"SELECT\n    cm.external_id AS membership_external_id,\n    f.external_id AS contact_external_id,\n    COALESCE(f.display_name, f.nickname, 'Unknown') AS display_name,\n    f.photo_url,\n    cr.external_id AS role_external_id,\n    cr.role_key,\n    cr.label AS role_label,\n    cr.sort_order AS role_sort_order,\n    cm.is_active,\n    cm.inactive_reason,\n    cm.inactive_date,\n    cm.joined_date,\n    cm.notes,\n    cm.created_at,\n    cm.updated_at\nFROM collectives.collective_memberships cm\nINNER JOIN friends.friends f ON cm.friend_id = f.id\nINNER JOIN collectives.collective_roles cr ON cm.role_id = cr.id\nINNER JOIN collectives.collectives c ON cm.collective_id = c.id\nINNER JOIN auth.users u ON c.user_id = u.id\nWHERE c.external_id = :collectiveExternalId::uuid\n  AND u.external_id = :userExternalId::uuid\n  AND f.deleted_at IS NULL\n  AND (\n    :includeInactive::boolean = TRUE\n    OR cm.is_active = TRUE\n  )\nORDER BY cm.is_active DESC, cr.sort_order ASC, display_name ASC"};
 
 /**
  * Query generated from SQL:
@@ -550,7 +552,7 @@ const getMembersByCollectiveIdIR: any = {"usedParamSet":{"collectiveExternalId":
  *     cm.created_at,
  *     cm.updated_at
  * FROM collectives.collective_memberships cm
- * INNER JOIN friends.friends f ON cm.contact_id = f.id
+ * INNER JOIN friends.friends f ON cm.friend_id = f.id
  * INNER JOIN collectives.collective_roles cr ON cm.role_id = cr.id
  * INNER JOIN collectives.collectives c ON cm.collective_id = c.id
  * INNER JOIN auth.users u ON c.user_id = u.id
@@ -850,7 +852,7 @@ export interface IGetCollectiveInternalIdQuery {
   result: IGetCollectiveInternalIdResult;
 }
 
-const getCollectiveInternalIdIR: any = {"usedParamSet":{"collectiveExternalId":true,"userExternalId":true},"params":[{"name":"collectiveExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":155,"b":175}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":205,"b":219}]}],"statement":"-- Helper to get internal ID for a collective\nSELECT c.id\nFROM collectives.collectives c\nINNER JOIN auth.users u ON c.user_id = u.id\nWHERE c.external_id = :collectiveExternalId::uuid\n  AND u.external_id = :userExternalId::uuid"};
+const getCollectiveInternalIdIR: any = {"usedParamSet":{"collectiveExternalId":true,"userExternalId":true},"params":[{"name":"collectiveExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":155,"b":175}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":205,"b":219}]}],"statement":"-- Helper to get internal ID for a collective\nSELECT c.id\nFROM collectives.collectives c\nINNER JOIN auth.users u ON c.user_id = u.id\nWHERE c.external_id = :collectiveExternalId::uuid\n  AND u.external_id = :userExternalId::uuid\n  AND c.deleted_at IS NULL"};
 
 /**
  * Query generated from SQL:
@@ -861,6 +863,7 @@ const getCollectiveInternalIdIR: any = {"usedParamSet":{"collectiveExternalId":t
  * INNER JOIN auth.users u ON c.user_id = u.id
  * WHERE c.external_id = :collectiveExternalId::uuid
  *   AND u.external_id = :userExternalId::uuid
+ *   AND c.deleted_at IS NULL
  * ```
  */
 export const getCollectiveInternalId = new PreparedQuery<IGetCollectiveInternalIdParams,IGetCollectiveInternalIdResult>(getCollectiveInternalIdIR);
@@ -1037,11 +1040,11 @@ export interface IAddMembershipParams {
 export interface IAddMembershipResult {
   /** The collective this membership belongs to */
   collective_id: number;
-  /** The contact who is a member */
-  contact_id: number;
   created_at: Date;
   /** Public UUID for API exposure */
   external_id: string;
+  /** The contact who is a member */
+  friend_id: number;
   /** Internal sequential ID */
   id: number;
   /** Whether this membership is currently active */
@@ -1061,14 +1064,14 @@ export interface IAddMembershipQuery {
   result: IAddMembershipResult;
 }
 
-const addMembershipIR: any = {"usedParamSet":{"collectiveId":true,"contactId":true,"roleId":true,"joinedDate":true,"notes":true},"params":[{"name":"collectiveId","required":false,"transform":{"type":"scalar"},"locs":[{"a":139,"b":151}]},{"name":"contactId","required":false,"transform":{"type":"scalar"},"locs":[{"a":158,"b":167}]},{"name":"roleId","required":false,"transform":{"type":"scalar"},"locs":[{"a":174,"b":180}]},{"name":"joinedDate","required":false,"transform":{"type":"scalar"},"locs":[{"a":187,"b":197}]},{"name":"notes","required":false,"transform":{"type":"scalar"},"locs":[{"a":210,"b":215}]}],"statement":"INSERT INTO collectives.collective_memberships (\n    collective_id,\n    contact_id,\n    role_id,\n    joined_date,\n    notes\n)\nVALUES (\n    :collectiveId,\n    :contactId,\n    :roleId,\n    :joinedDate::date,\n    :notes\n)\nRETURNING\n    id,\n    external_id,\n    collective_id,\n    contact_id,\n    role_id,\n    is_active,\n    joined_date,\n    notes,\n    created_at,\n    updated_at"};
+const addMembershipIR: any = {"usedParamSet":{"collectiveId":true,"contactId":true,"roleId":true,"joinedDate":true,"notes":true},"params":[{"name":"collectiveId","required":false,"transform":{"type":"scalar"},"locs":[{"a":138,"b":150}]},{"name":"contactId","required":false,"transform":{"type":"scalar"},"locs":[{"a":157,"b":166}]},{"name":"roleId","required":false,"transform":{"type":"scalar"},"locs":[{"a":173,"b":179}]},{"name":"joinedDate","required":false,"transform":{"type":"scalar"},"locs":[{"a":186,"b":196}]},{"name":"notes","required":false,"transform":{"type":"scalar"},"locs":[{"a":209,"b":214}]}],"statement":"INSERT INTO collectives.collective_memberships (\n    collective_id,\n    friend_id,\n    role_id,\n    joined_date,\n    notes\n)\nVALUES (\n    :collectiveId,\n    :contactId,\n    :roleId,\n    :joinedDate::date,\n    :notes\n)\nRETURNING\n    id,\n    external_id,\n    collective_id,\n    friend_id,\n    role_id,\n    is_active,\n    joined_date,\n    notes,\n    created_at,\n    updated_at"};
 
 /**
  * Query generated from SQL:
  * ```
  * INSERT INTO collectives.collective_memberships (
  *     collective_id,
- *     contact_id,
+ *     friend_id,
  *     role_id,
  *     joined_date,
  *     notes
@@ -1084,7 +1087,7 @@ const addMembershipIR: any = {"usedParamSet":{"collectiveId":true,"contactId":tr
  *     id,
  *     external_id,
  *     collective_id,
- *     contact_id,
+ *     friend_id,
  *     role_id,
  *     is_active,
  *     joined_date,
@@ -1142,7 +1145,7 @@ export interface IGetMembershipByIdQuery {
   result: IGetMembershipByIdResult;
 }
 
-const getMembershipByIdIR: any = {"usedParamSet":{"membershipExternalId":true,"collectiveExternalId":true,"userExternalId":true},"params":[{"name":"membershipExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":742,"b":762}]},{"name":"collectiveExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":792,"b":812}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":842,"b":856}]}],"statement":"SELECT\n    cm.id,\n    cm.external_id AS membership_external_id,\n    f.external_id AS contact_external_id,\n    COALESCE(f.display_name, f.nickname, 'Unknown') AS display_name,\n    f.photo_url,\n    cr.external_id AS role_external_id,\n    cr.role_key,\n    cr.label AS role_label,\n    cr.sort_order AS role_sort_order,\n    cm.is_active,\n    cm.inactive_reason,\n    cm.inactive_date,\n    cm.joined_date,\n    cm.notes,\n    cm.created_at,\n    cm.updated_at\nFROM collectives.collective_memberships cm\nINNER JOIN friends.friends f ON cm.contact_id = f.id\nINNER JOIN collectives.collective_roles cr ON cm.role_id = cr.id\nINNER JOIN collectives.collectives c ON cm.collective_id = c.id\nINNER JOIN auth.users u ON c.user_id = u.id\nWHERE cm.external_id = :membershipExternalId::uuid\n  AND c.external_id = :collectiveExternalId::uuid\n  AND u.external_id = :userExternalId::uuid\n  AND f.deleted_at IS NULL"};
+const getMembershipByIdIR: any = {"usedParamSet":{"membershipExternalId":true,"collectiveExternalId":true,"userExternalId":true},"params":[{"name":"membershipExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":741,"b":761}]},{"name":"collectiveExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":791,"b":811}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":841,"b":855}]}],"statement":"SELECT\n    cm.id,\n    cm.external_id AS membership_external_id,\n    f.external_id AS contact_external_id,\n    COALESCE(f.display_name, f.nickname, 'Unknown') AS display_name,\n    f.photo_url,\n    cr.external_id AS role_external_id,\n    cr.role_key,\n    cr.label AS role_label,\n    cr.sort_order AS role_sort_order,\n    cm.is_active,\n    cm.inactive_reason,\n    cm.inactive_date,\n    cm.joined_date,\n    cm.notes,\n    cm.created_at,\n    cm.updated_at\nFROM collectives.collective_memberships cm\nINNER JOIN friends.friends f ON cm.friend_id = f.id\nINNER JOIN collectives.collective_roles cr ON cm.role_id = cr.id\nINNER JOIN collectives.collectives c ON cm.collective_id = c.id\nINNER JOIN auth.users u ON c.user_id = u.id\nWHERE cm.external_id = :membershipExternalId::uuid\n  AND c.external_id = :collectiveExternalId::uuid\n  AND u.external_id = :userExternalId::uuid\n  AND f.deleted_at IS NULL"};
 
 /**
  * Query generated from SQL:
@@ -1165,7 +1168,7 @@ const getMembershipByIdIR: any = {"usedParamSet":{"membershipExternalId":true,"c
  *     cm.created_at,
  *     cm.updated_at
  * FROM collectives.collective_memberships cm
- * INNER JOIN friends.friends f ON cm.contact_id = f.id
+ * INNER JOIN friends.friends f ON cm.friend_id = f.id
  * INNER JOIN collectives.collective_roles cr ON cm.role_id = cr.id
  * INNER JOIN collectives.collectives c ON cm.collective_id = c.id
  * INNER JOIN auth.users u ON c.user_id = u.id
@@ -1200,7 +1203,7 @@ export interface IUpdateMembershipRoleQuery {
   result: IUpdateMembershipRoleResult;
 }
 
-const updateMembershipRoleIR: any = {"usedParamSet":{"roleId":true,"membershipExternalId":true,"collectiveExternalId":true,"userExternalId":true},"params":[{"name":"roleId","required":false,"transform":{"type":"scalar"},"locs":[{"a":63,"b":69}]},{"name":"membershipExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":175,"b":195}]},{"name":"collectiveExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":278,"b":298}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":328,"b":342}]}],"statement":"UPDATE collectives.collective_memberships cm\nSET\n    role_id = :roleId,\n    updated_at = current_timestamp\nFROM collectives.collectives c, auth.users u\nWHERE cm.external_id = :membershipExternalId::uuid\n  AND cm.collective_id = c.id\n  AND c.user_id = u.id\n  AND c.external_id = :collectiveExternalId::uuid\n  AND u.external_id = :userExternalId::uuid\n  AND cm.is_active = TRUE\nRETURNING cm.external_id, cm.role_id"};
+const updateMembershipRoleIR: any = {"usedParamSet":{"roleId":true,"membershipExternalId":true,"collectiveExternalId":true,"userExternalId":true},"params":[{"name":"roleId","required":false,"transform":{"type":"scalar"},"locs":[{"a":63,"b":69}]},{"name":"membershipExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":175,"b":195}]},{"name":"collectiveExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":278,"b":298}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":328,"b":342}]}],"statement":"UPDATE collectives.collective_memberships cm\nSET\n    role_id = :roleId,\n    updated_at = current_timestamp\nFROM collectives.collectives c, auth.users u\nWHERE cm.external_id = :membershipExternalId::uuid\n  AND cm.collective_id = c.id\n  AND c.user_id = u.id\n  AND c.external_id = :collectiveExternalId::uuid\n  AND u.external_id = :userExternalId::uuid\n  AND c.deleted_at IS NULL\n  AND cm.is_active = TRUE\nRETURNING cm.external_id, cm.role_id"};
 
 /**
  * Query generated from SQL:
@@ -1215,6 +1218,7 @@ const updateMembershipRoleIR: any = {"usedParamSet":{"roleId":true,"membershipEx
  *   AND c.user_id = u.id
  *   AND c.external_id = :collectiveExternalId::uuid
  *   AND u.external_id = :userExternalId::uuid
+ *   AND c.deleted_at IS NULL
  *   AND cm.is_active = TRUE
  * RETURNING cm.external_id, cm.role_id
  * ```
@@ -1245,7 +1249,7 @@ export interface IDeactivateMembershipQuery {
   result: IDeactivateMembershipResult;
 }
 
-const deactivateMembershipIR: any = {"usedParamSet":{"inactiveReason":true,"inactiveDate":true,"membershipExternalId":true,"collectiveExternalId":true,"userExternalId":true},"params":[{"name":"inactiveReason","required":false,"transform":{"type":"scalar"},"locs":[{"a":94,"b":108}]},{"name":"inactiveDate","required":false,"transform":{"type":"scalar"},"locs":[{"a":131,"b":143}]},{"name":"membershipExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":255,"b":275}]},{"name":"collectiveExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":358,"b":378}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":408,"b":422}]}],"statement":"UPDATE collectives.collective_memberships cm\nSET\n    is_active = FALSE,\n    inactive_reason = :inactiveReason,\n    inactive_date = :inactiveDate::date,\n    updated_at = current_timestamp\nFROM collectives.collectives c, auth.users u\nWHERE cm.external_id = :membershipExternalId::uuid\n  AND cm.collective_id = c.id\n  AND c.user_id = u.id\n  AND c.external_id = :collectiveExternalId::uuid\n  AND u.external_id = :userExternalId::uuid\n  AND cm.is_active = TRUE\nRETURNING cm.external_id, cm.id"};
+const deactivateMembershipIR: any = {"usedParamSet":{"inactiveReason":true,"inactiveDate":true,"membershipExternalId":true,"collectiveExternalId":true,"userExternalId":true},"params":[{"name":"inactiveReason","required":false,"transform":{"type":"scalar"},"locs":[{"a":94,"b":108}]},{"name":"inactiveDate","required":false,"transform":{"type":"scalar"},"locs":[{"a":131,"b":143}]},{"name":"membershipExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":255,"b":275}]},{"name":"collectiveExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":358,"b":378}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":408,"b":422}]}],"statement":"UPDATE collectives.collective_memberships cm\nSET\n    is_active = FALSE,\n    inactive_reason = :inactiveReason,\n    inactive_date = :inactiveDate::date,\n    updated_at = current_timestamp\nFROM collectives.collectives c, auth.users u\nWHERE cm.external_id = :membershipExternalId::uuid\n  AND cm.collective_id = c.id\n  AND c.user_id = u.id\n  AND c.external_id = :collectiveExternalId::uuid\n  AND u.external_id = :userExternalId::uuid\n  AND c.deleted_at IS NULL\n  AND cm.is_active = TRUE\nRETURNING cm.external_id, cm.id"};
 
 /**
  * Query generated from SQL:
@@ -1262,6 +1266,7 @@ const deactivateMembershipIR: any = {"usedParamSet":{"inactiveReason":true,"inac
  *   AND c.user_id = u.id
  *   AND c.external_id = :collectiveExternalId::uuid
  *   AND u.external_id = :userExternalId::uuid
+ *   AND c.deleted_at IS NULL
  *   AND cm.is_active = TRUE
  * RETURNING cm.external_id, cm.id
  * ```
@@ -1288,7 +1293,7 @@ export interface IReactivateMembershipQuery {
   result: IReactivateMembershipResult;
 }
 
-const reactivateMembershipIR: any = {"usedParamSet":{"membershipExternalId":true,"collectiveExternalId":true,"userExternalId":true},"params":[{"name":"membershipExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":228,"b":248}]},{"name":"collectiveExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":331,"b":351}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":381,"b":395}]}],"statement":"UPDATE collectives.collective_memberships cm\nSET\n    is_active = TRUE,\n    inactive_reason = NULL,\n    inactive_date = NULL,\n    updated_at = current_timestamp\nFROM collectives.collectives c, auth.users u\nWHERE cm.external_id = :membershipExternalId::uuid\n  AND cm.collective_id = c.id\n  AND c.user_id = u.id\n  AND c.external_id = :collectiveExternalId::uuid\n  AND u.external_id = :userExternalId::uuid\n  AND cm.is_active = FALSE\nRETURNING cm.external_id"};
+const reactivateMembershipIR: any = {"usedParamSet":{"membershipExternalId":true,"collectiveExternalId":true,"userExternalId":true},"params":[{"name":"membershipExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":228,"b":248}]},{"name":"collectiveExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":331,"b":351}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":381,"b":395}]}],"statement":"UPDATE collectives.collective_memberships cm\nSET\n    is_active = TRUE,\n    inactive_reason = NULL,\n    inactive_date = NULL,\n    updated_at = current_timestamp\nFROM collectives.collectives c, auth.users u\nWHERE cm.external_id = :membershipExternalId::uuid\n  AND cm.collective_id = c.id\n  AND c.user_id = u.id\n  AND c.external_id = :collectiveExternalId::uuid\n  AND u.external_id = :userExternalId::uuid\n  AND c.deleted_at IS NULL\n  AND cm.is_active = FALSE\nRETURNING cm.external_id"};
 
 /**
  * Query generated from SQL:
@@ -1305,6 +1310,7 @@ const reactivateMembershipIR: any = {"usedParamSet":{"membershipExternalId":true
  *   AND c.user_id = u.id
  *   AND c.external_id = :collectiveExternalId::uuid
  *   AND u.external_id = :userExternalId::uuid
+ *   AND c.deleted_at IS NULL
  *   AND cm.is_active = FALSE
  * RETURNING cm.external_id
  * ```
@@ -1333,7 +1339,7 @@ export interface IRemoveMembershipQuery {
   result: IRemoveMembershipResult;
 }
 
-const removeMembershipIR: any = {"usedParamSet":{"membershipExternalId":true,"collectiveExternalId":true,"userExternalId":true},"params":[{"name":"membershipExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":208,"b":228}]},{"name":"collectiveExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":311,"b":331}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":361,"b":375}]}],"statement":"-- Note: This actually deletes the membership (use DeactivateMembership for soft delete)\nDELETE FROM collectives.collective_memberships cm\nUSING collectives.collectives c, auth.users u\nWHERE cm.external_id = :membershipExternalId::uuid\n  AND cm.collective_id = c.id\n  AND c.user_id = u.id\n  AND c.external_id = :collectiveExternalId::uuid\n  AND u.external_id = :userExternalId::uuid\nRETURNING cm.id, cm.external_id"};
+const removeMembershipIR: any = {"usedParamSet":{"membershipExternalId":true,"collectiveExternalId":true,"userExternalId":true},"params":[{"name":"membershipExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":208,"b":228}]},{"name":"collectiveExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":311,"b":331}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":361,"b":375}]}],"statement":"-- Note: This actually deletes the membership (use DeactivateMembership for soft delete)\nDELETE FROM collectives.collective_memberships cm\nUSING collectives.collectives c, auth.users u\nWHERE cm.external_id = :membershipExternalId::uuid\n  AND cm.collective_id = c.id\n  AND c.user_id = u.id\n  AND c.external_id = :collectiveExternalId::uuid\n  AND u.external_id = :userExternalId::uuid\n  AND c.deleted_at IS NULL\nRETURNING cm.id, cm.external_id"};
 
 /**
  * Query generated from SQL:
@@ -1346,6 +1352,7 @@ const removeMembershipIR: any = {"usedParamSet":{"membershipExternalId":true,"co
  *   AND c.user_id = u.id
  *   AND c.external_id = :collectiveExternalId::uuid
  *   AND u.external_id = :userExternalId::uuid
+ *   AND c.deleted_at IS NULL
  * RETURNING cm.id, cm.external_id
  * ```
  */
@@ -1362,9 +1369,9 @@ export interface IGetOtherActiveMembersParams {
 export interface IGetOtherActiveMembersResult {
   /** Public UUID for API exposure (always use this in APIs) */
   contact_external_id: string;
-  /** Internal sequential ID (never expose in API) */
-  contact_id: number;
   display_name: string | null;
+  /** Internal sequential ID (never expose in API) */
+  friend_id: number;
   /** Public UUID for API exposure */
   membership_external_id: string;
   /** Internal sequential ID */
@@ -1385,7 +1392,7 @@ export interface IGetOtherActiveMembersQuery {
   result: IGetOtherActiveMembersResult;
 }
 
-const getOtherActiveMembersIR: any = {"usedParamSet":{"collectiveId":true,"excludeContactId":true},"params":[{"name":"collectiveId","required":false,"transform":{"type":"scalar"},"locs":[{"a":624,"b":636}]},{"name":"excludeContactId","required":false,"transform":{"type":"scalar"},"locs":[{"a":705,"b":721}]}],"statement":"-- Get other active members of a collective (excluding a specific contact)\nSELECT\n    cm.id AS membership_id,\n    cm.external_id AS membership_external_id,\n    f.id AS contact_id,\n    f.external_id AS contact_external_id,\n    COALESCE(f.display_name, f.nickname, 'Unknown') AS display_name,\n    f.photo_url,\n    cr.id AS role_id,\n    cr.external_id AS role_external_id,\n    cr.role_key\nFROM collectives.collective_memberships cm\nINNER JOIN friends.friends f ON cm.contact_id = f.id\nINNER JOIN collectives.collective_roles cr ON cm.role_id = cr.id\nINNER JOIN collectives.collectives c ON cm.collective_id = c.id\nWHERE c.id = :collectiveId\n  AND cm.is_active = TRUE\n  AND f.deleted_at IS NULL\n  AND f.id != :excludeContactId"};
+const getOtherActiveMembersIR: any = {"usedParamSet":{"collectiveId":true,"excludeContactId":true},"params":[{"name":"collectiveId","required":false,"transform":{"type":"scalar"},"locs":[{"a":622,"b":634}]},{"name":"excludeContactId","required":false,"transform":{"type":"scalar"},"locs":[{"a":703,"b":719}]}],"statement":"-- Get other active members of a collective (excluding a specific contact)\nSELECT\n    cm.id AS membership_id,\n    cm.external_id AS membership_external_id,\n    f.id AS friend_id,\n    f.external_id AS contact_external_id,\n    COALESCE(f.display_name, f.nickname, 'Unknown') AS display_name,\n    f.photo_url,\n    cr.id AS role_id,\n    cr.external_id AS role_external_id,\n    cr.role_key\nFROM collectives.collective_memberships cm\nINNER JOIN friends.friends f ON cm.friend_id = f.id\nINNER JOIN collectives.collective_roles cr ON cm.role_id = cr.id\nINNER JOIN collectives.collectives c ON cm.collective_id = c.id\nWHERE c.id = :collectiveId\n  AND cm.is_active = TRUE\n  AND f.deleted_at IS NULL\n  AND f.id != :excludeContactId"};
 
 /**
  * Query generated from SQL:
@@ -1394,7 +1401,7 @@ const getOtherActiveMembersIR: any = {"usedParamSet":{"collectiveId":true,"exclu
  * SELECT
  *     cm.id AS membership_id,
  *     cm.external_id AS membership_external_id,
- *     f.id AS contact_id,
+ *     f.id AS friend_id,
  *     f.external_id AS contact_external_id,
  *     COALESCE(f.display_name, f.nickname, 'Unknown') AS display_name,
  *     f.photo_url,
@@ -1402,7 +1409,7 @@ const getOtherActiveMembersIR: any = {"usedParamSet":{"collectiveId":true,"exclu
  *     cr.external_id AS role_external_id,
  *     cr.role_key
  * FROM collectives.collective_memberships cm
- * INNER JOIN friends.friends f ON cm.contact_id = f.id
+ * INNER JOIN friends.friends f ON cm.friend_id = f.id
  * INNER JOIN collectives.collective_roles cr ON cm.role_id = cr.id
  * INNER JOIN collectives.collectives c ON cm.collective_id = c.id
  * WHERE c.id = :collectiveId
@@ -1725,7 +1732,7 @@ export interface IGetCollectivesForContactQuery {
   result: IGetCollectivesForContactResult;
 }
 
-const getCollectivesForContactIR: any = {"usedParamSet":{"contactExternalId":true,"userExternalId":true},"params":[{"name":"contactExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":953,"b":970}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":1000,"b":1014}]}],"statement":"-- Get collectives a contact belongs to\n-- Scoped through the collective's owner only. Safe because memberships always\n-- link a friend and a collective of the same user (memberships.service.ts\n-- resolves both with user-scoped lookups); keep that invariant for any new\n-- membership writer.\nSELECT\n    c.external_id AS collective_external_id,\n    c.name AS collective_name,\n    ct.name AS type_name,\n    cr.external_id AS role_external_id,\n    cr.role_key,\n    cr.label AS role_label,\n    cr.sort_order AS role_sort_order,\n    cm.external_id AS membership_external_id,\n    cm.is_active\nFROM collectives.collective_memberships cm\nINNER JOIN collectives.collectives c ON cm.collective_id = c.id\nINNER JOIN collectives.collective_types ct ON c.collective_type_id = ct.id\nINNER JOIN collectives.collective_roles cr ON cm.role_id = cr.id\nINNER JOIN friends.friends f ON cm.contact_id = f.id\nINNER JOIN auth.users u ON c.user_id = u.id\nWHERE f.external_id = :contactExternalId::uuid\n  AND u.external_id = :userExternalId::uuid\n  AND c.deleted_at IS NULL\nORDER BY c.name ASC"};
+const getCollectivesForContactIR: any = {"usedParamSet":{"contactExternalId":true,"userExternalId":true},"params":[{"name":"contactExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":952,"b":969}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":999,"b":1013}]}],"statement":"-- Get collectives a contact belongs to\n-- Scoped through the collective's owner only. Safe because memberships always\n-- link a friend and a collective of the same user (memberships.service.ts\n-- resolves both with user-scoped lookups); keep that invariant for any new\n-- membership writer.\nSELECT\n    c.external_id AS collective_external_id,\n    c.name AS collective_name,\n    ct.name AS type_name,\n    cr.external_id AS role_external_id,\n    cr.role_key,\n    cr.label AS role_label,\n    cr.sort_order AS role_sort_order,\n    cm.external_id AS membership_external_id,\n    cm.is_active\nFROM collectives.collective_memberships cm\nINNER JOIN collectives.collectives c ON cm.collective_id = c.id\nINNER JOIN collectives.collective_types ct ON c.collective_type_id = ct.id\nINNER JOIN collectives.collective_roles cr ON cm.role_id = cr.id\nINNER JOIN friends.friends f ON cm.friend_id = f.id\nINNER JOIN auth.users u ON c.user_id = u.id\nWHERE f.external_id = :contactExternalId::uuid\n  AND u.external_id = :userExternalId::uuid\n  AND c.deleted_at IS NULL\nORDER BY c.name ASC"};
 
 /**
  * Query generated from SQL:
@@ -1749,7 +1756,7 @@ const getCollectivesForContactIR: any = {"usedParamSet":{"contactExternalId":tru
  * INNER JOIN collectives.collectives c ON cm.collective_id = c.id
  * INNER JOIN collectives.collective_types ct ON c.collective_type_id = ct.id
  * INNER JOIN collectives.collective_roles cr ON cm.role_id = cr.id
- * INNER JOIN friends.friends f ON cm.contact_id = f.id
+ * INNER JOIN friends.friends f ON cm.friend_id = f.id
  * INNER JOIN auth.users u ON c.user_id = u.id
  * WHERE f.external_id = :contactExternalId::uuid
  *   AND u.external_id = :userExternalId::uuid
@@ -1778,7 +1785,7 @@ export interface ICheckDuplicateActiveMembershipQuery {
   result: ICheckDuplicateActiveMembershipResult;
 }
 
-const checkDuplicateActiveMembershipIR: any = {"usedParamSet":{"collectiveExternalId":true,"contactExternalId":true,"userExternalId":true},"params":[{"name":"collectiveExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":697,"b":717}]},{"name":"contactExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":747,"b":764}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":794,"b":808}]}],"statement":"-- Check if a contact already has an active membership in the collective.\n--\n-- Scoped to the collective's owner: both external ids arrive straight from the\n-- request and this runs *before* the ownership lookups in addMember /\n-- previewRelationships, so without the join a foreign collective+contact pair\n-- answers \"duplicate\" (409) instead of \"not found\" (404) and leaks whether\n-- someone else's friend is in someone else's collective.\nSELECT COUNT(*)::int AS count\nFROM collectives.collective_memberships cm\nINNER JOIN collectives.collectives c ON cm.collective_id = c.id\nINNER JOIN friends.friends f ON cm.contact_id = f.id\nINNER JOIN auth.users u ON c.user_id = u.id\nWHERE c.external_id = :collectiveExternalId::uuid\n  AND f.external_id = :contactExternalId::uuid\n  AND u.external_id = :userExternalId::uuid\n  AND cm.is_active = TRUE"};
+const checkDuplicateActiveMembershipIR: any = {"usedParamSet":{"collectiveExternalId":true,"contactExternalId":true,"userExternalId":true},"params":[{"name":"collectiveExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":696,"b":716}]},{"name":"contactExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":746,"b":763}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":793,"b":807}]}],"statement":"-- Check if a contact already has an active membership in the collective.\n--\n-- Scoped to the collective's owner: both external ids arrive straight from the\n-- request and this runs *before* the ownership lookups in addMember /\n-- previewRelationships, so without the join a foreign collective+contact pair\n-- answers \"duplicate\" (409) instead of \"not found\" (404) and leaks whether\n-- someone else's friend is in someone else's collective.\nSELECT COUNT(*)::int AS count\nFROM collectives.collective_memberships cm\nINNER JOIN collectives.collectives c ON cm.collective_id = c.id\nINNER JOIN friends.friends f ON cm.friend_id = f.id\nINNER JOIN auth.users u ON c.user_id = u.id\nWHERE c.external_id = :collectiveExternalId::uuid\n  AND f.external_id = :contactExternalId::uuid\n  AND u.external_id = :userExternalId::uuid\n  AND c.deleted_at IS NULL\n  AND f.deleted_at IS NULL\n  AND cm.is_active = TRUE"};
 
 /**
  * Query generated from SQL:
@@ -1793,11 +1800,13 @@ const checkDuplicateActiveMembershipIR: any = {"usedParamSet":{"collectiveExtern
  * SELECT COUNT(*)::int AS count
  * FROM collectives.collective_memberships cm
  * INNER JOIN collectives.collectives c ON cm.collective_id = c.id
- * INNER JOIN friends.friends f ON cm.contact_id = f.id
+ * INNER JOIN friends.friends f ON cm.friend_id = f.id
  * INNER JOIN auth.users u ON c.user_id = u.id
  * WHERE c.external_id = :collectiveExternalId::uuid
  *   AND f.external_id = :contactExternalId::uuid
  *   AND u.external_id = :userExternalId::uuid
+ *   AND c.deleted_at IS NULL
+ *   AND f.deleted_at IS NULL
  *   AND cm.is_active = TRUE
  * ```
  */

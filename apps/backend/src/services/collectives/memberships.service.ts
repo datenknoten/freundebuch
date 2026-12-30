@@ -411,7 +411,7 @@ export class MembershipsService {
           rule.relationship_direction === 'both'
         ) {
           const isExisting = await this.hasRelationship(
-            existingMember.contact_id,
+            existingMember.friend_id,
             contact.id,
             rule.relationship_type_id,
           );
@@ -442,7 +442,7 @@ export class MembershipsService {
         ) {
           const isExisting = await this.hasRelationship(
             contact.id,
-            existingMember.contact_id,
+            existingMember.friend_id,
             rule.relationship_type_id,
           );
 
@@ -516,7 +516,7 @@ export class MembershipsService {
           client,
           rule,
           newContactId,
-          existingMember.contact_id,
+          existingMember.friend_id,
           membershipId,
         );
       }

@@ -1070,7 +1070,7 @@ VCARD;
             ->prepare("UPDATE friends.friends SET $set WHERE id = :id")
             ->execute(['id' => $friends['member']['id']]);
         $updateMembership = fn (string $set, string $friend) => $pdo
-            ->prepare("UPDATE collectives.collective_memberships SET $set WHERE collective_id = :collective_id AND contact_id = :contact_id")
+            ->prepare("UPDATE collectives.collective_memberships SET $set WHERE collective_id = :collective_id AND friend_id = :contact_id")
             ->execute(['collective_id' => $collective['id'], 'contact_id' => $friends[$friend]['id']]);
 
         if ($event === 'unarchive member') {
@@ -1092,7 +1092,7 @@ VCARD;
                 ->execute(['id' => $collective['id']]),
             'add membership' => $this->addTestMembership((int) $collective['id'], (int) $friends['other']['id']),
             'remove membership' => $pdo
-                ->prepare('DELETE FROM collectives.collective_memberships WHERE collective_id = :collective_id AND contact_id = :contact_id')
+                ->prepare('DELETE FROM collectives.collective_memberships WHERE collective_id = :collective_id AND friend_id = :contact_id')
                 ->execute(['collective_id' => $collective['id'], 'contact_id' => $friends['member']['id']]),
             'deactivate membership' => $updateMembership('is_active = false', 'member'),
             'reactivate membership' => $updateMembership('is_active = true', 'former'),

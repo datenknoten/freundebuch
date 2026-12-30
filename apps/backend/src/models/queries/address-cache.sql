@@ -1,16 +1,16 @@
-/* @name getAddressCacheEntry */
+/* @name GetAddressCacheEntry */
 SELECT cache_key, cache_value, expires_at
 FROM system.address_cache
 WHERE cache_key = :cacheKey!
   AND expires_at > NOW();
 
-/* @name addressCacheEntryExists */
+/* @name AddressCacheEntryExists */
 SELECT 1 AS present
 FROM system.address_cache
 WHERE cache_key = :cacheKey!
   AND expires_at > NOW();
 
-/* @name upsertAddressCacheEntry */
+/* @name UpsertAddressCacheEntry */
 INSERT INTO system.address_cache (cache_key, cache_value, expires_at)
 VALUES (:cacheKey!, :cacheValue!, :expiresAt!)
 ON CONFLICT (cache_key)
@@ -18,15 +18,15 @@ DO UPDATE SET
   cache_value = EXCLUDED.cache_value,
   expires_at = EXCLUDED.expires_at;
 
-/* @name deleteExpiredAddressCacheEntries */
+/* @name DeleteExpiredAddressCacheEntries */
 DELETE FROM system.address_cache
 WHERE expires_at < NOW();
 
-/* @name deleteAddressCacheEntry */
+/* @name DeleteAddressCacheEntry */
 DELETE FROM system.address_cache
 WHERE cache_key = :cacheKey!;
 
-/* @name clearAddressCache */
+/* @name ClearAddressCache */
 DELETE FROM system.address_cache;
 
 /* @name TrimAddressCache */

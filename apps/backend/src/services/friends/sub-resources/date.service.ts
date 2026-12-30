@@ -178,7 +178,7 @@ export class DateService {
     return {
       id: row.external_id,
       dateValue,
-      yearKnown: row.year_known,
+      yearKnown: row.is_year_known,
       dateType: parseDateType(row.date_type),
       label: row.label ?? undefined,
       createdAt: row.created_at.toISOString(),
@@ -190,7 +190,7 @@ export class DateService {
     return {
       id: row.date_external_id,
       dateValue,
-      yearKnown: row.year_known,
+      yearKnown: row.is_year_known,
       dateType: parseDateType(row.date_type),
       label: row.label ?? undefined,
       daysUntil: row.days_until ?? 0,

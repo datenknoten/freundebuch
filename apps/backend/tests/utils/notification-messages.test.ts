@@ -12,7 +12,7 @@ function makeDate(overrides: Partial<IGetUpcomingDatesResult>) {
     friend_external_id: 'friend-1',
     friend_photo_thumbnail_url: null,
     label: null,
-    year_known: true,
+    is_year_known: true,
     ...overrides,
   };
 }
@@ -65,7 +65,7 @@ describe('formatNotificationMessage', () => {
     });
 
     it('omits the age when the year is not known', () => {
-      const { plain } = formatNotificationMessage([makeDate({ year_known: false })], 'en');
+      const { plain } = formatNotificationMessage([makeDate({ is_year_known: false })], 'en');
       expect(plain).toContain("Anna Bauer's birthday (June 20)");
       expect(plain).not.toContain('turns');
     });
@@ -133,7 +133,7 @@ describe('formatNotificationMessage', () => {
             date_type: 'other',
             friend_display_name: '<b>Mallory</b> & "friends"',
             label: '<img src=x onerror=alert(1)>',
-            year_known: false,
+            is_year_known: false,
           }),
         ],
         'en',

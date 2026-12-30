@@ -9,7 +9,7 @@ import {
   teardownAuthTests,
   truncateUserData,
 } from './auth.helpers.js';
-import { authHeaders, createAuthenticatedUser } from './friends.helpers.js';
+import { authHeaders, createAuthenticatedUser, createTestFriend } from './friends.helpers.js';
 import { SUITE_HOOK_TIMEOUT_MS } from './timeouts.js';
 
 /**
@@ -68,6 +68,17 @@ describe('Circles API', () => {
 
       expect((await req('DELETE', `/api/circles/${id}`)).status).toBe(200);
       expect((await req('GET', `/api/circles/${id}`)).status).toBe(404);
+    });
+
+    it('does not count a deleted friend as a member', async () => {
+      const id = await createCircle('Choir');
+      const friendId = await createTestFriend(context.pool, user.externalId, 'Ada');
+      await req('POST', `/api/friends/${friendId}/circles/${id}`);
+      expect((await parseCircle(await req('GET', `/api/circles/${id}`))).friendCount).toBe(1);
+
+      expect((await req('DELETE', `/api/friends/${friendId}`)).status).toBe(200);
+
+      expect((await parseCircle(await req('GET', `/api/circles/${id}`))).friendCount).toBe(0);
     });
   });
 

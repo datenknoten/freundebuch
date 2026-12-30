@@ -20,10 +20,10 @@ export interface IGetDatesByFriendIdResult {
   date_value: Date;
   /** Public UUID for API exposure */
   external_id: string;
+  /** Whether the year is known (false = only month/day) */
+  is_year_known: boolean;
   /** User-defined label (especially for "other" type) */
   label: string | null;
-  /** Whether the year is known (false = only month/day) */
-  year_known: boolean;
 }
 
 /** 'GetDatesByFriendId' query type */
@@ -32,7 +32,7 @@ export interface IGetDatesByFriendIdQuery {
   result: IGetDatesByFriendIdResult;
 }
 
-const getDatesByFriendIdIR: any = {"usedParamSet":{"friendExternalId":true,"userExternalId":true},"params":[{"name":"friendExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":254,"b":270}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":294,"b":308}]}],"statement":"SELECT\n    d.external_id,\n    d.date_value,\n    d.year_known,\n    d.date_type,\n    d.label,\n    d.created_at\nFROM friends.friend_dates d\nINNER JOIN friends.friends c ON d.friend_id = c.id\nINNER JOIN auth.users u ON c.user_id = u.id\nWHERE c.external_id = :friendExternalId\n  AND u.external_id = :userExternalId\n  AND c.deleted_at IS NULL\nORDER BY d.date_type ASC, d.created_at ASC"};
+const getDatesByFriendIdIR: any = {"usedParamSet":{"friendExternalId":true,"userExternalId":true},"params":[{"name":"friendExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":257,"b":273}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":297,"b":311}]}],"statement":"SELECT\n    d.external_id,\n    d.date_value,\n    d.is_year_known,\n    d.date_type,\n    d.label,\n    d.created_at\nFROM friends.friend_dates d\nINNER JOIN friends.friends c ON d.friend_id = c.id\nINNER JOIN auth.users u ON c.user_id = u.id\nWHERE c.external_id = :friendExternalId\n  AND u.external_id = :userExternalId\n  AND c.deleted_at IS NULL\nORDER BY d.date_type ASC, d.created_at ASC"};
 
 /**
  * Query generated from SQL:
@@ -40,7 +40,7 @@ const getDatesByFriendIdIR: any = {"usedParamSet":{"friendExternalId":true,"user
  * SELECT
  *     d.external_id,
  *     d.date_value,
- *     d.year_known,
+ *     d.is_year_known,
  *     d.date_type,
  *     d.label,
  *     d.created_at
@@ -72,10 +72,10 @@ export interface IGetDateByIdResult {
   date_value: Date;
   /** Public UUID for API exposure */
   external_id: string;
+  /** Whether the year is known (false = only month/day) */
+  is_year_known: boolean;
   /** User-defined label (especially for "other" type) */
   label: string | null;
-  /** Whether the year is known (false = only month/day) */
-  year_known: boolean;
 }
 
 /** 'GetDateById' query type */
@@ -84,7 +84,7 @@ export interface IGetDateByIdQuery {
   result: IGetDateByIdResult;
 }
 
-const getDateByIdIR: any = {"usedParamSet":{"dateExternalId":true,"friendExternalId":true,"userExternalId":true},"params":[{"name":"dateExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":254,"b":268}]},{"name":"friendExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":292,"b":308}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":332,"b":346}]}],"statement":"SELECT\n    d.external_id,\n    d.date_value,\n    d.year_known,\n    d.date_type,\n    d.label,\n    d.created_at\nFROM friends.friend_dates d\nINNER JOIN friends.friends c ON d.friend_id = c.id\nINNER JOIN auth.users u ON c.user_id = u.id\nWHERE d.external_id = :dateExternalId\n  AND c.external_id = :friendExternalId\n  AND u.external_id = :userExternalId\n  AND c.deleted_at IS NULL"};
+const getDateByIdIR: any = {"usedParamSet":{"dateExternalId":true,"friendExternalId":true,"userExternalId":true},"params":[{"name":"dateExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":257,"b":271}]},{"name":"friendExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":295,"b":311}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":335,"b":349}]}],"statement":"SELECT\n    d.external_id,\n    d.date_value,\n    d.is_year_known,\n    d.date_type,\n    d.label,\n    d.created_at\nFROM friends.friend_dates d\nINNER JOIN friends.friends c ON d.friend_id = c.id\nINNER JOIN auth.users u ON c.user_id = u.id\nWHERE d.external_id = :dateExternalId\n  AND c.external_id = :friendExternalId\n  AND u.external_id = :userExternalId\n  AND c.deleted_at IS NULL"};
 
 /**
  * Query generated from SQL:
@@ -92,7 +92,7 @@ const getDateByIdIR: any = {"usedParamSet":{"dateExternalId":true,"friendExterna
  * SELECT
  *     d.external_id,
  *     d.date_value,
- *     d.year_known,
+ *     d.is_year_known,
  *     d.date_type,
  *     d.label,
  *     d.created_at
@@ -127,10 +127,10 @@ export interface ICreateDateResult {
   date_value: Date;
   /** Public UUID for API exposure */
   external_id: string;
+  /** Whether the year is known (false = only month/day) */
+  is_year_known: boolean;
   /** User-defined label (especially for "other" type) */
   label: string | null;
-  /** Whether the year is known (false = only month/day) */
-  year_known: boolean;
 }
 
 /** 'CreateDate' query type */
@@ -139,7 +139,7 @@ export interface ICreateDateQuery {
   result: ICreateDateResult;
 }
 
-const createDateIR: any = {"usedParamSet":{"dateValue":true,"yearKnown":true,"dateType":true,"label":true,"friendExternalId":true,"userExternalId":true},"params":[{"name":"dateValue","required":false,"transform":{"type":"scalar"},"locs":[{"a":130,"b":139}]},{"name":"yearKnown","required":false,"transform":{"type":"scalar"},"locs":[{"a":152,"b":161}]},{"name":"dateType","required":false,"transform":{"type":"scalar"},"locs":[{"a":168,"b":176}]},{"name":"label","required":false,"transform":{"type":"scalar"},"locs":[{"a":183,"b":188}]},{"name":"friendExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":279,"b":295}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":319,"b":333}]}],"statement":"INSERT INTO friends.friend_dates (\n    friend_id,\n    date_value,\n    year_known,\n    date_type,\n    label\n)\nSELECT\n    c.id,\n    :dateValue::date,\n    :yearKnown,\n    :dateType,\n    :label\nFROM friends.friends c\nINNER JOIN auth.users u ON c.user_id = u.id\nWHERE c.external_id = :friendExternalId\n  AND u.external_id = :userExternalId\n  AND c.deleted_at IS NULL\nRETURNING\n    external_id,\n    date_value,\n    year_known,\n    date_type,\n    label,\n    created_at"};
+const createDateIR: any = {"usedParamSet":{"dateValue":true,"yearKnown":true,"dateType":true,"label":true,"friendExternalId":true,"userExternalId":true},"params":[{"name":"dateValue","required":false,"transform":{"type":"scalar"},"locs":[{"a":133,"b":142}]},{"name":"yearKnown","required":false,"transform":{"type":"scalar"},"locs":[{"a":155,"b":164}]},{"name":"dateType","required":false,"transform":{"type":"scalar"},"locs":[{"a":171,"b":179}]},{"name":"label","required":false,"transform":{"type":"scalar"},"locs":[{"a":186,"b":191}]},{"name":"friendExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":282,"b":298}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":322,"b":336}]}],"statement":"INSERT INTO friends.friend_dates (\n    friend_id,\n    date_value,\n    is_year_known,\n    date_type,\n    label\n)\nSELECT\n    c.id,\n    :dateValue::date,\n    :yearKnown,\n    :dateType,\n    :label\nFROM friends.friends c\nINNER JOIN auth.users u ON c.user_id = u.id\nWHERE c.external_id = :friendExternalId\n  AND u.external_id = :userExternalId\n  AND c.deleted_at IS NULL\nRETURNING\n    external_id,\n    date_value,\n    is_year_known,\n    date_type,\n    label,\n    created_at"};
 
 /**
  * Query generated from SQL:
@@ -147,7 +147,7 @@ const createDateIR: any = {"usedParamSet":{"dateValue":true,"yearKnown":true,"da
  * INSERT INTO friends.friend_dates (
  *     friend_id,
  *     date_value,
- *     year_known,
+ *     is_year_known,
  *     date_type,
  *     label
  * )
@@ -165,7 +165,7 @@ const createDateIR: any = {"usedParamSet":{"dateValue":true,"yearKnown":true,"da
  * RETURNING
  *     external_id,
  *     date_value,
- *     year_known,
+ *     is_year_known,
  *     date_type,
  *     label,
  *     created_at
@@ -194,10 +194,10 @@ export interface IUpdateDateResult {
   date_value: Date;
   /** Public UUID for API exposure */
   external_id: string;
+  /** Whether the year is known (false = only month/day) */
+  is_year_known: boolean;
   /** User-defined label (especially for "other" type) */
   label: string | null;
-  /** Whether the year is known (false = only month/day) */
-  year_known: boolean;
 }
 
 /** 'UpdateDate' query type */
@@ -206,7 +206,7 @@ export interface IUpdateDateQuery {
   result: IUpdateDateResult;
 }
 
-const updateDateIR: any = {"usedParamSet":{"dateValue":true,"yearKnown":true,"dateType":true,"label":true,"dateExternalId":true,"friendExternalId":true,"userExternalId":true},"params":[{"name":"dateValue","required":false,"transform":{"type":"scalar"},"locs":[{"a":51,"b":60}]},{"name":"yearKnown","required":false,"transform":{"type":"scalar"},"locs":[{"a":86,"b":95}]},{"name":"dateType","required":false,"transform":{"type":"scalar"},"locs":[{"a":114,"b":122}]},{"name":"label","required":false,"transform":{"type":"scalar"},"locs":[{"a":137,"b":142}]},{"name":"dateExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":233,"b":247}]},{"name":"friendExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":296,"b":312}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":336,"b":350}]}],"statement":"UPDATE friends.friend_dates d\nSET\n    date_value = :dateValue::date,\n    year_known = :yearKnown,\n    date_type = :dateType,\n    label = :label\nFROM friends.friends c\nINNER JOIN auth.users u ON c.user_id = u.id\nWHERE d.external_id = :dateExternalId\n  AND d.friend_id = c.id\n  AND c.external_id = :friendExternalId\n  AND u.external_id = :userExternalId\n  AND c.deleted_at IS NULL\nRETURNING\n    d.external_id,\n    d.date_value,\n    d.year_known,\n    d.date_type,\n    d.label,\n    d.created_at"};
+const updateDateIR: any = {"usedParamSet":{"dateValue":true,"yearKnown":true,"dateType":true,"label":true,"dateExternalId":true,"friendExternalId":true,"userExternalId":true},"params":[{"name":"dateValue","required":false,"transform":{"type":"scalar"},"locs":[{"a":51,"b":60}]},{"name":"yearKnown","required":false,"transform":{"type":"scalar"},"locs":[{"a":89,"b":98}]},{"name":"dateType","required":false,"transform":{"type":"scalar"},"locs":[{"a":117,"b":125}]},{"name":"label","required":false,"transform":{"type":"scalar"},"locs":[{"a":140,"b":145}]},{"name":"dateExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":236,"b":250}]},{"name":"friendExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":299,"b":315}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":339,"b":353}]}],"statement":"UPDATE friends.friend_dates d\nSET\n    date_value = :dateValue::date,\n    is_year_known = :yearKnown,\n    date_type = :dateType,\n    label = :label\nFROM friends.friends c\nINNER JOIN auth.users u ON c.user_id = u.id\nWHERE d.external_id = :dateExternalId\n  AND d.friend_id = c.id\n  AND c.external_id = :friendExternalId\n  AND u.external_id = :userExternalId\n  AND c.deleted_at IS NULL\nRETURNING\n    d.external_id,\n    d.date_value,\n    d.is_year_known,\n    d.date_type,\n    d.label,\n    d.created_at"};
 
 /**
  * Query generated from SQL:
@@ -214,7 +214,7 @@ const updateDateIR: any = {"usedParamSet":{"dateValue":true,"yearKnown":true,"da
  * UPDATE friends.friend_dates d
  * SET
  *     date_value = :dateValue::date,
- *     year_known = :yearKnown,
+ *     is_year_known = :yearKnown,
  *     date_type = :dateType,
  *     label = :label
  * FROM friends.friends c
@@ -227,7 +227,7 @@ const updateDateIR: any = {"usedParamSet":{"dateValue":true,"yearKnown":true,"da
  * RETURNING
  *     d.external_id,
  *     d.date_value,
- *     d.year_known,
+ *     d.is_year_known,
  *     d.date_type,
  *     d.label,
  *     d.created_at
@@ -331,10 +331,10 @@ export interface IGetUpcomingDatesResult {
   friend_external_id: string;
   /** URL to 200x200 thumbnail */
   friend_photo_thumbnail_url: string | null;
+  /** Whether the year is known (false = only month/day) */
+  is_year_known: boolean;
   /** User-defined label (especially for "other" type) */
   label: string | null;
-  /** Whether the year is known (false = only month/day) */
-  year_known: boolean;
 }
 
 /** 'GetUpcomingDates' query type */
@@ -343,7 +343,7 @@ export interface IGetUpcomingDatesQuery {
   result: IGetUpcomingDatesResult;
 }
 
-const getUpcomingDatesIR: any = {"usedParamSet":{"userExternalId":true,"maxDays":true,"limitCount":true},"params":[{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":649,"b":663}]},{"name":"maxDays","required":false,"transform":{"type":"scalar"},"locs":[{"a":2190,"b":2197}]},{"name":"limitCount","required":false,"transform":{"type":"scalar"},"locs":[{"a":2254,"b":2264}]}],"statement":"WITH date_calc AS (\n    SELECT\n        d.external_id AS date_external_id,\n        d.date_value,\n        d.year_known,\n        d.date_type,\n        d.label,\n        c.external_id AS friend_external_id,\n        c.display_name AS friend_display_name,\n        c.photo_thumbnail_url AS friend_photo_thumbnail_url,\n        EXTRACT(MONTH FROM d.date_value)::int AS date_month,\n        EXTRACT(DAY FROM d.date_value)::int AS date_day,\n        EXTRACT(YEAR FROM CURRENT_DATE)::int AS current_year\n    FROM friends.friend_dates d\n    INNER JOIN friends.friends c ON d.friend_id = c.id\n    INNER JOIN auth.users u ON c.user_id = u.id\n    WHERE u.external_id = :userExternalId\n      AND c.deleted_at IS NULL\n),\nsafe_dates AS (\n    SELECT\n        dc.*,\n        -- Handle Feb 29 in non-leap years by using Feb 28\n        CASE\n            WHEN dc.date_month = 2 AND dc.date_day = 29\n                 AND NOT (dc.current_year % 4 = 0 AND (dc.current_year % 100 != 0 OR dc.current_year % 400 = 0))\n            THEN 28\n            ELSE dc.date_day\n        END AS safe_day_current,\n        CASE\n            WHEN dc.date_month = 2 AND dc.date_day = 29\n                 AND NOT ((dc.current_year + 1) % 4 = 0 AND ((dc.current_year + 1) % 100 != 0 OR (dc.current_year + 1) % 400 = 0))\n            THEN 28\n            ELSE dc.date_day\n        END AS safe_day_next\n    FROM date_calc dc\n),\nwith_days_until AS (\n    SELECT\n        sd.date_external_id,\n        sd.date_value,\n        sd.year_known,\n        sd.date_type,\n        sd.label,\n        sd.friend_external_id,\n        sd.friend_display_name,\n        sd.friend_photo_thumbnail_url,\n        CASE\n            WHEN MAKE_DATE(sd.current_year, sd.date_month, sd.safe_day_current) >= CURRENT_DATE\n            THEN MAKE_DATE(sd.current_year, sd.date_month, sd.safe_day_current) - CURRENT_DATE\n            ELSE MAKE_DATE(sd.current_year + 1, sd.date_month, sd.safe_day_next) - CURRENT_DATE\n        END AS days_until\n    FROM safe_dates sd\n)\nSELECT\n    date_external_id,\n    date_value,\n    year_known,\n    date_type,\n    label,\n    friend_external_id,\n    friend_display_name,\n    friend_photo_thumbnail_url,\n    days_until\nFROM with_days_until\nWHERE days_until <= :maxDays\nORDER BY days_until ASC, friend_display_name ASC\nLIMIT :limitCount"};
+const getUpcomingDatesIR: any = {"usedParamSet":{"userExternalId":true,"maxDays":true,"limitCount":true},"params":[{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":652,"b":666}]},{"name":"maxDays","required":false,"transform":{"type":"scalar"},"locs":[{"a":2474,"b":2481}]},{"name":"limitCount","required":false,"transform":{"type":"scalar"},"locs":[{"a":2538,"b":2548}]}],"statement":"WITH date_calc AS (\n    SELECT\n        d.external_id AS date_external_id,\n        d.date_value,\n        d.is_year_known,\n        d.date_type,\n        d.label,\n        c.external_id AS friend_external_id,\n        c.display_name AS friend_display_name,\n        c.photo_thumbnail_url AS friend_photo_thumbnail_url,\n        EXTRACT(MONTH FROM d.date_value)::int AS date_month,\n        EXTRACT(DAY FROM d.date_value)::int AS date_day,\n        EXTRACT(YEAR FROM CURRENT_DATE)::int AS current_year\n    FROM friends.friend_dates d\n    INNER JOIN friends.friends c ON d.friend_id = c.id\n    INNER JOIN auth.users u ON c.user_id = u.id\n    WHERE u.external_id = :userExternalId\n      AND c.deleted_at IS NULL\n),\nsafe_dates AS (\n    SELECT\n        dc.date_external_id,\n        dc.date_value,\n        dc.is_year_known,\n        dc.date_type,\n        dc.label,\n        dc.friend_external_id,\n        dc.friend_display_name,\n        dc.friend_photo_thumbnail_url,\n        dc.date_month,\n        dc.date_day,\n        dc.current_year,\n        -- Handle Feb 29 in non-leap years by using Feb 28\n        CASE\n            WHEN dc.date_month = 2 AND dc.date_day = 29\n                 AND NOT (dc.current_year % 4 = 0 AND (dc.current_year % 100 != 0 OR dc.current_year % 400 = 0))\n            THEN 28\n            ELSE dc.date_day\n        END AS safe_day_current,\n        CASE\n            WHEN dc.date_month = 2 AND dc.date_day = 29\n                 AND NOT ((dc.current_year + 1) % 4 = 0 AND ((dc.current_year + 1) % 100 != 0 OR (dc.current_year + 1) % 400 = 0))\n            THEN 28\n            ELSE dc.date_day\n        END AS safe_day_next\n    FROM date_calc dc\n),\nwith_days_until AS (\n    SELECT\n        sd.date_external_id,\n        sd.date_value,\n        sd.is_year_known,\n        sd.date_type,\n        sd.label,\n        sd.friend_external_id,\n        sd.friend_display_name,\n        sd.friend_photo_thumbnail_url,\n        CASE\n            WHEN MAKE_DATE(sd.current_year, sd.date_month, sd.safe_day_current) >= CURRENT_DATE\n            THEN MAKE_DATE(sd.current_year, sd.date_month, sd.safe_day_current) - CURRENT_DATE\n            ELSE MAKE_DATE(sd.current_year + 1, sd.date_month, sd.safe_day_next) - CURRENT_DATE\n        END AS days_until\n    FROM safe_dates sd\n)\nSELECT\n    date_external_id,\n    date_value,\n    is_year_known,\n    date_type,\n    label,\n    friend_external_id,\n    friend_display_name,\n    friend_photo_thumbnail_url,\n    days_until\nFROM with_days_until\nWHERE days_until <= :maxDays\nORDER BY days_until ASC, friend_display_name ASC\nLIMIT :limitCount"};
 
 /**
  * Query generated from SQL:
@@ -352,7 +352,7 @@ const getUpcomingDatesIR: any = {"usedParamSet":{"userExternalId":true,"maxDays"
  *     SELECT
  *         d.external_id AS date_external_id,
  *         d.date_value,
- *         d.year_known,
+ *         d.is_year_known,
  *         d.date_type,
  *         d.label,
  *         c.external_id AS friend_external_id,
@@ -369,7 +369,17 @@ const getUpcomingDatesIR: any = {"usedParamSet":{"userExternalId":true,"maxDays"
  * ),
  * safe_dates AS (
  *     SELECT
- *         dc.*,
+ *         dc.date_external_id,
+ *         dc.date_value,
+ *         dc.is_year_known,
+ *         dc.date_type,
+ *         dc.label,
+ *         dc.friend_external_id,
+ *         dc.friend_display_name,
+ *         dc.friend_photo_thumbnail_url,
+ *         dc.date_month,
+ *         dc.date_day,
+ *         dc.current_year,
  *         -- Handle Feb 29 in non-leap years by using Feb 28
  *         CASE
  *             WHEN dc.date_month = 2 AND dc.date_day = 29
@@ -389,7 +399,7 @@ const getUpcomingDatesIR: any = {"usedParamSet":{"userExternalId":true,"maxDays"
  *     SELECT
  *         sd.date_external_id,
  *         sd.date_value,
- *         sd.year_known,
+ *         sd.is_year_known,
  *         sd.date_type,
  *         sd.label,
  *         sd.friend_external_id,
@@ -405,7 +415,7 @@ const getUpcomingDatesIR: any = {"usedParamSet":{"userExternalId":true,"maxDays"
  * SELECT
  *     date_external_id,
  *     date_value,
- *     year_known,
+ *     is_year_known,
  *     date_type,
  *     label,
  *     friend_external_id,

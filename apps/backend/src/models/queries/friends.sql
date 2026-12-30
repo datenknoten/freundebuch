@@ -81,7 +81,7 @@ SELECT
         SELECT COALESCE(json_agg(json_build_object(
             'external_id', d.external_id,
             'date_value', d.date_value,
-            'year_known', d.year_known,
+            'year_known', d.is_year_known,
             'date_type', d.date_type,
             'label', d.label,
             'created_at', d.created_at

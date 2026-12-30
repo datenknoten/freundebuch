@@ -137,7 +137,8 @@ FROM friends.friends c, auth.users u
 WHERE a.external_id = :addressExternalId
   AND a.friend_id = c.id
   AND c.user_id = u.id
-  AND u.external_id = :userExternalId;
+  AND u.external_id = :userExternalId
+  AND c.deleted_at IS NULL;
 
 /* @name DeleteAddress */
 DELETE FROM friends.friend_addresses a

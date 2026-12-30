@@ -424,7 +424,7 @@ abstract class IntegrationTestCase extends TestCase
     protected function addTestMembership(int $collectiveId, int $friendId, bool $isActive = true): array
     {
         $stmt = self::$pdo->prepare("
-            INSERT INTO collectives.collective_memberships (collective_id, contact_id, role_id, is_active)
+            INSERT INTO collectives.collective_memberships (collective_id, friend_id, role_id, is_active)
             VALUES (:collective_id, :contact_id,
                     (SELECT r.id FROM collectives.collective_roles r
                        JOIN collectives.collective_types ct ON ct.id = r.collective_type_id

@@ -7,11 +7,12 @@ SELECT
     c.sort_order,
     c.created_at,
     c.updated_at,
-    COUNT(fc.id)::int AS friend_count
+    COUNT(f.id)::int AS friend_count
 FROM friends.circles c
 INNER JOIN auth.users u ON c.user_id = u.id
 LEFT JOIN friends.circles pc ON c.parent_circle_id = pc.id
 LEFT JOIN friends.friend_circles fc ON fc.circle_id = c.id
+LEFT JOIN friends.friends f ON f.id = fc.friend_id AND f.deleted_at IS NULL
 WHERE u.external_id = :userExternalId::uuid
 GROUP BY c.id, c.external_id, c.name, c.color, pc.external_id, c.sort_order, c.created_at, c.updated_at
 ORDER BY c.sort_order ASC, c.name ASC;
@@ -25,11 +26,12 @@ SELECT
     c.sort_order,
     c.created_at,
     c.updated_at,
-    COUNT(fc.id)::int AS friend_count
+    COUNT(f.id)::int AS friend_count
 FROM friends.circles c
 INNER JOIN auth.users u ON c.user_id = u.id
 LEFT JOIN friends.circles pc ON c.parent_circle_id = pc.id
 LEFT JOIN friends.friend_circles fc ON fc.circle_id = c.id
+LEFT JOIN friends.friends f ON f.id = fc.friend_id AND f.deleted_at IS NULL
 WHERE c.external_id = :circleExternalId::uuid
   AND u.external_id = :userExternalId::uuid
 GROUP BY c.id, c.external_id, c.name, c.color, pc.external_id, c.sort_order, c.created_at, c.updated_at;

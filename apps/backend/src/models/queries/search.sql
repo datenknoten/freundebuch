@@ -61,7 +61,16 @@ WITH matching_friends AS (
 ),
 page AS (
     -- Apply the row limit before the per-row headline work in the final SELECT
-    SELECT mc.*
+    SELECT mc.id,
+           mc.external_id,
+           mc.display_name,
+           mc.photo_thumbnail_url,
+           mc.is_deceased,
+           mc.organization,
+           mc.job_title,
+           mc.work_notes,
+           mc.fts_rank,
+           mc.match_source
     FROM matching_friends mc
     ORDER BY mc.fts_rank DESC, mc.display_name ASC
     LIMIT :limit
@@ -157,7 +166,18 @@ total_count AS (
 sorted_results AS (
     -- Only ids, rank and sort keys here; the headline runs after LIMIT/OFFSET
     SELECT
-        mc.*,
+        mc.id,
+        mc.external_id,
+        mc.display_name,
+        mc.photo_thumbnail_url,
+        mc.is_deceased,
+        mc.organization,
+        mc.job_title,
+        mc.work_notes,
+        mc.created_at,
+        mc.updated_at,
+        mc.fts_rank,
+        mc.match_source,
         row_number() OVER (
             ORDER BY
                 CASE WHEN :sortBy = 'relevance' AND :sortOrder = 'desc' THEN mc.fts_rank END DESC,
@@ -365,7 +385,18 @@ total_count AS (
 sorted_results AS (
     -- Only ids, rank and sort keys here; headline/circles run after LIMIT/OFFSET
     SELECT
-        mc.*,
+        mc.id,
+        mc.external_id,
+        mc.display_name,
+        mc.photo_thumbnail_url,
+        mc.is_deceased,
+        mc.organization,
+        mc.job_title,
+        mc.work_notes,
+        mc.created_at,
+        mc.updated_at,
+        mc.fts_rank,
+        mc.match_source,
         row_number() OVER (
             ORDER BY
                 CASE WHEN :sortBy = 'relevance' AND :sortOrder = 'desc' THEN mc.fts_rank END DESC,

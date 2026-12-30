@@ -340,7 +340,7 @@ export interface IUpdateAddressCoordinatesQuery {
   result: IUpdateAddressCoordinatesResult;
 }
 
-const updateAddressCoordinatesIR: any = {"usedParamSet":{"latitude":true,"longitude":true,"addressExternalId":true,"userExternalId":true},"params":[{"name":"latitude","required":false,"transform":{"type":"scalar"},"locs":[{"a":53,"b":61}]},{"name":"longitude","required":false,"transform":{"type":"scalar"},"locs":[{"a":80,"b":89}]},{"name":"addressExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":150,"b":167}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":239,"b":253}]}],"statement":"UPDATE friends.friend_addresses a\nSET\n    latitude = :latitude,\n    longitude = :longitude\nFROM friends.friends c, auth.users u\nWHERE a.external_id = :addressExternalId\n  AND a.friend_id = c.id\n  AND c.user_id = u.id\n  AND u.external_id = :userExternalId"};
+const updateAddressCoordinatesIR: any = {"usedParamSet":{"latitude":true,"longitude":true,"addressExternalId":true,"userExternalId":true},"params":[{"name":"latitude","required":false,"transform":{"type":"scalar"},"locs":[{"a":53,"b":61}]},{"name":"longitude","required":false,"transform":{"type":"scalar"},"locs":[{"a":80,"b":89}]},{"name":"addressExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":150,"b":167}]},{"name":"userExternalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":239,"b":253}]}],"statement":"UPDATE friends.friend_addresses a\nSET\n    latitude = :latitude,\n    longitude = :longitude\nFROM friends.friends c, auth.users u\nWHERE a.external_id = :addressExternalId\n  AND a.friend_id = c.id\n  AND c.user_id = u.id\n  AND u.external_id = :userExternalId\n  AND c.deleted_at IS NULL"};
 
 /**
  * Query generated from SQL:
@@ -354,6 +354,7 @@ const updateAddressCoordinatesIR: any = {"usedParamSet":{"latitude":true,"longit
  *   AND a.friend_id = c.id
  *   AND c.user_id = u.id
  *   AND u.external_id = :userExternalId
+ *   AND c.deleted_at IS NULL
  * ```
  */
 export const updateAddressCoordinates = new PreparedQuery<IUpdateAddressCoordinatesParams,IUpdateAddressCoordinatesResult>(updateAddressCoordinatesIR);

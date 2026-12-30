@@ -148,24 +148,3 @@ WHERE ph.friend_id = f.id
   AND u.external_id = :userExternalId
   AND f.deleted_at IS NULL
 RETURNING ph.external_id;
-
-
-/* @name GetPrimaryProfessionalHistory */
--- Get the primary professional history entry for a friend (for CardDAV/search)
-SELECT
-    ph.external_id,
-    ph.job_title,
-    ph.organization,
-    ph.department,
-    ph.notes,
-    ph.from_month,
-    ph.from_year,
-    ph.to_month,
-    ph.to_year,
-    ph.is_primary,
-    ph.created_at
-FROM friends.friend_professional_history ph
-INNER JOIN friends.friends f ON ph.friend_id = f.id
-WHERE f.id = :friendId
-  AND ph.is_primary = true
-LIMIT 1;

@@ -68,9 +68,6 @@ npm-debug.log*
 # Docker
 .docker/
 
-# PgTyped generated files
-**/*.types.ts
-
 # TypeScript artefacts
 *.tsbuildinfo
 
