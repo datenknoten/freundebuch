@@ -35,6 +35,7 @@
   "major": {
     "dependencyDashboardApproval": true
   },
+  "registryAliases": { "$CI_SERVER_FQDN": "gitlab.com" },
   "packageRules": [
     {
       "description": "One MR for everything without a major bump: an MR pipeline here runs the whole test suite plus docker-smoke, so a fan-out of MRs is paid per MR",
