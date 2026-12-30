@@ -2,8 +2,11 @@ import { statSync } from 'node:fs';
 import { REPO_ROOT } from '../repo/repo-root';
 import { trackedFiles } from '../repo/tracked-files';
 
-/** The measured size of all tracked AGENTS.md files, rounded up to a multiple of 256. */
-export const AGENT_CONTEXT_BUDGET_BYTES = 2816;
+/**
+ * The measured size of all tracked AGENTS.md files, rounded up to a multiple of 256. It is 0
+ * because no text earned its place in `packages/agent-evals/results/2026-batch1/report.md`.
+ */
+export const AGENT_CONTEXT_BUDGET_BYTES = 0;
 
 const AGENT_CONTEXT_FILE = /(^|\/)AGENTS\.md$|^\.omp\/RULES\.md$/;
 
