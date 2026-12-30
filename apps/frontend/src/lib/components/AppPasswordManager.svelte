@@ -9,9 +9,10 @@ import ConfirmDialog from '$lib/components/ui/ConfirmDialog.svelte';
 import { CODE_CLASSES } from '$lib/components/ui/code-classes.js';
 import EmptyState from '$lib/components/ui/EmptyState.svelte';
 import FormInput from '$lib/components/ui/FormInput.svelte';
+import { FOCUS_RING } from '$lib/components/ui/focus-ring.js';
 import Spinner from '$lib/components/ui/Spinner.svelte';
 import { createI18n } from '$lib/i18n/create-i18n.js';
-import { getCurrentLanguage } from '$lib/i18n/get-current-language.js';
+import { formatLocalDate } from '$lib/i18n/format-date.js';
 import type { AppPasswordCreateResponse, AppPasswordResponse } from '$shared';
 
 const appPasswordsApi = getAppContext().api.appPasswords;
@@ -101,7 +102,7 @@ function formatDate(dateString: string | null) {
   if (dateString === null) {
     return $i18n.t('profile.appPasswords.never');
   }
-  return new Date(dateString).toLocaleDateString(getCurrentLanguage(), {
+  return formatLocalDate(dateString, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -122,7 +123,7 @@ function formatDate(dateString: string | null) {
         <p class="font-semibold">{$i18n.t('profile.appPasswords.created')}</p>
         <button
           onclick={dismissCreatedPassword}
-          class="text-green-600 hover:text-green-800"
+          class="text-green-600 hover:text-green-800 {FOCUS_RING}"
           aria-label={$i18n.t('profile.appPasswords.dismiss')}
         >
           <XMark class="w-5 h-5" strokeWidth="2" />

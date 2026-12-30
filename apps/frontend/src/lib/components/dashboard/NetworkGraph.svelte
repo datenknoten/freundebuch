@@ -158,7 +158,9 @@ function initializeGraph() {
     .append('circle')
     .attr('r', (d) => (d.isFavorite === true ? 18 : 14))
     .attr('fill', '#fff')
-    .attr('stroke', (d) => (d.isFavorite === true ? '#D4A574' : '#2D5016'))
+    .style('stroke', (d) =>
+      d.isFavorite === true ? 'var(--color-amber-warm)' : 'var(--color-forest)',
+    )
     .attr('stroke-width', (d) => (d.isFavorite === true ? 3 : 2));
 
   function renderNodeContent(this: SVGGElement, d: SimulationNode) {
@@ -194,7 +196,7 @@ function initializeGraph() {
         .attr('dy', '0.35em')
         .attr('font-size', d.isFavorite === true ? '10px' : '8px')
         .attr('font-family', 'Merriweather, serif')
-        .attr('fill', '#2D5016')
+        .style('fill', 'var(--color-forest)')
         .text(initials);
     }
   }
@@ -305,15 +307,15 @@ onDestroy(teardownGraph);
     <div class="mt-4 pt-4 border-t border-gray-100">
       <div class="flex flex-wrap gap-4 text-sm font-body text-gray-600">
         <div class="flex items-center gap-2">
-          <span class="w-4 h-1 rounded" style="background-color: #2D5016;"></span>
+          <span class="w-4 h-1 rounded" style="background-color: {RELATIONSHIP_CATEGORY_STYLE.family.hex};"></span>
           <span>{$i18n.t('dashboard.legend.family')}</span>
         </div>
         <div class="flex items-center gap-2">
-          <span class="w-4 h-1 rounded" style="background-color: #D4A574;"></span>
+          <span class="w-4 h-1 rounded" style="background-color: {RELATIONSHIP_CATEGORY_STYLE.professional.hex};"></span>
           <span>{$i18n.t('dashboard.legend.professional')}</span>
         </div>
         <div class="flex items-center gap-2">
-          <span class="w-4 h-1 rounded" style="background-color: #8B9D83;"></span>
+          <span class="w-4 h-1 rounded" style="background-color: {RELATIONSHIP_CATEGORY_STYLE.social.hex};"></span>
           <span>{$i18n.t('dashboard.legend.social')}</span>
         </div>
         <div class="flex items-center gap-2 ml-auto">

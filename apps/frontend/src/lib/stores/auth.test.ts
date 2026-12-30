@@ -1,6 +1,7 @@
 import { createRootLogger } from '@datenknoten/kit/logger';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { jsonResponse, restoreFetch, stubFetch } from '$lib/test/fetch-mock.js';
 import type { UserWithPreferencesResponse } from '$shared';
 import { ApiClient } from '../api/api-client.js';
 import { AuthApi } from '../api/auth.js';
@@ -34,14 +35,7 @@ const betterAuthAnswers = new Map<string, Response>();
 
 async function answerBetterAuth(input: RequestInfo | URL) {
   const url = new URL(input instanceof Request ? input.url : String(input), 'http://localhost');
-  return betterAuthAnswers.get(url.pathname) ?? new Response('{}', { status: 500 });
-}
-
-function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json' },
-  });
+  return betterAuthAnswers.get(url.pathname) ?? jsonResponse({}, { status: 500 });
 }
 
 async function stayUnauthenticated() {
@@ -62,18 +56,18 @@ describe('AuthStore', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     betterAuthAnswers.clear();
-    vi.stubGlobal('fetch', vi.fn(answerBetterAuth));
+    stubFetch(answerBetterAuth);
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
+    restoreFetch();
     vi.restoreAllMocks();
   });
 
   describe('login', () => {
     it('signs in, loads the user and marks the session active', async () => {
       const { auth, authApi, session } = createAuthStore();
-      betterAuthAnswers.set('/api/auth/sign-in/email', json({ token: 't', user: {} }));
+      betterAuthAnswers.set('/api/auth/sign-in/email', jsonResponse({ token: 't', user: {} }));
       vi.spyOn(authApi, 'getUserWithPreferences').mockResolvedValue(ADA);
       const setHasSession = vi.spyOn(session, 'setHasSession');
 
@@ -90,7 +84,7 @@ describe('AuthStore', () => {
       const { auth } = createAuthStore();
       betterAuthAnswers.set(
         '/api/auth/sign-in/email',
-        json({ code: 'INVALID_EMAIL_OR_PASSWORD', message: 'bad creds' }, 401),
+        jsonResponse({ code: 'INVALID_EMAIL_OR_PASSWORD', message: 'bad creds' }, { status: 401 }),
       );
 
       await expect(auth.login('ada@example.com', 'pw')).rejects.toThrow('bad creds');
@@ -100,7 +94,10 @@ describe('AuthStore', () => {
 
     it('throws OAuthLinkExpiredError when the signed OAuth query is invalid', async () => {
       const { auth } = createAuthStore();
-      betterAuthAnswers.set('/api/auth/sign-in/email', json({ error: 'invalid_signature' }, 400));
+      betterAuthAnswers.set(
+        '/api/auth/sign-in/email',
+        jsonResponse({ error: 'invalid_signature' }, { status: 400 }),
+      );
 
       await expect(auth.login('ada@example.com', 'pw')).rejects.toBeInstanceOf(
         OAuthLinkExpiredError,
@@ -112,7 +109,7 @@ describe('AuthStore', () => {
   describe('register', () => {
     it('signs up and flags a user without self-profile for onboarding', async () => {
       const { auth, authApi } = createAuthStore();
-      betterAuthAnswers.set('/api/auth/sign-up/email', json({ token: 't', user: {} }));
+      betterAuthAnswers.set('/api/auth/sign-up/email', jsonResponse({ token: 't', user: {} }));
       vi.spyOn(authApi, 'getUserWithPreferences').mockResolvedValue({
         ...ADA,
         user: { ...ADA.user, hasCompletedOnboarding: false },
@@ -129,7 +126,7 @@ describe('AuthStore', () => {
       const { auth, authApi, session } = createAuthStore();
       vi.spyOn(authApi, 'getUserWithPreferences').mockResolvedValue(ADA);
       await auth.initialize();
-      betterAuthAnswers.set('/api/auth/sign-out', json({ success: true }));
+      betterAuthAnswers.set('/api/auth/sign-out', jsonResponse({ success: true }));
       const parked = session.notifyUnauthorized();
 
       await auth.logout();
@@ -175,7 +172,10 @@ describe('AuthStore', () => {
   describe('clearError', () => {
     it('clears a recorded error', async () => {
       const { auth } = createAuthStore();
-      betterAuthAnswers.set('/api/auth/sign-in/email', json({ message: 'bad' }, 401));
+      betterAuthAnswers.set(
+        '/api/auth/sign-in/email',
+        jsonResponse({ message: 'bad' }, { status: 401 }),
+      );
       await expect(auth.login('a@b.c', 'pw')).rejects.toThrow();
 
       auth.clearError();

@@ -242,14 +242,14 @@ onDestroy(destroyEditor);
   --atomic-editor-border: #d1d5db;
   --atomic-editor-code-bg: #f3f4f6;
 
-  --atomic-editor-accent: #2d5016;
-  --atomic-editor-accent-bright: #2d5016;
-  --atomic-editor-accent-soft: #8b9d83;
-  --atomic-editor-link: #2d5016;
-  --atomic-editor-link-hover: #3a6b1e;
-  --atomic-editor-selection-bg: color-mix(in srgb, #2d5016 16%, transparent);
-  --atomic-editor-initial-reveal-bg: color-mix(in srgb, #2d5016 14%, transparent);
-  --atomic-editor-initial-reveal-bg-strong: color-mix(in srgb, #2d5016 22%, transparent);
+  --atomic-editor-accent: var(--color-forest);
+  --atomic-editor-accent-bright: var(--color-forest);
+  --atomic-editor-accent-soft: var(--color-sage);
+  --atomic-editor-link: var(--color-forest);
+  --atomic-editor-link-hover: var(--color-forest-light);
+  --atomic-editor-selection-bg: color-mix(in srgb, var(--color-forest) 16%, transparent);
+  --atomic-editor-initial-reveal-bg: color-mix(in srgb, var(--color-forest) 14%, transparent);
+  --atomic-editor-initial-reveal-bg-strong: color-mix(in srgb, var(--color-forest) 22%, transparent);
 
   /* Code-block highlight palette tuned for a light background
    * (GitHub-light, from the engine's own light theme). */
@@ -277,7 +277,7 @@ onDestroy(destroyEditor);
 
 :global(.fb-md-editor:focus-within) {
   border-color: transparent;
-  box-shadow: 0 0 0 2px #2d5016;
+  box-shadow: 0 0 0 2px var(--color-forest);
 }
 
 /* Editing is blocked via EditorView.editable(false); we only dim here.

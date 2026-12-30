@@ -1,6 +1,7 @@
 <script lang="ts">
 import { getAppContext } from '$lib/app-context.js';
 import { CODE_CLASSES } from '$lib/components/ui/code-classes.js';
+import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
 import { createI18n } from '$lib/i18n/create-i18n.js';
 import { FILTER_FIELD_I18N_KEYS, filterPanelCategories } from '../config.js';
 
@@ -19,7 +20,7 @@ const categoryLabel = $derived(
 );
 </script>
 
-<div class="fixed bottom-6 left-6 bg-white rounded-lg shadow-lg z-(--z-overlay) border border-gray-200 overflow-hidden min-w-64">
+<div class="{SURFACE_CLASSES.panel} min-w-64">
   <div class="bg-gray-50 px-3 py-2 border-b border-gray-200">
     <span class="text-sm font-medium text-gray-700">
       {#if category}

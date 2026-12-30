@@ -1,6 +1,7 @@
 <script lang="ts">
 import ChevronLeft from 'svelte-heros-v2/ChevronLeft.svelte';
 import { getAppContext } from '$lib/app-context.js';
+import { HEADING_CLASSES } from '$lib/components/ui/heading-classes.js';
 import PageShell from '$lib/components/ui/PageShell.svelte';
 import { createI18n } from '$lib/i18n/create-i18n.js';
 
@@ -26,7 +27,7 @@ const i18n = createI18n();
 		</p>
 
 		<section>
-			<h2 class="text-2xl font-heading text-gray-900 mt-8 mb-4">1. Acceptance of Terms</h2>
+			<h2 class="{HEADING_CLASSES.widget} mt-8 mb-4">1. Acceptance of Terms</h2>
 			<p class="text-gray-700">
 				By accessing or using Freundebuch, you agree to be bound by these Terms of Service and all applicable
 				laws and regulations. If you do not agree with any of these terms, you are prohibited from using or
@@ -36,7 +37,7 @@ const i18n = createI18n();
 		</section>
 
 		<section>
-			<h2 class="text-2xl font-heading text-gray-900 mt-8 mb-4">2. Description of Service</h2>
+			<h2 class="{HEADING_CLASSES.widget} mt-8 mb-4">2. Description of Service</h2>
 			<p class="text-gray-700">
 				Freundebuch is a personal relationship management application designed to help you maintain and
 				nurture your personal relationships. The service allows you to:
@@ -51,7 +52,7 @@ const i18n = createI18n();
 		</section>
 
 		<section>
-			<h2 class="text-2xl font-heading text-gray-900 mt-8 mb-4">3. User Accounts</h2>
+			<h2 class="{HEADING_CLASSES.widget} mt-8 mb-4">3. User Accounts</h2>
 			<p class="text-gray-700">
 				To use Freundebuch, you must create an account. You are responsible for:
 			</p>
@@ -67,7 +68,7 @@ const i18n = createI18n();
 		</section>
 
 		<section>
-			<h2 class="text-2xl font-heading text-gray-900 mt-8 mb-4">4. Acceptable Use</h2>
+			<h2 class="{HEADING_CLASSES.widget} mt-8 mb-4">4. Acceptable Use</h2>
 			<p class="text-gray-700">
 				You agree to use Freundebuch only for lawful purposes and in accordance with these Terms. You agree not to:
 			</p>
@@ -82,7 +83,7 @@ const i18n = createI18n();
 		</section>
 
 		<section>
-			<h2 class="text-2xl font-heading text-gray-900 mt-8 mb-4">5. User Content</h2>
+			<h2 class="{HEADING_CLASSES.widget} mt-8 mb-4">5. User Content</h2>
 			<p class="text-gray-700">
 				You retain ownership of all content you create, upload, or store in Freundebuch ("User Content").
 				By using the service, you grant the service operator a limited license to process, store, and display
@@ -100,7 +101,7 @@ const i18n = createI18n();
 		</section>
 
 		<section>
-			<h2 class="text-2xl font-heading text-gray-900 mt-8 mb-4">6. Self-Hosted Instances</h2>
+			<h2 class="{HEADING_CLASSES.widget} mt-8 mb-4">6. Self-Hosted Instances</h2>
 			<p class="text-gray-700">
 				Freundebuch is designed to be self-hosted. For self-hosted installations:
 			</p>
@@ -113,7 +114,7 @@ const i18n = createI18n();
 		</section>
 
 		<section>
-			<h2 class="text-2xl font-heading text-gray-900 mt-8 mb-4">7. Third-Party Services</h2>
+			<h2 class="{HEADING_CLASSES.widget} mt-8 mb-4">7. Third-Party Services</h2>
 			<p class="text-gray-700">
 				Freundebuch may integrate with third-party services such as:
 			</p>
@@ -130,7 +131,7 @@ const i18n = createI18n();
 		</section>
 
 		<section>
-			<h2 class="text-2xl font-heading text-gray-900 mt-8 mb-4">8. Intellectual Property</h2>
+			<h2 class="{HEADING_CLASSES.widget} mt-8 mb-4">8. Intellectual Property</h2>
 			<p class="text-gray-700">
 				The Freundebuch application, including its original content, features, and functionality, is owned
 				by its creators and is protected by international copyright, trademark, patent, trade secret, and
@@ -144,7 +145,7 @@ const i18n = createI18n();
 		</section>
 
 		<section>
-			<h2 class="text-2xl font-heading text-gray-900 mt-8 mb-4">9. Disclaimer of Warranties</h2>
+			<h2 class="{HEADING_CLASSES.widget} mt-8 mb-4">9. Disclaimer of Warranties</h2>
 			<p class="text-gray-700">
 				THE SERVICE IS PROVIDED ON AN "AS IS" AND "AS AVAILABLE" BASIS WITHOUT ANY WARRANTIES OF ANY KIND,
 				EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO:
@@ -158,7 +159,7 @@ const i18n = createI18n();
 		</section>
 
 		<section>
-			<h2 class="text-2xl font-heading text-gray-900 mt-8 mb-4">10. Limitation of Liability</h2>
+			<h2 class="{HEADING_CLASSES.widget} mt-8 mb-4">10. Limitation of Liability</h2>
 			<p class="text-gray-700">
 				TO THE MAXIMUM EXTENT PERMITTED BY LAW, IN NO EVENT SHALL THE SERVICE OPERATORS, DEVELOPERS, OR
 				CONTRIBUTORS BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES,
@@ -173,7 +174,7 @@ const i18n = createI18n();
 		</section>
 
 		<section>
-			<h2 class="text-2xl font-heading text-gray-900 mt-8 mb-4">11. Data Portability and Export</h2>
+			<h2 class="{HEADING_CLASSES.widget} mt-8 mb-4">11. Data Portability and Export</h2>
 			<p class="text-gray-700">
 				You have the right to export your data at any time. Freundebuch supports standard data formats
 				including vCard for contacts. You can export your data through the application's settings or by
@@ -182,7 +183,7 @@ const i18n = createI18n();
 		</section>
 
 		<section>
-			<h2 class="text-2xl font-heading text-gray-900 mt-8 mb-4">12. Account Termination</h2>
+			<h2 class="{HEADING_CLASSES.widget} mt-8 mb-4">12. Account Termination</h2>
 			<p class="text-gray-700">
 				You may terminate your account at any time by contacting the administrator of your Freundebuch instance
 				or using the account deletion feature if available. Upon termination:
@@ -199,7 +200,7 @@ const i18n = createI18n();
 		</section>
 
 		<section>
-			<h2 class="text-2xl font-heading text-gray-900 mt-8 mb-4">13. Governing Law</h2>
+			<h2 class="{HEADING_CLASSES.widget} mt-8 mb-4">13. Governing Law</h2>
 			<p class="text-gray-700">
 				These Terms shall be governed by and construed in accordance with the laws of the jurisdiction in
 				which the Freundebuch instance is hosted, without regard to its conflict of law provisions.
@@ -208,7 +209,7 @@ const i18n = createI18n();
 		</section>
 
 		<section>
-			<h2 class="text-2xl font-heading text-gray-900 mt-8 mb-4">14. Changes to Terms</h2>
+			<h2 class="{HEADING_CLASSES.widget} mt-8 mb-4">14. Changes to Terms</h2>
 			<p class="text-gray-700">
 				We reserve the right to modify or replace these Terms at any time. If a revision is material, we
 				will provide at least 30 days' notice prior to any new terms taking effect. What constitutes a
@@ -221,7 +222,7 @@ const i18n = createI18n();
 		</section>
 
 		<section>
-			<h2 class="text-2xl font-heading text-gray-900 mt-8 mb-4">15. Severability</h2>
+			<h2 class="{HEADING_CLASSES.widget} mt-8 mb-4">15. Severability</h2>
 			<p class="text-gray-700">
 				If any provision of these Terms is held to be unenforceable or invalid, such provision will be
 				changed and interpreted to accomplish the objectives of such provision to the greatest extent
@@ -230,7 +231,7 @@ const i18n = createI18n();
 		</section>
 
 		<section>
-			<h2 class="text-2xl font-heading text-gray-900 mt-8 mb-4">16. Contact Us</h2>
+			<h2 class="{HEADING_CLASSES.widget} mt-8 mb-4">16. Contact Us</h2>
 			<p class="text-gray-700">
 				If you have any questions about these Terms of Service, please contact the operator of this
 				Freundebuch instance or reach out through the project's

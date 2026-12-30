@@ -1,6 +1,7 @@
 import { ValidationError } from '@datenknoten/kit';
 import { createRootLogger } from '@datenknoten/kit/logger';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { jsonResponse, restoreFetch, stubFetch } from '$lib/test/fetch-mock.js';
 import { anEncounter } from '$lib/test/fixtures.js';
 import { itemAt } from '$lib/test/item-at.js';
 import { ApiClient } from './api-client.js';
@@ -20,10 +21,6 @@ const LAST_ENCOUNTER = {
 };
 
 const fetchMock = vi.fn<typeof fetch>();
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status });
-}
 
 async function stayUnauthenticated() {
   return false;
@@ -49,11 +46,11 @@ function sentBody() {
 describe('EncountersApi', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetch(fetchMock);
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
+    restoreFetch();
     vi.restoreAllMocks();
   });
 
@@ -83,7 +80,7 @@ describe('EncountersApi', () => {
 
   describe('createEncounter', () => {
     it('sends the encounter as the snake_case wire input', async () => {
-      fetchMock.mockResolvedValueOnce(jsonResponse(anEncounter(), 201));
+      fetchMock.mockResolvedValueOnce(jsonResponse(anEncounter(), { status: 201 }));
 
       await createEncountersApi().createEncounter({
         title: 'Coffee',
@@ -104,7 +101,7 @@ describe('EncountersApi', () => {
 
     it('returns the encounter of the response', async () => {
       const encounter = anEncounter();
-      fetchMock.mockResolvedValueOnce(jsonResponse(encounter, 201));
+      fetchMock.mockResolvedValueOnce(jsonResponse(encounter, { status: 201 }));
 
       await expect(
         createEncountersApi().createEncounter({ encounterDate: '2026-02-01', friendIds: ['f-1'] }),
@@ -130,13 +127,15 @@ describe('EncountersApi', () => {
     });
 
     it('returns undefined when the backend answers 404', async () => {
-      fetchMock.mockResolvedValueOnce(jsonResponse({ error: 'Encounters not found' }, 404));
+      fetchMock.mockResolvedValueOnce(
+        jsonResponse({ error: 'Encounters not found' }, { status: 404 }),
+      );
 
       await expect(createEncountersApi().findLastEncounter('f-1')).resolves.toBeUndefined();
     });
 
     it('rethrows any other error status', async () => {
-      fetchMock.mockResolvedValueOnce(jsonResponse({ error: 'boom' }, 500));
+      fetchMock.mockResolvedValueOnce(jsonResponse({ error: 'boom' }, { status: 500 }));
 
       await expect(createEncountersApi().findLastEncounter('f-1')).rejects.toBeInstanceOf(ApiError);
     });

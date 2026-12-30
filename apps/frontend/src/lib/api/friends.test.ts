@@ -1,15 +1,12 @@
 import { ValidationError } from '@datenknoten/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestApiClient } from '$lib/test/api-test-client.js';
+import { jsonResponse, restoreFetch, stubFetch } from '$lib/test/fetch-mock.js';
 import { aFriend, aFriendListItem } from '$lib/test/fixtures.js';
 import { itemAt } from '$lib/test/item-at.js';
 import { FriendsApi } from './friends.js';
 
 const fetchMock = vi.fn<typeof fetch>();
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status });
-}
 
 function sentRequest() {
   const [url, init] = itemAt(fetchMock.mock.calls, 0);
@@ -27,11 +24,11 @@ function createFriendsApi() {
 describe('FriendsApi', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetch(fetchMock);
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
+    restoreFetch();
     vi.restoreAllMocks();
   });
 
@@ -75,7 +72,7 @@ describe('FriendsApi', () => {
 
   describe('createFriend', () => {
     it('sends the friend and its met info as the snake_case wire input', async () => {
-      fetchMock.mockResolvedValueOnce(jsonResponse(aFriend(), 201));
+      fetchMock.mockResolvedValueOnce(jsonResponse(aFriend(), { status: 201 }));
 
       await createFriendsApi().createFriend({
         displayName: 'Ada Lovelace',
@@ -91,7 +88,7 @@ describe('FriendsApi', () => {
     });
 
     it('throws ValidationError when the created friend lacks an id', async () => {
-      fetchMock.mockResolvedValueOnce(jsonResponse({ displayName: 'Ada' }, 201));
+      fetchMock.mockResolvedValueOnce(jsonResponse({ displayName: 'Ada' }, { status: 201 }));
 
       await expect(createFriendsApi().createFriend({ displayName: 'Ada' })).rejects.toBeInstanceOf(
         ValidationError,

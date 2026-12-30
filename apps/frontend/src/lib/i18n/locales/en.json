@@ -40,7 +40,8 @@
     "loadingRelationshipTypes": "Loading relationship types...",
     "backToHome": "Back to home",
     "showMore": "+{{count}} more",
-    "showLess": "Show less"
+    "showLess": "Show less",
+    "escKey": "Esc"
   },
   "nav": {
     "home": "Home",
@@ -291,7 +292,8 @@
       "title": "Relationships to be created",
       "noRelationships": "No automatic relationships will be created",
       "willCreate": "The following relationships will be automatically created:"
-    }
+    },
+    "loadTypesFailed": "Failed to load collective types"
   },
   "auth": {
     "passwordHelp": "Must be at least 8 characters long",
@@ -385,7 +387,8 @@
       "invalidTitle": "Invalid reset link",
       "invalidBody": "This password reset link is invalid or has expired.",
       "requestNew": "Request a new reset link"
-    }
+    },
+    "logoutFailed": "Logout failed"
   },
   "home": {
     "welcomeBack": "Welcome back, {{name}}!",
@@ -405,7 +408,7 @@
       "title": "Why Freundebuch?",
       "organize": {
         "title": "Organize Friends",
-        "description": "Keep all your contacts organized with circles and collectives."
+        "description": "Keep all your friends organized with circles and collectives."
       },
       "remember": {
         "title": "Remember What Matters",
@@ -417,15 +420,15 @@
       },
       "nurture": {
         "title": "Nurture Relationships",
-        "description": "Track your interactions and see how your connections grow over time"
+        "description": "Track your encounters and see how your connections grow over time"
       },
       "privacy": {
         "title": "Your Data, Your Control",
-        "description": "Self-hosted and private - sync your contacts across devices with CardDAV"
+        "description": "Self-hosted and private - sync your friends across devices with CardDAV"
       },
       "sync": {
         "title": "Sync Everywhere",
-        "description": "Access your contacts on any device with CardDAV sync."
+        "description": "Access your friends on any device with CardDAV sync."
       }
     }
   },
@@ -464,7 +467,6 @@
       "actions": "Actions"
     },
     "columns": {
-      "avatar": "",
       "avatarPickerLabel": "Avatar",
       "displayName": "Name",
       "circles": "Circles",
@@ -488,7 +490,7 @@
     },
     "detail": {
       "editProfile": "Edit Profile",
-      "contact": "Contact",
+      "contact": "Friend",
       "address": "Address",
       "birthday": "Birthday",
       "notes": "Notes",
@@ -636,8 +638,8 @@
     "title": "Profile",
     "yourProfile": "Your Profile",
     "subtitle": "Manage your account settings",
-    "userId": "User ID",
-    "userIdHelp": "Your unique user identifier",
+    "userId": "Your ID",
+    "userIdHelp": "Your unique account identifier",
     "email": "Email",
     "emailAddress": "Email address",
     "password": "Password",
@@ -757,12 +759,16 @@
       },
       "unchanged": "(unchanged)",
       "saveError": "Failed to save channel. Please try again.",
-      "chatSummary": "Chat: {{chat}}"
+      "chatSummary": "Chat: {{chat}}",
+      "placeholders": {
+        "homeserver": "https://matrix.example.com",
+        "roomId": "!roomid:example.com"
+      }
     },
     "carddav": {
       "title": "CardDAV Setup",
       "subtitle": "Sync your friends with iOS, macOS, Thunderbird, and other CardDAV-compatible apps.",
-      "description": "Sync your contacts with other apps using CardDAV.",
+      "description": "Sync your friends with other apps using CardDAV.",
       "serverUrl": "CardDAV Server URL",
       "copied": "Copied!",
       "copy": "Copy",
@@ -878,7 +884,7 @@
       "cards": {
         "account": {
           "title": "Account",
-          "description": "Email address and user ID"
+          "description": "Email address and your ID"
         },
         "display": {
           "title": "Display Preferences",
@@ -1021,7 +1027,7 @@
       "pressKeyShownFilter": "Press key shown next to filter value (1-9 or a1, b2, ...)",
       "clearAllFilters": "Clear all filters"
     },
-    "hintToast": {
+    "hintPanel": {
       "tip": "Tip:",
       "then": "then"
     },
@@ -1195,7 +1201,8 @@
       "day": "Died on {{date}}",
       "month": "Died in {{date}}",
       "year": "Died in {{date}}"
-    }
+    },
+    "metAt": "at"
   },
   "userMenu": {
     "friends": "Friends",
@@ -1247,7 +1254,8 @@
       "tomorrow": "Tomorrow",
       "inDays": "In {{count}} days",
       "nextWeek": "Next week"
-    }
+    },
+    "loadFailed": "Failed to load the dashboard"
   },
   "facets": {
     "location": "Location",
@@ -1278,7 +1286,9 @@
       "department": "Department",
       "relationship": "Relationship",
       "circles": "Circles"
-    }
+    },
+    "noCircle": "No Circle",
+    "circleChip": "Circle: {{name}}"
   },
   "friendList": {
     "searchPlaceholder": "Search friends by name, email, phone, or notes...",
@@ -1312,7 +1322,8 @@
     "addFriend": "Add Friend",
     "matchLabel": "Match",
     "archived": "Archived",
-    "deceased": "Deceased"
+    "deceased": "Deceased",
+    "searchFailed": "Search failed. Please try again."
   },
   "relationshipSection": {
     "relationships": "Relationships",
@@ -1385,8 +1396,8 @@
     "logEncounter": "Log an encounter with this friend",
     "selectColor": "Select {{color}}",
     "removeItem": "Remove {{name}}",
-    "userMenu": "User menu",
-    "userAvatarFor": "User avatar for {{email}}",
+    "userMenu": "Your account menu",
+    "userAvatarFor": "Account avatar for {{email}}",
     "mobileNavigation": "Mobile navigation menu",
     "toggleMenu": "Toggle menu",
     "search": "Search",
@@ -1523,7 +1534,7 @@
       }
     },
     "employment": {
-      "primaryEmployment": "Set as primary (shown in contact cards)",
+      "primaryEmployment": "Set as primary (shown on friend cards)",
       "notes": "Notes",
       "notesPlaceholder": "Additional details about this position...",
       "hint": "Provide at least a job title or organization.",

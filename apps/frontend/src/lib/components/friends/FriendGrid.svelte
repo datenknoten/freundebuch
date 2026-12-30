@@ -11,8 +11,10 @@ import FriendAvatar from '$lib/components/friends/FriendAvatar.svelte';
 import KeyboardHintBadge from '$lib/components/KeyboardHintBadge.svelte';
 import { CHIP_CLASSES } from '$lib/components/ui/chip-classes.js';
 import { FOCUS_RING } from '$lib/components/ui/focus-ring.js';
+import { HEADING_CLASSES } from '$lib/components/ui/heading-classes.js';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
 import { createI18n } from '$lib/i18n/create-i18n.js';
+import { formatLocalDate } from '$lib/i18n/format-date.js';
 import { getKeyboardHint } from '$lib/utils/keyboard-hint.js';
 import { findMatchSourceBadge } from '$lib/utils/match-source.js';
 import {
@@ -118,8 +120,7 @@ function formatDate(dateString: string | undefined) {
   if (dateString === undefined || dateString === '') {
     return '';
   }
-  const date = new Date(dateString);
-  return date.toLocaleDateString('en-US', {
+  return formatLocalDate(dateString, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -214,7 +215,7 @@ function findCellValue(item: FriendGridItem, columnId: ColumnId) {
               <button
                 type="button"
                 onclick={() => handleSort(columnId)}
-                class="flex items-center gap-1 text-sm font-semibold text-gray-700 hover:text-forest transition-colors font-body"
+                class="flex items-center gap-1 text-sm font-semibold text-gray-700 hover:text-forest transition-colors font-body {FOCUS_RING}"
               >
                 {$i18n.t(definition.i18nKey, { defaultValue: definition.label })}
                 {#if isCurrentSort}
@@ -364,7 +365,7 @@ function findCellValue(item: FriendGridItem, columnId: ColumnId) {
 
       <div class="flex-1 min-w-0">
         <div class="flex items-start justify-between gap-2">
-          <h3 class="font-heading text-lg text-gray-900 truncate">
+          <h3 class="{HEADING_CLASSES.sub} truncate">
             {item.displayName}
           </h3>
           <div class="flex items-center gap-2 shrink-0">
@@ -388,7 +389,10 @@ function findCellValue(item: FriendGridItem, columnId: ColumnId) {
         {#if item.organization || item.jobTitle}
           <div class="font-body text-sm text-gray-600 truncate">
             {#if item.jobTitle && item.organization}
-              {item.jobTitle} at {item.organization}
+              {$i18n.t('globalSearch.jobAtOrg', {
+                jobTitle: item.jobTitle,
+                organization: item.organization,
+              })}
             {:else if item.jobTitle}
               {item.jobTitle}
             {:else if item.organization}

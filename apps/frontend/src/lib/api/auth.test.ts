@@ -1,16 +1,13 @@
 import { ValidationError } from '@datenknoten/kit';
 import { createRootLogger } from '@datenknoten/kit/logger';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { jsonResponse, restoreFetch, stubFetch } from '$lib/test/fetch-mock.js';
 import { aFriend } from '$lib/test/fixtures.js';
 import { itemAt } from '$lib/test/item-at.js';
 import { ApiClient } from './api-client.js';
 import { AuthApi } from './auth.js';
 
 const fetchMock = vi.fn<typeof fetch>();
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status });
-}
 
 async function stayUnauthenticated() {
   return false;
@@ -35,11 +32,11 @@ function createApi() {
 describe('AuthApi', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetch(fetchMock);
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
+    restoreFetch();
     vi.restoreAllMocks();
   });
 
@@ -75,7 +72,9 @@ describe('AuthApi', () => {
 
   describe('createSelfProfile', () => {
     it('sends the friend as the snake_case wire input', async () => {
-      fetchMock.mockResolvedValueOnce(jsonResponse(aFriend({ displayName: 'Ada' }), 201));
+      fetchMock.mockResolvedValueOnce(
+        jsonResponse(aFriend({ displayName: 'Ada' }), { status: 201 }),
+      );
 
       await createApi().createSelfProfile({ displayName: 'Ada', nameFirst: 'Ada' });
 

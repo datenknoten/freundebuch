@@ -6,9 +6,15 @@ import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 const apiUrl = process.env.PUBLIC_API_URL;
 const apiOrigins = apiUrl !== undefined && apiUrl !== '' ? [new URL(apiUrl).origin] : [];
 
+// Own components compile in runes mode; dependencies keep their own mode.
+function enableRunes({ filename }) {
+  return filename.includes('node_modules') === false ? { runes: true } : undefined;
+}
+
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
   preprocess: vitePreprocess(),
+  vitePlugin: { dynamicCompileOptions: enableRunes },
 
   kit: {
     adapter: adapter({

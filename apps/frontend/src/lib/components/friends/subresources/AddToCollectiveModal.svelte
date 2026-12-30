@@ -10,6 +10,7 @@ import Button from '$lib/components/ui/Button.svelte';
 import FormCheckbox from '$lib/components/ui/FormCheckbox.svelte';
 import FormSelect from '$lib/components/ui/FormSelect.svelte';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
+import { HEADING_CLASSES } from '$lib/components/ui/heading-classes.js';
 import Spinner from '$lib/components/ui/Spinner.svelte';
 import { createI18n } from '$lib/i18n/create-i18n.js';
 import type {
@@ -195,7 +196,9 @@ let roleOptions = $derived(rolesForSelected.map((role) => ({ value: role.id, lab
   title={$i18n.t('friendDetail.addToCollective.title')}
   subtitle={friendDisplayName}
   onClose={() => {
-    if (!isSubmitting) onClose();
+    if (isSubmitting === false) {
+      onClose();
+    }
   }}
 >
   {#if isLoadingData}
@@ -247,7 +250,7 @@ let roleOptions = $derived(rolesForSelected.map((role) => ({ value: role.id, lab
       <!-- Relationship preview -->
       {#if selectedCollectiveId && selectedRoleId}
         <div>
-          <h4 class="text-sm font-body font-medium text-gray-700 mb-2">
+          <h4 class="{HEADING_CLASSES.sub} mb-2">
             {$i18n.t('collectives.addMember.relationshipPreview')}
           </h4>
 

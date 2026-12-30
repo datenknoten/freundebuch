@@ -141,7 +141,7 @@ function handleClickOutside(e: MouseEvent) {
         <button
           type="button"
           onclick={handleLogout}
-          class="w-full flex items-center gap-3 px-4 py-2 text-sm font-body text-gray-700 hover:bg-gray-50 transition-colors"
+          class="w-full flex items-center gap-3 px-4 py-2 text-sm font-body text-gray-700 hover:bg-gray-50 transition-colors {FOCUS_RING}"
           role="menuitem"
         >
           <ArrowRightOnRectangle class="w-4 h-4 text-gray-400" strokeWidth="2" />

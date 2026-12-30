@@ -1,15 +1,12 @@
 import { ValidationError } from '@datenknoten/kit';
 import { createRootLogger } from '@datenknoten/kit/logger';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { jsonResponse, restoreFetch, stubFetch } from '$lib/test/fetch-mock.js';
 import { itemAt } from '$lib/test/item-at.js';
 import { AddressLookupApi } from './address-lookup.js';
 import { ApiClient } from './api-client.js';
 
 const fetchMock = vi.fn<typeof fetch>();
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status });
-}
 
 async function stayUnauthenticated() {
   return false;
@@ -38,11 +35,11 @@ function sentQuery() {
 describe('AddressLookupApi', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetch(fetchMock);
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
+    restoreFetch();
     vi.restoreAllMocks();
   });
 

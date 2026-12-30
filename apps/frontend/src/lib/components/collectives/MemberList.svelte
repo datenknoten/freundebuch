@@ -6,7 +6,10 @@ import Trash from 'svelte-heros-v2/Trash.svelte';
 import { getAppContext } from '$lib/app-context.js';
 import FriendAvatar from '$lib/components/friends/FriendAvatar.svelte';
 import KeyboardHintBadge from '$lib/components/KeyboardHintBadge.svelte';
+import { FOCUS_RING } from '$lib/components/ui/focus-ring.js';
+import { HEADING_CLASSES } from '$lib/components/ui/heading-classes.js';
 import { createI18n } from '$lib/i18n/create-i18n.js';
+import { formatLocalDate } from '$lib/i18n/format-date.js';
 import { getKeyboardHint } from '$lib/utils/keyboard-hint.js';
 import type { CollectiveMemberResponse } from '$shared';
 
@@ -41,8 +44,7 @@ function formatDate(dateStr: string | null) {
   if (dateStr === null || dateStr === '') {
     return '';
   }
-  const date = new Date(dateStr);
-  return date.toLocaleDateString(undefined, {
+  return formatLocalDate(dateStr, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -53,7 +55,7 @@ function formatDate(dateStr: string | null) {
 <div class="space-y-6">
   <!-- Active members -->
   <div>
-    <h3 class="text-sm font-body font-medium text-gray-700 mb-3">
+    <h3 class="{HEADING_CLASSES.sub} mb-3">
       {$i18n.t('collectives.activeMembers')} ({activeMembers.length})
     </h3>
 
@@ -98,7 +100,7 @@ function formatDate(dateStr: string | null) {
                 <button
                   type="button"
                   onclick={() => onRoleChange(member.id)}
-                  class="p-1.5 text-gray-400 hover:text-gray-600 transition-colors"
+                  class="p-1.5 text-gray-400 hover:text-gray-600 transition-colors {FOCUS_RING}"
                   title={$i18n.t('collectives.changeRole')}
                 >
                   <Tag class="w-4 h-4" strokeWidth="2" />
@@ -109,7 +111,7 @@ function formatDate(dateStr: string | null) {
                 <button
                   type="button"
                   onclick={() => onDeactivate(member.id)}
-                  class="p-1.5 text-gray-400 hover:text-amber-600 transition-colors"
+                  class="p-1.5 text-gray-400 hover:text-amber-600 transition-colors {FOCUS_RING}"
                   title={$i18n.t('collectives.deactivateMember')}
                 >
                   <NoSymbol class="w-4 h-4" strokeWidth="2" />
@@ -120,7 +122,7 @@ function formatDate(dateStr: string | null) {
                 <button
                   type="button"
                   onclick={() => onRemove(member.id)}
-                  class="p-1.5 text-gray-400 hover:text-red-600 transition-colors"
+                  class="p-1.5 text-gray-400 hover:text-red-600 transition-colors {FOCUS_RING}"
                   title={$i18n.t('collectives.removeMember')}
                 >
                   <Trash class="w-4 h-4" strokeWidth="2" />
@@ -136,7 +138,7 @@ function formatDate(dateStr: string | null) {
   <!-- Inactive members -->
   {#if showInactive && inactiveMembers.length > 0}
     <div>
-      <h3 class="text-sm font-body font-medium text-gray-500 mb-3">
+      <h3 class="{HEADING_CLASSES.label} mb-3">
         {$i18n.t('collectives.inactiveMembers')} ({inactiveMembers.length})
       </h3>
 
@@ -175,7 +177,7 @@ function formatDate(dateStr: string | null) {
                 <button
                   type="button"
                   onclick={() => onReactivate(member.id)}
-                  class="p-1.5 text-gray-400 hover:text-green-600 transition-colors"
+                  class="p-1.5 text-gray-400 hover:text-green-600 transition-colors {FOCUS_RING}"
                   title={$i18n.t('collectives.reactivateMember')}
                 >
                   <CheckCircle class="w-4 h-4" strokeWidth="2" />
@@ -186,7 +188,7 @@ function formatDate(dateStr: string | null) {
                 <button
                   type="button"
                   onclick={() => onRemove(member.id)}
-                  class="p-1.5 text-gray-400 hover:text-red-600 transition-colors"
+                  class="p-1.5 text-gray-400 hover:text-red-600 transition-colors {FOCUS_RING}"
                   title={$i18n.t('collectives.removeMember')}
                 >
                   <Trash class="w-4 h-4" strokeWidth="2" />

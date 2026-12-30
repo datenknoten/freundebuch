@@ -1,6 +1,8 @@
 <script lang="ts">
 import ChevronDown from 'svelte-heros-v2/ChevronDown.svelte';
+import { FOCUS_RING } from '$lib/components/ui/focus-ring.js';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
+import { HEADING_CLASSES } from '$lib/components/ui/heading-classes.js';
 import { createI18n } from '$lib/i18n/create-i18n.js';
 import type { ArrayFacetField, FacetFilters, FacetGroupsResponse } from '$shared';
 
@@ -66,7 +68,7 @@ let hasFacets = $derived(
         <button
           type="button"
           onclick={() => toggleSection('location')}
-          class="flex items-center justify-between w-full text-left"
+          class="flex items-center justify-between w-full text-left {FOCUS_RING}"
         >
           <span class="font-medium text-gray-900">{$i18n.t('facets.location')}</span>
           <ChevronDown class="w-4 h-4 text-gray-500 transition-transform {expandedSections.location ? 'rotate-180' : ''}" strokeWidth="2" />
@@ -75,7 +77,7 @@ let hasFacets = $derived(
           <div class="mt-3 space-y-3">
             {#each facets.location as group}
               <div>
-                <h4 class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
+                <h4 class="{HEADING_CLASSES.label} mb-2">
                   {group.label}
                 </h4>
                 <div class="space-y-1 max-h-40 overflow-y-auto">
@@ -105,7 +107,7 @@ let hasFacets = $derived(
         <button
           type="button"
           onclick={() => toggleSection('professional')}
-          class="flex items-center justify-between w-full text-left"
+          class="flex items-center justify-between w-full text-left {FOCUS_RING}"
         >
           <span class="font-medium text-gray-900">{$i18n.t('facets.professional')}</span>
           <ChevronDown class="w-4 h-4 text-gray-500 transition-transform {expandedSections.professional ? 'rotate-180' : ''}" strokeWidth="2" />
@@ -114,7 +116,7 @@ let hasFacets = $derived(
           <div class="mt-3 space-y-3">
             {#each facets.professional as group}
               <div>
-                <h4 class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
+                <h4 class="{HEADING_CLASSES.label} mb-2">
                   {group.label}
                 </h4>
                 <div class="space-y-1 max-h-40 overflow-y-auto">
@@ -144,7 +146,7 @@ let hasFacets = $derived(
         <button
           type="button"
           onclick={() => toggleSection('relationship')}
-          class="flex items-center justify-between w-full text-left"
+          class="flex items-center justify-between w-full text-left {FOCUS_RING}"
         >
           <span class="font-medium text-gray-900">{$i18n.t('facets.relationship')}</span>
           <ChevronDown class="w-4 h-4 text-gray-500 transition-transform {expandedSections.relationship ? 'rotate-180' : ''}" strokeWidth="2" />

@@ -153,7 +153,7 @@ function handleSubmit(event: SubmitEvent) {
       label={$i18n.t('profile.messagingReminders.fields.homeserver')}
       bind:value={homeserver}
       type="url"
-      placeholder="https://matrix.example.com"
+      placeholder={$i18n.t('profile.messagingReminders.placeholders.homeserver')}
       required={!isEditMode}
     />
     <FormInput
@@ -167,7 +167,7 @@ function handleSubmit(event: SubmitEvent) {
       id="roomId"
       label={$i18n.t('profile.messagingReminders.fields.roomId')}
       bind:value={roomId}
-      placeholder="!roomid:example.com"
+      placeholder={$i18n.t('profile.messagingReminders.placeholders.roomId')}
       required={!isEditMode}
     />
   {:else if platform === 'discord'}

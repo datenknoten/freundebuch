@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ProfessionalHistoryRow from '$lib/components/friends/subresources/ProfessionalHistoryRow.svelte';
 import en from '$lib/i18n/locales/en.json';
-import { useLanguage, withDefaultLocale } from '$lib/test/locale.js';
+import { useLanguage } from '$lib/test/locale.js';
 import { render, screen } from '$lib/test/render.js';
 import type { ProfessionalHistoryResponse } from '$shared';
 
@@ -34,18 +34,16 @@ describe('ProfessionalHistoryRow', () => {
 
   describe('in English', () => {
     it('renders "title at organization" with an open-ended range', () => {
-      withDefaultLocale('en-US', () =>
-        render(ProfessionalHistoryRow, {
-          history: aHistory({
-            jobTitle: 'Engineer',
-            organization: 'ACME',
-            fromMonth: 3,
-            fromYear: 2020,
-          }),
-          onEdit: vi.fn(),
-          onDelete: vi.fn(),
+      render(ProfessionalHistoryRow, {
+        history: aHistory({
+          jobTitle: 'Engineer',
+          organization: 'ACME',
+          fromMonth: 3,
+          fromYear: 2020,
         }),
-      );
+        onEdit: vi.fn(),
+        onDelete: vi.fn(),
+      });
 
       expect(screen.getAllByText('Engineer at ACME').length).toBeGreaterThan(0);
       expect(
@@ -54,20 +52,18 @@ describe('ProfessionalHistoryRow', () => {
     });
 
     it('includes department and a closed date range', () => {
-      withDefaultLocale('en-US', () =>
-        render(ProfessionalHistoryRow, {
-          history: aHistory({
-            jobTitle: 'Eng',
-            department: 'R&D',
-            fromMonth: 1,
-            fromYear: 2018,
-            toMonth: 6,
-            toYear: 2020,
-          }),
-          onEdit: vi.fn(),
-          onDelete: vi.fn(),
+      render(ProfessionalHistoryRow, {
+        history: aHistory({
+          jobTitle: 'Eng',
+          department: 'R&D',
+          fromMonth: 1,
+          fromYear: 2018,
+          toMonth: 6,
+          toYear: 2020,
         }),
-      );
+        onEdit: vi.fn(),
+        onDelete: vi.fn(),
+      });
 
       expect(screen.getAllByText(/R&D/).length).toBeGreaterThan(0);
       expect(screen.getAllByText(/Jan 2018 - Jun 2020/).length).toBeGreaterThan(0);
@@ -86,18 +82,16 @@ describe('ProfessionalHistoryRow', () => {
   describe('in German', () => {
     it('renders German month names, join word and open end', async () => {
       await useLanguage('de');
-      withDefaultLocale('de-DE', () =>
-        render(ProfessionalHistoryRow, {
-          history: aHistory({
-            jobTitle: 'Ingenieurin',
-            organization: 'ACME',
-            fromMonth: 5,
-            fromYear: 2019,
-          }),
-          onEdit: vi.fn(),
-          onDelete: vi.fn(),
+      render(ProfessionalHistoryRow, {
+        history: aHistory({
+          jobTitle: 'Ingenieurin',
+          organization: 'ACME',
+          fromMonth: 5,
+          fromYear: 2019,
         }),
-      );
+        onEdit: vi.fn(),
+        onDelete: vi.fn(),
+      });
 
       expect(screen.getAllByText('Ingenieurin bei ACME').length).toBeGreaterThan(0);
       expect(screen.getAllByText(/Mai 2019 - Heute/).length).toBeGreaterThan(0);

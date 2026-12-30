@@ -1,5 +1,6 @@
 <script lang="ts">
 import MagnifyingGlass from 'svelte-heros-v2/MagnifyingGlass.svelte';
+import { FOCUS_RING } from '$lib/components/ui/focus-ring.js';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
 import Spinner from '$lib/components/ui/Spinner.svelte';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
@@ -149,7 +150,7 @@ export function focus() {
           <button
             type="button"
             onclick={() => selectSuggestion(suggestion)}
-            class="w-full flex items-center gap-2 px-3 py-2 hover:bg-gray-50 transition-colors text-left {highlightedIndex === index ? 'bg-gray-100' : ''}"
+            class="w-full flex items-center gap-2 px-3 py-2 hover:bg-gray-50 transition-colors text-left {highlightedIndex === index ? 'bg-gray-100' : ''} {FOCUS_RING}"
           >
             <span class="font-body text-sm font-medium text-gray-900">{suggestion.postalCode}</span>
             <span class="font-body text-sm text-gray-500">{suggestion.city}</span>

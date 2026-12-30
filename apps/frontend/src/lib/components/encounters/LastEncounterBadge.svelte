@@ -34,7 +34,7 @@ async function loadLastEncounter() {
   try {
     lastEncounter = await encountersApi.findLastEncounter(friendId);
   } catch (err) {
-    error = err instanceof Error && err.message !== '' ? err.message : 'Failed to load';
+    error = err instanceof Error && err.message !== '' ? err.message : $i18n.t('errors.generic');
   } finally {
     isLoading = false;
   }

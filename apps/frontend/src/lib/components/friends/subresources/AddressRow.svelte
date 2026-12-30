@@ -94,7 +94,7 @@ const addressLines = $derived(formatAddress(address, $currentLanguage));
         onclick={() => (shouldShowMap = true)}
         aria-haspopup="dialog"
       >
-        <MapPin class="w-3.5 h-3.5" strokeWidth="2" />
+        <MapPin class="w-4 h-4" strokeWidth="2" />
         {$i18n.t('subresources.address.showMap')}
       </Button>
     {/if}

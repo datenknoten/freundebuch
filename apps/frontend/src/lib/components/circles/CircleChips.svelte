@@ -1,5 +1,7 @@
 <script lang="ts">
 import CircleChip from '$lib/components/circles/CircleChip.svelte';
+import { CHIP_CLASSES } from '$lib/components/ui/chip-classes.js';
+import { FOCUS_RING } from '$lib/components/ui/focus-ring.js';
 import { createI18n } from '$lib/i18n/create-i18n.js';
 import type { CircleSummaryResponse } from '$shared';
 
@@ -40,7 +42,7 @@ let displayCircles = $derived(isShowingAll === true ? circles : visibleCircles);
     {#if hiddenCount > 0 && !isShowingAll}
       <button
         type="button"
-        class="inline-flex items-center px-2 py-0.5 text-xs font-medium text-gray-600 bg-gray-100 rounded-full hover:bg-gray-200 transition-colors"
+        class="{CHIP_CLASSES.base} {CHIP_CLASSES.neutral} hover:bg-gray-200 transition-colors {FOCUS_RING}"
         onclick={() => (isShowingAll = true)}
       >
         {$i18n.t('common.showMore', { count: hiddenCount })}
@@ -48,7 +50,7 @@ let displayCircles = $derived(isShowingAll === true ? circles : visibleCircles);
     {:else if isShowingAll && hiddenCount > 0}
       <button
         type="button"
-        class="inline-flex items-center px-2 py-0.5 text-xs font-medium text-gray-600 bg-gray-100 rounded-full hover:bg-gray-200 transition-colors"
+        class="{CHIP_CLASSES.base} {CHIP_CLASSES.neutral} hover:bg-gray-200 transition-colors {FOCUS_RING}"
         onclick={() => (isShowingAll = false)}
       >
         {$i18n.t('common.showLess')}

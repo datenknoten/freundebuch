@@ -5,6 +5,7 @@ import XMark from 'svelte-heros-v2/XMark.svelte';
 import { autoFocus } from '$lib/actions/auto-focus.js';
 import { getAppContext } from '$lib/app-context.js';
 import FriendAvatar from '$lib/components/friends/FriendAvatar.svelte';
+import { FOCUS_RING } from '$lib/components/ui/focus-ring.js';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
 import Spinner from '$lib/components/ui/Spinner.svelte';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
@@ -41,7 +42,7 @@ interface Props {
 }
 
 let {
-  placeholder = 'Search friends...',
+  placeholder,
   excludeFriendId,
   limit = 10,
   disabled = false,
@@ -275,7 +276,7 @@ function handleFocus() {
           {disabled}
           class="{FORM_CLASSES.inputSm} flex-1 min-w-0 flex items-center justify-between text-left {disabled
             ? 'opacity-50 cursor-not-allowed bg-gray-50'
-            : 'bg-white cursor-pointer hover:border-gray-400'}"
+            : 'bg-white cursor-pointer hover:border-gray-400'} {FOCUS_RING}"
           aria-haspopup="listbox"
         >
           <span class="flex items-center gap-3 min-w-0">
@@ -292,7 +293,7 @@ function handleFocus() {
           type="button"
           onclick={clearSelection}
           {disabled}
-          class="p-2 text-gray-400 hover:text-gray-600 transition-colors disabled:opacity-50"
+          class="p-2 text-gray-400 hover:text-gray-600 transition-colors disabled:opacity-50 {FOCUS_RING}"
           aria-label={$i18n.t('common.clear')}
         >
           <XMark class="w-4 h-4" strokeWidth="2" />
@@ -309,7 +310,7 @@ function handleFocus() {
         onkeydown={handleKeydown}
         onblur={handleBlur}
         onfocus={handleFocus}
-        {placeholder}
+        placeholder={placeholder ?? $i18n.t('friends.search')}
         {disabled}
         class="{FORM_CLASSES.inputSm} pr-10"
         autocomplete="off"
@@ -345,7 +346,7 @@ function handleFocus() {
             type="button"
             onclick={() => selectFriend(friend)}
             disabled={disabledLabel !== null}
-            class="w-full flex items-center gap-3 px-3 py-2 transition-colors {disabledLabel !== null ? 'opacity-50 cursor-not-allowed bg-gray-50' : 'hover:bg-gray-50'} {highlightedIndex === index && disabledLabel === null ? 'bg-gray-100' : ''}"
+            class="w-full flex items-center gap-3 px-3 py-2 transition-colors {disabledLabel !== null ? 'opacity-50 cursor-not-allowed bg-gray-50' : 'hover:bg-gray-50'} {highlightedIndex === index && disabledLabel === null ? 'bg-gray-100' : ''} {FOCUS_RING}"
           >
             <FriendAvatar
               displayName={friend.displayName}

@@ -9,8 +9,10 @@ import FriendAvatar from '$lib/components/friends/FriendAvatar.svelte';
 import KeyboardHintBadge from '$lib/components/KeyboardHintBadge.svelte';
 import { CHIP_CLASSES } from '$lib/components/ui/chip-classes.js';
 import { FOCUS_RING } from '$lib/components/ui/focus-ring.js';
+import { HEADING_CLASSES } from '$lib/components/ui/heading-classes.js';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
 import { createI18n } from '$lib/i18n/create-i18n.js';
+import { formatLocalDate } from '$lib/i18n/format-date.js';
 import { collectiveTypeI18nKey } from '$lib/utils/collective-type-i18n-key.js';
 import { getTypeBadgeColor } from '$lib/utils/get-type-badge-color.js';
 import { getTypeIconComponent } from '$lib/utils/get-type-icon-component.js';
@@ -82,8 +84,7 @@ function formatDate(dateString: string | undefined) {
   if (dateString === undefined || dateString === '') {
     return '';
   }
-  const date = new Date(dateString);
-  return date.toLocaleDateString(undefined, {
+  return formatLocalDate(dateString, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -105,7 +106,7 @@ function formatDate(dateString: string | undefined) {
               <button
                 type="button"
                 onclick={() => handleSort(column)}
-                class="flex items-center gap-1 text-sm font-semibold text-gray-700 hover:text-forest transition-colors font-body"
+                class="flex items-center gap-1 text-sm font-semibold text-gray-700 hover:text-forest transition-colors font-body {FOCUS_RING}"
               >
                 {column.label}
                 {#if sortBy === column.sortField}
@@ -221,7 +222,7 @@ function formatDate(dateString: string | undefined) {
 
       <div class="flex-1 min-w-0">
         <div class="flex items-start justify-between gap-2">
-          <h3 class="font-heading text-lg text-gray-900 truncate">
+          <h3 class="{HEADING_CLASSES.sub} truncate">
             {item.name}
           </h3>
           <div class="flex items-center gap-2 shrink-0">

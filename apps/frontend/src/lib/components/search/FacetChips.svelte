@@ -2,6 +2,8 @@
 import XMark from 'svelte-heros-v2/XMark.svelte';
 import { getAppContext } from '$lib/app-context.js';
 import CircleChip from '$lib/components/circles/CircleChip.svelte';
+import { CHIP_CLASSES } from '$lib/components/ui/chip-classes.js';
+import { FOCUS_RING } from '$lib/components/ui/focus-ring.js';
 import { createI18n } from '$lib/i18n/create-i18n.js';
 import {
   type ArrayFacetField,
@@ -77,27 +79,27 @@ let hasFilters = $derived(chips.length > 0);
           <button
             type="button"
             onclick={() => onRemove(chip.field, chip.value)}
-            class="inline-flex items-center gap-1 px-2 py-1 bg-forest/10 text-forest text-sm rounded-full hover:bg-forest/20 transition-colors"
+            class="{CHIP_CLASSES.base} {CHIP_CLASSES.tint} hover:bg-forest/20 transition-colors {FOCUS_RING}"
           >
-            <span>Circle: {chip.value}</span>
-            <XMark class="w-3 h-3" strokeWidth="2" />
+            <span>{$i18n.t('facets.circleChip', { name: chip.value })}</span>
+            <XMark class="w-4 h-4" strokeWidth="2" />
           </button>
         {/if}
       {:else}
         <button
           type="button"
           onclick={() => onRemove(chip.field, chip.value)}
-          class="inline-flex items-center gap-1 px-2 py-1 bg-forest/10 text-forest text-sm rounded-full hover:bg-forest/20 transition-colors"
+          class="{CHIP_CLASSES.base} {CHIP_CLASSES.tint} hover:bg-forest/20 transition-colors {FOCUS_RING}"
         >
           <span>{chip.label}</span>
-          <XMark class="w-3 h-3" strokeWidth="2" />
+          <XMark class="w-4 h-4" strokeWidth="2" />
         </button>
       {/if}
     {/each}
     <button
       type="button"
       onclick={onClearAll}
-      class="text-sm text-gray-500 hover:text-gray-700 underline"
+      class="text-sm text-gray-500 hover:text-gray-700 underline {FOCUS_RING}"
     >
       {$i18n.t('globalSearch.clearAll')}
     </button>

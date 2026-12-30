@@ -1,6 +1,7 @@
 import { ValidationError } from '@datenknoten/kit';
 import { createRootLogger } from '@datenknoten/kit/logger';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { jsonResponse, restoreFetch, stubFetch } from '$lib/test/fetch-mock.js';
 import { itemAt } from '$lib/test/item-at.js';
 import { ApiClient } from './api-client.js';
 import { NotificationChannelsApi } from './notification-channels.js';
@@ -17,10 +18,6 @@ const A_CHANNEL = {
 };
 
 const fetchMock = vi.fn<typeof fetch>();
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status });
-}
 
 async function stayUnauthenticated() {
   return false;
@@ -45,11 +42,11 @@ function createApi() {
 describe('NotificationChannelsApi', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetch(fetchMock);
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
+    restoreFetch();
     vi.restoreAllMocks();
   });
 
@@ -69,7 +66,7 @@ describe('NotificationChannelsApi', () => {
 
   describe('createChannel', () => {
     it('sends the input and returns the created channel', async () => {
-      fetchMock.mockResolvedValueOnce(jsonResponse(A_CHANNEL, 201));
+      fetchMock.mockResolvedValueOnce(jsonResponse(A_CHANNEL, { status: 201 }));
       const input = { platform: 'telegram' as const, credentials: { botToken: 't', chatId: '42' } };
 
       await expect(createApi().createChannel(input)).resolves.toEqual(A_CHANNEL);

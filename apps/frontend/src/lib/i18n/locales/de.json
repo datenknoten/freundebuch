@@ -40,7 +40,8 @@
     "loadingRelationshipTypes": "Beziehungstypen werden geladen...",
     "backToHome": "Zurück zur Startseite",
     "showMore": "+{{count}} weitere",
-    "showLess": "Weniger anzeigen"
+    "showLess": "Weniger anzeigen",
+    "escKey": "Esc"
   },
   "nav": {
     "home": "Startseite",
@@ -291,7 +292,8 @@
       "title": "Zu erstellende Beziehungen",
       "noRelationships": "Es werden keine automatischen Beziehungen erstellt",
       "willCreate": "Die folgenden Beziehungen werden automatisch erstellt:"
-    }
+    },
+    "loadTypesFailed": "Kollektivtypen konnten nicht geladen werden"
   },
   "auth": {
     "passwordHelp": "Muss mindestens 8 Zeichen lang sein",
@@ -385,7 +387,8 @@
       "invalidTitle": "Ungültiger Link",
       "invalidBody": "Dieser Link zum Zurücksetzen ist ungültig oder abgelaufen.",
       "requestNew": "Neuen Link anfordern"
-    }
+    },
+    "logoutFailed": "Abmelden fehlgeschlagen"
   },
   "home": {
     "welcomeBack": "Willkommen zurück, {{name}}!",
@@ -405,7 +408,7 @@
       "title": "Warum Freundebuch?",
       "organize": {
         "title": "Freunde organisieren",
-        "description": "Behalte alle Kontakte mit Freundekreisen und Kollektiven organisiert."
+        "description": "Behalte alle Freunde mit Freundekreisen und Kollektiven organisiert."
       },
       "remember": {
         "title": "Das Wichtige merken",
@@ -417,15 +420,15 @@
       },
       "nurture": {
         "title": "Beziehungen pflegen",
-        "description": "Verfolge deine Interaktionen und sieh, wie deine Verbindungen wachsen"
+        "description": "Verfolge deine Begegnungen und sieh, wie deine Verbindungen wachsen"
       },
       "privacy": {
         "title": "Deine Daten, deine Kontrolle",
-        "description": "Selbst gehostet und privat - synchronisiere deine Kontakte über Geräte mit CardDAV"
+        "description": "Selbst gehostet und privat - synchronisiere deine Freunde über Geräte mit CardDAV"
       },
       "sync": {
         "title": "Überall synchronisieren",
-        "description": "Greife auf deine Kontakte auf jedem Gerät mit CardDAV-Sync zu."
+        "description": "Greife auf deine Freunde auf jedem Gerät mit CardDAV-Sync zu."
       }
     }
   },
@@ -464,7 +467,6 @@
       "actions": "Aktionen"
     },
     "columns": {
-      "avatar": "",
       "avatarPickerLabel": "Avatar",
       "displayName": "Name",
       "circles": "Freundekreise",
@@ -488,7 +490,7 @@
     },
     "detail": {
       "editProfile": "Profil bearbeiten",
-      "contact": "Kontakt",
+      "contact": "Freund",
       "address": "Adresse",
       "birthday": "Geburtstag",
       "notes": "Notizen",
@@ -636,8 +638,8 @@
     "title": "Profil",
     "yourProfile": "Dein Profil",
     "subtitle": "Verwalte deine Kontoeinstellungen",
-    "userId": "Benutzer-ID",
-    "userIdHelp": "Deine eindeutige Benutzerkennung",
+    "userId": "Deine ID",
+    "userIdHelp": "Deine eindeutige Kontokennung",
     "email": "E-Mail",
     "emailAddress": "E-Mail-Adresse",
     "password": "Passwort",
@@ -757,12 +759,16 @@
       },
       "unchanged": "(unverändert)",
       "saveError": "Der Kanal konnte nicht gespeichert werden. Bitte versuch es noch einmal.",
-      "chatSummary": "Chat: {{chat}}"
+      "chatSummary": "Chat: {{chat}}",
+      "placeholders": {
+        "homeserver": "https://matrix.beispiel.de",
+        "roomId": "!raumid:beispiel.de"
+      }
     },
     "carddav": {
       "title": "CardDAV-Einrichtung",
       "subtitle": "Synchronisiere deine Freunde mit iOS, macOS, Thunderbird und anderen CardDAV-kompatiblen Apps.",
-      "description": "Synchronisiere deine Kontakte mit anderen Apps über CardDAV.",
+      "description": "Synchronisiere deine Freunde mit anderen Apps über CardDAV.",
       "serverUrl": "CardDAV-Server-URL",
       "copied": "Kopiert!",
       "copy": "Kopieren",
@@ -878,7 +884,7 @@
       "cards": {
         "account": {
           "title": "Konto",
-          "description": "E-Mail-Adresse und Benutzer-ID"
+          "description": "E-Mail-Adresse und deine ID"
         },
         "display": {
           "title": "Anzeigeeinstellungen",
@@ -1021,7 +1027,7 @@
       "pressKeyShownFilter": "Taste neben dem Filterwert drücken (1-9 oder a1, b2, ...)",
       "clearAllFilters": "Alle Filter löschen"
     },
-    "hintToast": {
+    "hintPanel": {
       "tip": "Tipp:",
       "then": "dann"
     },
@@ -1195,7 +1201,8 @@
       "day": "Verstorben am {{date}}",
       "month": "Verstorben im {{date}}",
       "year": "Verstorben {{date}}"
-    }
+    },
+    "metAt": "in"
   },
   "userMenu": {
     "friends": "Freunde",
@@ -1247,7 +1254,8 @@
       "tomorrow": "Morgen",
       "inDays": "In {{count}} Tagen",
       "nextWeek": "Nächste Woche"
-    }
+    },
+    "loadFailed": "Das Dashboard konnte nicht geladen werden"
   },
   "facets": {
     "location": "Standort",
@@ -1278,7 +1286,9 @@
       "department": "Abteilung",
       "relationship": "Beziehung",
       "circles": "Kreise"
-    }
+    },
+    "noCircle": "Kein Freundekreis",
+    "circleChip": "Freundekreis: {{name}}"
   },
   "friendList": {
     "searchPlaceholder": "Freunde nach Name, E-Mail, Telefon oder Notizen suchen...",
@@ -1312,7 +1322,8 @@
     "addFriend": "Freund hinzufügen",
     "matchLabel": "Treffer",
     "archived": "Archiviert",
-    "deceased": "Verstorben"
+    "deceased": "Verstorben",
+    "searchFailed": "Suche fehlgeschlagen. Bitte versuche es erneut."
   },
   "relationshipSection": {
     "relationships": "Beziehungen",
@@ -1385,7 +1396,7 @@
     "logEncounter": "Begegnung mit diesem Freund erfassen",
     "selectColor": "{{color}} auswählen",
     "removeItem": "{{name}} entfernen",
-    "userMenu": "Benutzermenü",
+    "userMenu": "Kontomenü",
     "userAvatarFor": "Profilbild von {{email}}",
     "mobileNavigation": "Mobiles Navigationsmenü",
     "toggleMenu": "Menü umschalten",
@@ -1523,7 +1534,7 @@
       }
     },
     "employment": {
-      "primaryEmployment": "Als primär festlegen (wird in Kontaktkarten angezeigt)",
+      "primaryEmployment": "Als primär festlegen (wird auf Freundeskarten angezeigt)",
       "notes": "Notizen",
       "notesPlaceholder": "Zusätzliche Details zu dieser Position...",
       "hint": "Gib mindestens eine Berufsbezeichnung oder Organisation an.",

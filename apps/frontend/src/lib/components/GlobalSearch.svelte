@@ -16,6 +16,7 @@ import FacetDropdown from '$lib/components/search/FacetDropdown.svelte';
 import Button from '$lib/components/ui/Button.svelte';
 import { CODE_CLASSES } from '$lib/components/ui/code-classes.js';
 import EmptyState from '$lib/components/ui/EmptyState.svelte';
+import { FOCUS_RING } from '$lib/components/ui/focus-ring.js';
 import Spinner from '$lib/components/ui/Spinner.svelte';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
 import { createI18n } from '$lib/i18n/create-i18n.js';
@@ -148,8 +149,7 @@ function handleRecentSearchClick(query: string) {
   search.setQuery(query);
 }
 
-function handleDeleteRecentSearch(e: MouseEvent, query: string) {
-  e.stopPropagation();
+function handleDeleteRecentSearch(query: string) {
   void search.deleteRecentSearch(query);
 }
 
@@ -259,7 +259,7 @@ onMount(addGlobalKeydown);
               <button
                 type="button"
                 onclick={() => search.clearRecentSearches()}
-                class="text-xs text-gray-400 hover:text-gray-600 font-normal normal-case"
+                class="text-xs text-gray-400 hover:text-gray-600 font-normal normal-case {FOCUS_RING}"
               >
                 {$i18n.t('globalSearch.clearAll')}
               </button>
@@ -269,19 +269,20 @@ onMount(addGlobalKeydown);
                 <li
                   role="option"
                   aria-selected={searchState.selectedIndex === index}
-                  class="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg transition-colors cursor-pointer {searchState.selectedIndex === index ? 'bg-gray-100' : 'hover:bg-gray-50'}"
-                  onclick={() => handleRecentSearchClick(recentQuery)}
-                  onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleRecentSearchClick(recentQuery); }}}
-                  tabindex="0"
+                  class="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg transition-colors {searchState.selectedIndex === index ? 'bg-gray-100' : 'hover:bg-gray-50'}"
                 >
-                  <div class="flex items-center gap-3">
-                    <Clock class="w-4 h-4 text-gray-400" strokeWidth="2" />
-                    <span class="font-body text-sm text-gray-700">{recentQuery}</span>
-                  </div>
                   <button
                     type="button"
-                    onclick={(e) => handleDeleteRecentSearch(e, recentQuery)}
-                    class="p-1 text-gray-400 hover:text-gray-600 rounded"
+                    class="flex flex-1 items-center gap-3 text-left cursor-pointer {FOCUS_RING}"
+                    onclick={() => handleRecentSearchClick(recentQuery)}
+                  >
+                    <Clock class="w-4 h-4 text-gray-400" strokeWidth="2" />
+                    <span class="font-body text-sm text-gray-700">{recentQuery}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onclick={() => handleDeleteRecentSearch(recentQuery)}
+                    class="p-1 text-gray-400 hover:text-gray-600 rounded {FOCUS_RING}"
                     aria-label={$i18n.t('aria.removeRecentSearch')}
                   >
                     <XMark class="w-4 h-4" strokeWidth="2" />
@@ -302,7 +303,7 @@ onMount(addGlobalKeydown);
                 <button
                   type="button"
                   onclick={() => navigateToFriend(friend.id)}
-                  class="w-full flex items-start gap-3 px-3 py-3 rounded-lg transition-colors {searchState.selectedIndex === index ? 'bg-gray-100' : 'hover:bg-gray-50'}"
+                  class="w-full flex items-start gap-3 px-3 py-3 rounded-lg transition-colors {searchState.selectedIndex === index ? 'bg-gray-100' : 'hover:bg-gray-50'} {FOCUS_RING}"
                 >
                   <FriendAvatar
                     displayName={friend.displayName}
@@ -398,7 +399,7 @@ onMount(addGlobalKeydown);
             <span>{$i18n.t('globalSearch.select')}</span>
           </span>
           <span class="flex items-center gap-1">
-            <kbd class={CODE_CLASSES.kbd}>Esc</kbd>
+            <kbd class={CODE_CLASSES.kbd}>{$i18n.t('common.escKey')}</kbd>
             <span>{$i18n.t('globalSearch.close')}</span>
           </span>
         </div>
@@ -406,7 +407,7 @@ onMount(addGlobalKeydown);
           <button
             type="button"
             onclick={navigateToNewFriend}
-            class="flex items-center gap-1.5 text-gray-500 hover:text-forest font-body transition-colors"
+            class="flex items-center gap-1.5 text-gray-500 hover:text-forest font-body transition-colors {FOCUS_RING}"
           >
             <kbd class={CODE_CLASSES.kbd}>
               {isMac ? '⌥' : 'Alt'}↵
@@ -416,7 +417,7 @@ onMount(addGlobalKeydown);
           <button
             type="button"
             onclick={navigateToFriendsList}
-            class="flex items-center gap-1.5 text-gray-500 hover:text-forest font-body transition-colors"
+            class="flex items-center gap-1.5 text-gray-500 hover:text-forest font-body transition-colors {FOCUS_RING}"
           >
             <kbd class={CODE_CLASSES.kbd}>
               {isMac ? '⌘' : 'Ctrl'}↵

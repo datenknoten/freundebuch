@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import LoginForm from '$lib/components/LoginForm.svelte';
 import { InvariantError } from '$lib/errors/invariant.error.js';
+import { jsonResponse, restoreFetch, stubFetch } from '$lib/test/fetch-mock.js';
 import { useLanguage } from '$lib/test/locale.js';
 import { control, labelFor, screen } from '$lib/test/render.js';
 import { renderWithContext } from '$lib/test/render-with-context.js';
@@ -23,13 +24,13 @@ describe('LoginForm', () => {
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
+    restoreFetch();
     vi.restoreAllMocks();
   });
 
   describe('fields', () => {
     it('labels the login fields and keeps the passkey autofill hint', () => {
-      vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(new Response('{}')));
+      stubFetch(() => jsonResponse({}));
       renderWithContext(LoginForm, { props: {} });
 
       expect(labelFor('email')).toContain('Email');

@@ -16,8 +16,10 @@ import ConfirmDialog from '$lib/components/ui/ConfirmDialog.svelte';
 import { CHIP_CLASSES } from '$lib/components/ui/chip-classes.js';
 import Fab from '$lib/components/ui/Fab.svelte';
 import { HEADING_CLASSES } from '$lib/components/ui/heading-classes.js';
+import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
 import MarkdownView from '$lib/editor/MarkdownView.svelte';
 import { createI18n } from '$lib/i18n/create-i18n.js';
+import { formatLocalDate } from '$lib/i18n/format-date.js';
 import type { FriendDetailLink } from '$lib/stores/keyboard-modes.js';
 
 const i18n = createI18n();
@@ -213,6 +215,10 @@ function registerShortcutListeners() {
 }
 
 onMount(registerShortcutListeners);
+
+function isNamePart(part: string | null | undefined) {
+  return typeof part === 'string' && part !== '';
+}
 </script>
 
 <div class="space-y-6">
@@ -235,7 +241,7 @@ onMount(registerShortcutListeners);
       {#if friend.namePrefix || friend.nameFirst || friend.nameMiddle || friend.nameLast || friend.nameSuffix}
         <p class="text-gray-600 font-body mt-1">
           {[friend.namePrefix, friend.nameFirst, friend.nameMiddle, friend.nameLast, friend.nameSuffix]
-            .filter(Boolean)
+            .filter(isNamePart)
             .join(' ')}
         </p>
       {/if}
@@ -292,7 +298,7 @@ onMount(registerShortcutListeners);
       <!-- Interests -->
       {#if friend.interests}
         <section class="space-y-2">
-          <h2 class="text-lg font-heading bg-forest/10 text-forest px-3 py-1.5 rounded-lg flex items-center gap-2">
+          <h2 class="{HEADING_CLASSES.section} {SURFACE_CLASSES.sectionHeading}">
             <Heart class="w-5 h-5" strokeWidth="2" />
             {$i18n.t('friendDetail.sections.interestsHobbies')}
           </h2>
@@ -305,7 +311,7 @@ onMount(registerShortcutListeners);
       <!-- How We Met -->
       {#if friend.metInfo}
         <section class="space-y-2">
-          <h2 class="text-lg font-heading bg-forest/10 text-forest px-3 py-1.5 rounded-lg flex items-center gap-2">
+          <h2 class="{HEADING_CLASSES.section} {SURFACE_CLASSES.sectionHeading}">
             <Users class="w-5 h-5" strokeWidth="2" />
             {$i18n.t('friendDetail.sections.howWeMet')}
           </h2>
@@ -313,9 +319,9 @@ onMount(registerShortcutListeners);
             {#if friend.metInfo.metDate || friend.metInfo.metLocation}
               <div class="text-gray-600">
                 {#if friend.metInfo.metDate}
-                  <span>{new Date(friend.metInfo.metDate).toLocaleDateString()}</span>
+                  <span>{formatLocalDate(friend.metInfo.metDate)}</span>
                 {/if}
-                {#if friend.metInfo.metDate && friend.metInfo.metLocation} at {/if}
+                {#if friend.metInfo.metDate && friend.metInfo.metLocation} {$i18n.t('friendDetail.metAt')} {/if}
                 {#if friend.metInfo.metLocation}
                   <span>{friend.metInfo.metLocation}</span>
                 {/if}
@@ -409,8 +415,8 @@ onMount(registerShortcutListeners);
   <!-- ==================== METADATA FOOTER ==================== -->
   <section class="text-sm text-gray-600 font-body">
     <div class="flex flex-wrap gap-4">
-      <span>{$i18n.t('friendDetail.metadata.created')} {new Date(friend.createdAt).toLocaleDateString()}</span>
-      <span>{$i18n.t('friendDetail.metadata.updated')} {new Date(friend.updatedAt).toLocaleDateString()}</span>
+      <span>{$i18n.t('friendDetail.metadata.created')} {formatLocalDate(friend.createdAt)}</span>
+      <span>{$i18n.t('friendDetail.metadata.updated')} {formatLocalDate(friend.updatedAt)}</span>
     </div>
   </section>
 </div>

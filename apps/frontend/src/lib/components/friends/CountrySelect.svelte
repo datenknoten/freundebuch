@@ -2,6 +2,7 @@
 import ChevronDown from 'svelte-heros-v2/ChevronDown.svelte';
 import MagnifyingGlass from 'svelte-heros-v2/MagnifyingGlass.svelte';
 import { getAppContext } from '$lib/app-context.js';
+import { FOCUS_RING } from '$lib/components/ui/focus-ring.js';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
 import { createI18n } from '$lib/i18n/create-i18n.js';
@@ -155,7 +156,7 @@ function handleButtonKeydown(e: KeyboardEvent) {
         disabled={disabled}
         class="{FORM_CLASSES.inputSm} flex items-center justify-between text-left {disabled
           ? 'opacity-50 cursor-not-allowed bg-gray-50'
-          : 'bg-white cursor-pointer hover:border-gray-400'}"
+          : 'bg-white cursor-pointer hover:border-gray-400'} {FOCUS_RING}"
       >
         <div class="flex items-center gap-2">
           <span class="text-gray-500">{value}</span>
@@ -202,7 +203,7 @@ function handleButtonKeydown(e: KeyboardEvent) {
           <button
             type="button"
             onclick={() => selectCountry(country)}
-            class="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-50 transition-colors {highlightedIndex === index ? 'bg-gray-100' : ''}"
+            class="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-50 transition-colors {highlightedIndex === index ? 'bg-gray-100' : ''} {FOCUS_RING}"
           >
             <span class="text-gray-500 text-sm font-mono w-8">{country.code}</span>
             <span class="font-body text-sm text-gray-900">{country.name}</span>

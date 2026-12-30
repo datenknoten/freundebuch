@@ -21,6 +21,7 @@ import { HEADING_CLASSES } from '$lib/components/ui/heading-classes.js';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
 import MarkdownView from '$lib/editor/MarkdownView.svelte';
 import { createI18n } from '$lib/i18n/create-i18n.js';
+import { formatLocalDate } from '$lib/i18n/format-date.js';
 import { collectiveTypeI18nKey } from '$lib/utils/collective-type-i18n-key.js';
 import { getTypeBadgeColor } from '$lib/utils/get-type-badge-color.js';
 import { getTypeIconComponent } from '$lib/utils/get-type-icon-component.js';
@@ -168,8 +169,8 @@ let typeBadgeColor = $derived(getTypeBadgeColor(collective.type.name));
   <!-- ==================== METADATA FOOTER ==================== -->
   <section class="text-sm text-gray-500 font-body">
     <div class="flex flex-wrap gap-4">
-      <span>{$i18n.t('collectives.detail.created')} {new Date(collective.createdAt).toLocaleDateString()}</span>
-      <span>{$i18n.t('collectives.detail.lastUpdated')} {new Date(collective.updatedAt).toLocaleDateString()}</span>
+      <span>{$i18n.t('collectives.detail.created')} {formatLocalDate(collective.createdAt)}</span>
+      <span>{$i18n.t('collectives.detail.lastUpdated')} {formatLocalDate(collective.updatedAt)}</span>
     </div>
   </section>
 </div>

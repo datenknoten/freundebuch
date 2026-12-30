@@ -8,10 +8,11 @@ import Button from '$lib/components/ui/Button.svelte';
 import ConfirmDialog from '$lib/components/ui/ConfirmDialog.svelte';
 import EmptyState from '$lib/components/ui/EmptyState.svelte';
 import FormInput from '$lib/components/ui/FormInput.svelte';
+import { FOCUS_RING } from '$lib/components/ui/focus-ring.js';
 import Spinner from '$lib/components/ui/Spinner.svelte';
 import { PasskeyDeletionError } from '$lib/errors/passkey-deletion.error.js';
 import { createI18n } from '$lib/i18n/create-i18n.js';
-import { getCurrentLanguage } from '$lib/i18n/get-current-language.js';
+import { formatLocalDate } from '$lib/i18n/format-date.js';
 
 const authClient = getAppContext().authClient;
 const i18n = createI18n();
@@ -152,7 +153,7 @@ function cancelEdit() {
 }
 
 function formatDate(date: Date | string) {
-  return new Date(date).toLocaleDateString(getCurrentLanguage(), {
+  return formatLocalDate(date, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -218,7 +219,7 @@ function deviceTypeLabel(type: string | null) {
                 </span>
                 <button
                   onclick={() => startEditing(pk)}
-                  class="text-gray-400 hover:text-gray-600"
+                  class="text-gray-400 hover:text-gray-600 {FOCUS_RING}"
                   aria-label={$i18n.t('profile.passkeys.renameAria')}
                 >
                   <PencilSquare class="w-4 h-4" strokeWidth="2" />

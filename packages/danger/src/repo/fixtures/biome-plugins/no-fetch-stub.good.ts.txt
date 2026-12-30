@@ -1,0 +1,3 @@
+import { jsonResponse, stubFetch } from '$lib/test/fetch-mock.js';
+
+stubFetch(() => jsonResponse({}));

@@ -1,6 +1,7 @@
 import { ValidationError } from '@datenknoten/kit';
 import { createRootLogger } from '@datenknoten/kit/logger';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { jsonResponse, restoreFetch, stubFetch } from '$lib/test/fetch-mock.js';
 import { aCollective } from '$lib/test/fixtures.js';
 import { itemAt } from '$lib/test/item-at.js';
 import { ApiClient } from './api-client.js';
@@ -12,10 +13,6 @@ const EMPTY_PAGE = {
 };
 
 const fetchMock = vi.fn<typeof fetch>();
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status });
-}
 
 async function stayUnauthenticated() {
   return false;
@@ -41,11 +38,11 @@ function sentBody() {
 describe('CollectivesApi', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetch(fetchMock);
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
+    restoreFetch();
     vi.restoreAllMocks();
   });
 
@@ -103,7 +100,7 @@ describe('CollectivesApi', () => {
 
   describe('createCollective', () => {
     it('sends the collective as the snake_case wire input', async () => {
-      fetchMock.mockResolvedValueOnce(jsonResponse(aCollective(), 201));
+      fetchMock.mockResolvedValueOnce(jsonResponse(aCollective(), { status: 201 }));
 
       await createCollectivesApi().createCollective({
         name: 'New Club',

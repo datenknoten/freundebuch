@@ -7,7 +7,7 @@ import FilterPanel from '$lib/shortcuts/components/FilterPanel.svelte';
 import HelpDialog from '$lib/shortcuts/components/HelpDialog.svelte';
 import HintModePanel from '$lib/shortcuts/components/HintModePanel.svelte';
 import MenuPanel from '$lib/shortcuts/components/MenuPanel.svelte';
-import ShortcutHintToast from '$lib/shortcuts/components/ShortcutHintToast.svelte';
+import ShortcutHintPanel from '$lib/shortcuts/components/ShortcutHintPanel.svelte';
 import {
   COLLECTIVE_DETAIL_ACTIONS,
   CREATION_SHORTCUTS,
@@ -146,5 +146,5 @@ const handleKeydown = $derived(
 {:else if pendingKey === 'd' && isOnCirclesPage}
   <HintModePanel title={$i18n.t('shortcuts.panels.deleteCircle')} prefix={$deleteCircleModePrefix} variant="danger" itemDescription={$i18n.t('shortcuts.items.circleDelete')} />
 {:else}
-  <ShortcutHintToast hints={shortcutHints} />
+  <ShortcutHintPanel hints={shortcutHints} />
 {/if}

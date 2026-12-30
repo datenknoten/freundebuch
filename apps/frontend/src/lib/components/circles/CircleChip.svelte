@@ -2,6 +2,7 @@
 import XMark from 'svelte-heros-v2/XMark.svelte';
 import { getAppContext } from '$lib/app-context.js';
 import { CHIP_CLASSES } from '$lib/components/ui/chip-classes.js';
+import { FOCUS_RING } from '$lib/components/ui/focus-ring.js';
 import { createI18n } from '$lib/i18n/create-i18n.js';
 import { DEFAULT_CIRCLE_COLOR } from '$lib/utils/circle-colors';
 import type { CircleResponse, CircleSummaryResponse } from '$shared';
@@ -13,15 +14,13 @@ interface Props {
   circle: CircleSummaryResponse;
   /** Size variant */
   size?: 'sm' | 'md';
-  /** Optional click handler - if provided, makes the chip clickable */
-  onclick?: () => void;
   /** Whether to show a remove button */
   removable?: boolean;
   /** Handler for remove button click */
   onremove?: () => void;
 }
 
-let { circle, size = 'sm', onclick, removable = false, onremove }: Props = $props();
+let { circle, size = 'sm', removable = false, onremove }: Props = $props();
 
 function getCirclePathParts(circleId: string, circlesMap: Map<string, CircleResponse>) {
   const parts: string[] = [];
@@ -75,7 +74,10 @@ let chipClass = $derived(
 let backgroundColor = $derived(circle.color ?? DEFAULT_CIRCLE_COLOR);
 </script>
 
-{#snippet chipContent()}
+<span
+  class="{chipClass} {textColorClass}"
+  style:background-color={backgroundColor}
+>
   <span class="truncate max-w-[150px]">
     {#if pathParts.ancestors.length > 0}
       <span class="opacity-60">{pathParts.ancestors.join(' ')}</span>{' '}
@@ -84,37 +86,13 @@ let backgroundColor = $derived(circle.color ?? DEFAULT_CIRCLE_COLOR);
   {#if removable && onremove}
     <button
       type="button"
-      class="ml-1 rounded-full p-0.5 hover:bg-black/10 transition-colors"
-      onclick={(e) => {
-        e.stopPropagation();
-        onremove?.();
-      }}
+      class="ml-1 rounded-full p-0.5 hover:bg-black/10 transition-colors {FOCUS_RING}"
+      onclick={() => onremove?.()}
       aria-label={$i18n.t('aria.removeItem', {
         name: [...pathParts.ancestors, pathParts.name].join(' '),
       })}
     >
-      <XMark class="w-3 h-3" strokeWidth="2" />
+      <XMark class="w-4 h-4" strokeWidth="2" />
     </button>
   {/if}
-{/snippet}
-
-{#if onclick}
-  <!-- When clickable, use a span wrapper with button only for remove action -->
-  <span
-    role="button"
-    tabindex="0"
-    class="{chipClass} {textColorClass} transition-opacity hover:opacity-80 cursor-pointer"
-    style:background-color={backgroundColor}
-    onclick={onclick}
-    onkeydown={(e) => e.key === 'Enter' && onclick?.()}
-  >
-    {@render chipContent()}
-  </span>
-{:else}
-  <span
-    class="{chipClass} {textColorClass}"
-    style:background-color={backgroundColor}
-  >
-    {@render chipContent()}
-  </span>
-{/if}
+</span>

@@ -2,6 +2,7 @@
 import SubresourceRow from '$lib/components/friends/subresources/SubresourceRow.svelte';
 import { CHIP_CLASSES } from '$lib/components/ui/chip-classes.js';
 import { createI18n } from '$lib/i18n/create-i18n.js';
+import { formatLocalDate } from '$lib/i18n/format-date.js';
 import type { ProfessionalHistoryResponse } from '$shared';
 
 interface Props {
@@ -17,11 +18,10 @@ const i18n = createI18n();
 
 /**
  * Month names come from Intl rather than a hard-coded table, so a German UI reads
- * "Mai 2019" instead of "May 2019". `undefined` defers to the runtime locale, matching
- * the sibling rows (and the `withDefaultLocale` test helper).
+ * "Mai 2019" instead of "May 2019".
  */
 function formatMonthYear(month: number, year: number) {
-  return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString(undefined, {
+  return formatLocalDate(new Date(Date.UTC(year, month - 1, 1)), {
     month: 'short',
     year: 'numeric',
     timeZone: 'UTC',

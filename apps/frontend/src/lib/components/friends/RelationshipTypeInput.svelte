@@ -3,6 +3,7 @@ import { onMount } from 'svelte';
 import ChevronDown from 'svelte-heros-v2/ChevronDown.svelte';
 import MagnifyingGlass from 'svelte-heros-v2/MagnifyingGlass.svelte';
 import { CHIP_CLASSES } from '$lib/components/ui/chip-classes.js';
+import { FOCUS_RING } from '$lib/components/ui/focus-ring.js';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
 import { createI18n } from '$lib/i18n/create-i18n.js';
@@ -194,7 +195,7 @@ function handleButtonKeydown(e: KeyboardEvent) {
         {disabled}
         class="{FORM_CLASSES.inputSm} flex items-center justify-between text-left {disabled
           ? 'opacity-50 cursor-not-allowed bg-gray-50'
-          : 'bg-white cursor-pointer hover:border-gray-400'}"
+          : 'bg-white cursor-pointer hover:border-gray-400'} {FOCUS_RING}"
       >
         <div class="flex items-center gap-2">
           {#each allTypes.filter((t) => t.id === value) as type}
@@ -249,7 +250,7 @@ function handleButtonKeydown(e: KeyboardEvent) {
           <button
             type="button"
             onclick={() => selectType(type)}
-            class="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-50 transition-colors {highlightedIndex === index ? 'bg-gray-100' : ''}"
+            class="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-50 transition-colors {highlightedIndex === index ? 'bg-gray-100' : ''} {FOCUS_RING}"
           >
             <span
               class="{CHIP_CLASSES.base} {RELATIONSHIP_CATEGORY_STYLE[type.category]

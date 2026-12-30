@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import type { Logger } from 'pino';
 import { derived, writable } from 'svelte/store';
 import type { UserPreferences, UserResponse, UserWithPreferencesResponse } from '$shared';
@@ -112,11 +113,11 @@ export class AuthStore {
         name: email.split('@')[0] ?? '',
       });
       if (result.error !== null) {
-        throw new AuthError(result.error.message ?? 'Registration failed');
+        throw new AuthError(result.error.message ?? i18next.t('auth.register.error.generic'));
       }
       return await this.signedIn();
     } catch (error) {
-      this.fail(error, 'Registration failed');
+      this.fail(error, i18next.t('auth.register.error.generic'));
       throw error;
     }
   }
@@ -129,11 +130,11 @@ export class AuthStore {
         if (isInvalidOAuthSignature(result.error) === true) {
           throw new OAuthLinkExpiredError();
         }
-        throw new AuthError(result.error.message ?? 'Login failed');
+        throw new AuthError(result.error.message ?? i18next.t('auth.login.error.generic'));
       }
       return await this.signedIn();
     } catch (error) {
-      this.fail(error, 'Login failed');
+      this.fail(error, i18next.t('auth.login.error.generic'));
       throw error;
     }
   }
@@ -146,7 +147,7 @@ export class AuthStore {
       this.session.abandonSessionExpired();
       this.state.set(INITIAL_STATE);
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Logout failed';
+      const message = error instanceof Error ? error.message : i18next.t('auth.logoutFailed');
       this.state.update((state) => ({ ...state, isLoading: false, error: message }));
       throw error;
     }

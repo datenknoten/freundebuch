@@ -32,6 +32,10 @@
     {
       "path": "./biome-plugins/no-iso-date-slice.grit",
       "includes": ["**/apps/*/src/**", "**/packages/*/src/**"]
+    },
+    {
+      "path": "./biome-plugins/no-fetch-stub.grit",
+      "includes": ["**/apps/frontend/src/**/*.test.ts", "!**/apps/frontend/src/lib/test/**"]
     }
   ],
   "files": {
@@ -133,6 +137,59 @@
                   }
                 ]
               }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/frontend/src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "svelte-heros-v2": "Import each icon module: svelte-heros-v2/<Name>.svelte."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/frontend/src/**/*.test.ts", "!apps/frontend/src/lib/test/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "svelte-heros-v2": "Import each icon module: svelte-heros-v2/<Name>.svelte.",
+                  "@testing-library/svelte": "Import from $lib/test/render.js."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "apps/frontend/src/**",
+        "!apps/frontend/src/lib/api/**",
+        "!apps/frontend/src/hooks.server.ts",
+        "!apps/frontend/src/lib/**/instance-probe.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": { "deniedGlobals": { "fetch": "Call the API through $lib/api/." } }
             }
           }
         }

@@ -445,7 +445,7 @@ async function findDefaultRoleId(collectiveId: string) {
         </div>
       {:else if isEditing}
         <div class="absolute inset-0 bg-black/0 group-hover:bg-black/40 rounded-full flex items-center justify-center transition-colors">
-          <Camera class="w-8 h-8 text-white opacity-0 group-hover:opacity-100 transition-opacity" strokeWidth="2" />
+          <Camera class="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity" strokeWidth="2" />
         </div>
       {/if}
     </button>
@@ -455,7 +455,7 @@ async function findDefaultRoleId(collectiveId: string) {
         type="button"
         onclick={() => (isConfirmingPhotoRemoval = true)}
         disabled={isLoading || isUploadingPhoto}
-        class="text-sm text-red-600 hover:text-red-700 font-body disabled:opacity-50"
+        class="text-sm text-red-600 hover:text-red-700 font-body disabled:opacity-50 {FOCUS_RING}"
       >
         {$i18n.t('friendForm.photo.remove')}
       </button>

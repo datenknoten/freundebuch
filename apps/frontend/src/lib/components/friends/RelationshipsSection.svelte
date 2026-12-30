@@ -213,7 +213,7 @@ onMount(listenForAddShortcut);
       {@const rels = groupedRelationships[category]}
       {#if rels.length > 0}
         <div class="space-y-2">
-          <h4 class="text-sm font-body font-semibold {RELATIONSHIP_CATEGORY_STYLE[category].textColor}">
+          <h4 class="{HEADING_CLASSES.group} {RELATIONSHIP_CATEGORY_STYLE[category].textColor}">
             {$i18n.t(RELATIONSHIP_CATEGORY_STYLE[category].labelKey)}
           </h4>
 

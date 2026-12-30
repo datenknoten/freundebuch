@@ -1,12 +1,13 @@
 import { createRootLogger } from '@datenknoten/kit/logger';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { jsonResponse, restoreFetch, stubFetch } from '$lib/test/fetch-mock.js';
 import { resetInstanceProbe } from '../instance-probe.js';
 import { InstanceStore } from './instance.js';
 
 vi.mock('$app/environment', () => ({ browser: true }));
 
-const fetchMock = vi.fn<typeof fetch>();
+const fetchMock = vi.fn<typeof globalThis.fetch>();
 
 const READINESS = {
   status: 'ready',
@@ -36,18 +37,18 @@ describe('InstanceStore', () => {
     vi.clearAllMocks();
     // The probe is shared by the whole module, not by one store.
     resetInstanceProbe();
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetch(fetchMock);
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
+    restoreFetch();
     vi.restoreAllMocks();
   });
 
   describe('signupEnabled', () => {
     it('publishes the flag of the readiness probe, also from a 503', async () => {
       fetchMock.mockResolvedValueOnce(
-        new Response(JSON.stringify({ ...READINESS, status: 'not_ready' }), { status: 503 }),
+        jsonResponse({ ...READINESS, status: 'not_ready' }, { status: 503 }),
       );
 
       await expect(settled(createStore(), 'signupEnabled')).resolves.toBe(false);
@@ -80,9 +81,7 @@ describe('InstanceStore', () => {
 
   describe('demoMode', () => {
     it('publishes the flag of the readiness probe', async () => {
-      fetchMock.mockResolvedValueOnce(
-        new Response(JSON.stringify({ ...READINESS, demoMode: true })),
-      );
+      fetchMock.mockResolvedValueOnce(jsonResponse({ ...READINESS, demoMode: true }));
 
       await expect(settled(createStore(), 'demoMode')).resolves.toBe(true);
     });
@@ -91,14 +90,14 @@ describe('InstanceStore', () => {
   describe('sentryEnabled', () => {
     it('is on when the probe reports a DSN', async () => {
       fetchMock.mockResolvedValueOnce(
-        new Response(JSON.stringify({ ...READINESS, sentryDsn: 'https://key@sentry.test/1' })),
+        jsonResponse({ ...READINESS, sentryDsn: 'https://key@sentry.test/1' }),
       );
 
       await expect(settled(createStore(), 'sentryEnabled')).resolves.toBe(true);
     });
 
     it('stays off without a DSN', async () => {
-      fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(READINESS)));
+      fetchMock.mockResolvedValueOnce(jsonResponse(READINESS));
 
       await expect(settled(createStore(), 'sentryEnabled')).resolves.toBe(false);
     });
@@ -107,7 +106,7 @@ describe('InstanceStore', () => {
   describe('load', () => {
     it('resolves the DSN of the probe', async () => {
       fetchMock.mockResolvedValueOnce(
-        new Response(JSON.stringify({ ...READINESS, sentryDsn: 'https://key@sentry.test/1' })),
+        jsonResponse({ ...READINESS, sentryDsn: 'https://key@sentry.test/1' }),
       );
 
       await expect(createStore().load()).resolves.toMatchObject({
@@ -116,7 +115,7 @@ describe('InstanceStore', () => {
     });
 
     it('keeps sign-up open and the rest off when the probe answers a malformed body', async () => {
-      fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ signupEnabled: 'no' })));
+      fetchMock.mockResolvedValueOnce(jsonResponse({ signupEnabled: 'no' }));
 
       await expect(createStore().load()).resolves.toEqual({
         signupEnabled: true,
@@ -126,9 +125,7 @@ describe('InstanceStore', () => {
     });
 
     it('probes once for every readable of the page', async () => {
-      fetchMock.mockResolvedValueOnce(
-        new Response(JSON.stringify({ ...READINESS, demoMode: true })),
-      );
+      fetchMock.mockResolvedValueOnce(jsonResponse({ ...READINESS, demoMode: true }));
       const store = createStore();
 
       await expect(settled(store, 'signupEnabled')).resolves.toBe(false);
@@ -141,8 +138,8 @@ describe('InstanceStore', () => {
   describe('refresh', () => {
     it('asks the backend again and publishes the new answer', async () => {
       fetchMock
-        .mockResolvedValueOnce(new Response(JSON.stringify({ ...READINESS, signupEnabled: true })))
-        .mockResolvedValueOnce(new Response(JSON.stringify(READINESS)));
+        .mockResolvedValueOnce(jsonResponse({ ...READINESS, signupEnabled: true }))
+        .mockResolvedValueOnce(jsonResponse(READINESS));
       const store = createStore();
       const unsubscribe = store.signupEnabled.subscribe(() => undefined);
       await store.load();

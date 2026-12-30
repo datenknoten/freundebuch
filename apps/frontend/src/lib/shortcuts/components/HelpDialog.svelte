@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { Snippet } from 'svelte';
 import { CODE_CLASSES } from '$lib/components/ui/code-classes.js';
+import { HEADING_CLASSES } from '$lib/components/ui/heading-classes.js';
 import Modal from '$lib/components/ui/Modal.svelte';
 import { createI18n } from '$lib/i18n/create-i18n.js';
 import {
@@ -45,7 +46,7 @@ const pickMany = ['o', 'a-z', '1-9'];
 
 {#snippet group(title: string, rows: Snippet)}
   <div>
-    <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">{title}</h3>
+    <h3 class="{HEADING_CLASSES.label} mb-3">{title}</h3>
     <div class="space-y-2">{@render rows()}</div>
   </div>
 {/snippet}

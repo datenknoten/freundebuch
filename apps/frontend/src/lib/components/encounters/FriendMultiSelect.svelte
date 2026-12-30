@@ -3,6 +3,7 @@ import MagnifyingGlass from 'svelte-heros-v2/MagnifyingGlass.svelte';
 import XMark from 'svelte-heros-v2/XMark.svelte';
 import { getAppContext } from '$lib/app-context.js';
 import FriendAvatar from '$lib/components/friends/FriendAvatar.svelte';
+import { FOCUS_RING } from '$lib/components/ui/focus-ring.js';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
 import Spinner from '$lib/components/ui/Spinner.svelte';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
@@ -20,13 +21,7 @@ interface Props {
   onChange?: (friends: FriendSearchResultResponse[]) => void;
 }
 
-let {
-  selectedFriends = [],
-  placeholder = 'Search and add friends...',
-  limit = 10,
-  disabled = false,
-  onChange,
-}: Props = $props();
+let { selectedFriends = [], placeholder, limit = 10, disabled = false, onChange }: Props = $props();
 
 let query = $state('');
 let results = $state<FriendSearchResultResponse[]>([]);
@@ -161,7 +156,7 @@ function handleFocus() {
             type="button"
             onclick={() => removeFriend(friend.id)}
             {disabled}
-            class="text-forest hover:text-forest-dark transition-colors disabled:opacity-50"
+            class="text-forest hover:text-forest-dark transition-colors disabled:opacity-50 {FOCUS_RING}"
             aria-label={$i18n.t('aria.removeItem', { name: friend.displayName })}
           >
             <XMark class="w-4 h-4" strokeWidth="2" />
@@ -182,7 +177,7 @@ function handleFocus() {
         onkeydown={handleKeydown}
         onblur={handleBlur}
         onfocus={handleFocus}
-        {placeholder}
+        placeholder={placeholder ?? $i18n.t('encounters.form.friendsPlaceholder')}
         {disabled}
         class="{FORM_CLASSES.inputSm} pr-10"
         autocomplete="off"
@@ -217,7 +212,7 @@ function handleFocus() {
             <button
               type="button"
               onclick={() => addFriend(friend)}
-              class="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-50 transition-colors {highlightedIndex === index ? 'bg-gray-100' : ''}"
+              class="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-50 transition-colors {highlightedIndex === index ? 'bg-gray-100' : ''} {FOCUS_RING}"
             >
               <FriendAvatar
                 displayName={friend.displayName}

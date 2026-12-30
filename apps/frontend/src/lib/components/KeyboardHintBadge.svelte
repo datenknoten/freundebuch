@@ -1,4 +1,5 @@
 <script lang="ts">
+import { CODE_CLASSES } from '$lib/components/ui/code-classes.js';
 import { getKeyboardHint } from '$lib/utils/keyboard-hint.js';
 
 interface Props {
@@ -41,7 +42,7 @@ let shouldShow = $derived.by(isHintVisible);
 
 {#if shouldShow}
   <div
-    class="absolute px-1 rounded-full flex items-center justify-center text-xs font-mono font-bold shadow-md z-(--z-popover) {positionClasses[
+    class="{CODE_CLASSES.kbdBadge} absolute z-(--z-popover) {positionClasses[
       variant
     ]} {toneClasses[tone]}"
   >

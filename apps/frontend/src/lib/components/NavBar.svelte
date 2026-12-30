@@ -98,7 +98,7 @@ function isActive(href: string) {
 }
 
 const drawerLink =
-  'flex items-center gap-2 px-3 py-2 rounded-md font-body font-medium transition-colors';
+  'flex items-center gap-2 px-3 py-2 rounded-lg font-body font-medium transition-colors';
 
 function drawerLinkClass(href: string) {
   return isActive(href) === true
@@ -261,7 +261,7 @@ $effect(focusOpenDrawer);
         </div>
         <button
           onclick={handleLogout}
-          class="w-full flex items-center gap-2 px-3 py-2 rounded-md text-gray-700 hover:bg-gray-100 hover:text-forest font-body font-medium transition-colors"
+          class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-gray-700 hover:bg-gray-100 hover:text-forest font-body font-medium transition-colors {FOCUS_RING}"
         >
           <ArrowRightOnRectangle class="w-5 h-5" strokeWidth="2" />
           {$i18n.t('nav.logout')}
@@ -293,7 +293,7 @@ $effect(focusOpenDrawer);
       <div class="flex items-center h-(--nav-h) gap-4">
         <!-- Mobile: Hamburger menu button -->
         <button
-          class="sm:hidden p-2 rounded-md text-gray-700 hover:bg-gray-100 transition-colors {FOCUS_RING}"
+          class="sm:hidden p-2 rounded-lg text-gray-700 hover:bg-gray-100 transition-colors {FOCUS_RING}"
           onclick={() => isMobileMenuOpen = !isMobileMenuOpen}
           aria-label={$i18n.t('aria.toggleMenu')}
           aria-expanded={isMobileMenuOpen}
@@ -320,7 +320,7 @@ $effect(focusOpenDrawer);
         <!-- Mobile: Search button (authenticated) or spacer -->
         {#if $isAuthenticated && $currentUser}
           <button
-            class="sm:hidden p-2 rounded-md text-gray-700 hover:bg-gray-100 transition-colors {FOCUS_RING}"
+            class="sm:hidden p-2 rounded-lg text-gray-700 hover:bg-gray-100 transition-colors {FOCUS_RING}"
             onclick={() => search.open()}
             aria-label={$i18n.t('aria.search')}
             data-shortcut="/"
@@ -337,7 +337,7 @@ $effect(focusOpenDrawer);
           <div class="hidden sm:flex flex-1 justify-center px-4">
             <button
               onclick={() => search.open()}
-              class="w-full max-w-md flex items-center gap-3 px-4 py-2 text-gray-400 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-lg transition-colors cursor-text"
+              class="w-full max-w-md flex items-center gap-3 px-4 py-2 text-gray-400 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-lg transition-colors cursor-text {FOCUS_RING}"
               title="{$i18n.t('common.search')} ({isMac ? 'Cmd' : 'Ctrl'}+K)"
               data-shortcut="/"
               data-shortcut-label="shortcuts.help.focusSearch"

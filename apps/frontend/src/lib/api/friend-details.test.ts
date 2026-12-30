@@ -1,15 +1,12 @@
 import { ValidationError } from '@datenknoten/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestApiClient } from '$lib/test/api-test-client.js';
+import { jsonResponse, restoreFetch, stubFetch } from '$lib/test/fetch-mock.js';
 import { aPhone } from '$lib/test/fixtures.js';
 import { itemAt } from '$lib/test/item-at.js';
 import { FriendDetailsApi } from './friend-details.js';
 
 const fetchMock = vi.fn<typeof fetch>();
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status });
-}
 
 function sentRequest() {
   const [url, init] = itemAt(fetchMock.mock.calls, 0);
@@ -27,18 +24,18 @@ function createFriendDetailsApi() {
 describe('FriendDetailsApi', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetch(fetchMock);
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
+    restoreFetch();
     vi.restoreAllMocks();
   });
 
   describe('addPhone', () => {
     it('returns the created phone', async () => {
       const phone = aPhone({ phoneNumber: '+49 30 1234567' });
-      fetchMock.mockResolvedValueOnce(jsonResponse(phone, 201));
+      fetchMock.mockResolvedValueOnce(jsonResponse(phone, { status: 201 }));
 
       await expect(
         createFriendDetailsApi().addPhone('f-1', {
@@ -49,7 +46,7 @@ describe('FriendDetailsApi', () => {
     });
 
     it('sends the phone as the snake_case wire input', async () => {
-      fetchMock.mockResolvedValueOnce(jsonResponse(aPhone(), 201));
+      fetchMock.mockResolvedValueOnce(jsonResponse(aPhone(), { status: 201 }));
 
       await createFriendDetailsApi().addPhone('f-1', {
         phoneNumber: '+49 30 1234567',
@@ -67,7 +64,7 @@ describe('FriendDetailsApi', () => {
     });
 
     it('throws ValidationError when the phone lacks its number', async () => {
-      fetchMock.mockResolvedValueOnce(jsonResponse({ id: 'p-1' }, 201));
+      fetchMock.mockResolvedValueOnce(jsonResponse({ id: 'p-1' }, { status: 201 }));
 
       await expect(
         createFriendDetailsApi().addPhone('f-1', {
@@ -80,7 +77,7 @@ describe('FriendDetailsApi', () => {
 
   describe('addProfessionalHistory', () => {
     it('sends the employment as the snake_case wire input', async () => {
-      fetchMock.mockResolvedValueOnce(jsonResponse({}, 201));
+      fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 201 }));
 
       await createFriendDetailsApi()
         .addProfessionalHistory('f-1', {
@@ -106,7 +103,7 @@ describe('FriendDetailsApi', () => {
 
   describe('addRelationship', () => {
     it('sends the related friend and type as snake_case', async () => {
-      fetchMock.mockResolvedValueOnce(jsonResponse({}, 201));
+      fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 201 }));
 
       await createFriendDetailsApi()
         .addRelationship('f-1', { relatedFriendId: 'f-2', relationshipTypeId: 'sibling' })

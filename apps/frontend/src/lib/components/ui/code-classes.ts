@@ -6,4 +6,7 @@ export const CODE_CLASSES = {
   kbd: 'px-1.5 py-0.5 bg-gray-100 border border-gray-300 rounded text-xs font-mono text-gray-600',
   /** The same key cap for a destructive chord (the "clear filters" x). */
   kbdDanger: 'px-1.5 py-0.5 bg-red-50 border border-red-200 rounded text-xs font-mono text-red-600',
+  /** Floating key cap over the element it triggers; the caller adds colour and position. */
+  kbdBadge:
+    'px-1 rounded-full flex items-center justify-center text-xs font-mono font-bold shadow-md',
 } as const;

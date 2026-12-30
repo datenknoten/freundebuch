@@ -1,15 +1,12 @@
 import { ValidationError } from '@datenknoten/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestApiClient } from '$lib/test/api-test-client.js';
+import { jsonResponse, restoreFetch, stubFetch } from '$lib/test/fetch-mock.js';
 import { aFriendNote } from '$lib/test/fixtures.js';
 import { itemAt } from '$lib/test/item-at.js';
 import { FriendNotesApi } from './friend-notes.js';
 
 const fetchMock = vi.fn<typeof fetch>();
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status });
-}
 
 function sentRequest() {
   const [url, init] = itemAt(fetchMock.mock.calls, 0);
@@ -27,11 +24,11 @@ function createFriendNotesApi() {
 describe('FriendNotesApi', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetch(fetchMock);
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
+    restoreFetch();
     vi.restoreAllMocks();
   });
 

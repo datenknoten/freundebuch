@@ -1,7 +1,8 @@
 import { parseWith } from '@datenknoten/kit/schema';
 import type { Type } from 'arktype';
+import i18next from 'i18next';
 import type { Logger } from 'pino';
-import { type ErrorResponse, ErrorResponseSchema } from '$shared';
+import { ErrorResponseSchema } from '$shared';
 import { ApiError } from './api-error.js';
 
 export interface ApiClientOptions {
@@ -13,7 +14,6 @@ export interface ApiClientOptions {
 
 const NO_CONTENT_STATUS = 204;
 const UNAUTHORIZED_STATUS = 401;
-const UNKNOWN_ERROR_BODY: ErrorResponse = { error: 'An unknown error occurred' };
 
 function buildHeaders(init: RequestInit) {
   const headers = new Headers(init.headers);
@@ -85,7 +85,7 @@ export class ApiClient {
       return parseWith(ErrorResponseSchema, await response.json());
     } catch (err) {
       this.logger.warn({ err, status: response.status }, 'Unreadable API error body');
-      return UNKNOWN_ERROR_BODY;
+      return { error: i18next.t('errors.generic') };
     }
   }
 }

@@ -1,6 +1,7 @@
 import { get, readable } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import NavBar from '$lib/components/NavBar.svelte';
+import { jsonResponse, restoreFetch, stubFetch } from '$lib/test/fetch-mock.js';
 import { itemAt } from '$lib/test/item-at.js';
 import { cleanup, fireEvent, screen } from '$lib/test/render.js';
 import { renderWithContext } from '$lib/test/render-with-context.js';
@@ -23,7 +24,7 @@ function renderNavBar() {
 
 beforeEach(async () => {
   vi.clearAllMocks();
-  vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(new Response('{}')));
+  stubFetch(() => jsonResponse({}));
   vi.spyOn(context.api.auth, 'getUserWithPreferences').mockResolvedValue({
     user: { externalId: 'u-1', email: 'someone@example.org', hasCompletedOnboarding: true },
     preferences: {},
@@ -33,7 +34,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   cleanup();
-  vi.unstubAllGlobals();
+  restoreFetch();
   vi.restoreAllMocks();
 });
 

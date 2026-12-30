@@ -4,6 +4,7 @@ import SubresourceRow from '$lib/components/friends/subresources/SubresourceRow.
 import { CHIP_CLASSES } from '$lib/components/ui/chip-classes.js';
 import MarkdownView from '$lib/editor/MarkdownView.svelte';
 import { createI18n } from '$lib/i18n/create-i18n.js';
+import { formatLocalDate } from '$lib/i18n/format-date.js';
 import type { FriendNoteResponse } from '$shared';
 
 interface Props {
@@ -20,7 +21,7 @@ const i18n = createI18n();
 const isSuperseded = $derived(note.supersededByNoteId !== null);
 
 const createdLabel = $derived(
-  new Date(note.createdAt).toLocaleDateString(undefined, {
+  formatLocalDate(note.createdAt, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',

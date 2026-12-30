@@ -8,6 +8,7 @@ import EmptyState from '$lib/components/ui/EmptyState.svelte';
 import { HEADING_CLASSES } from '$lib/components/ui/heading-classes.js';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
 import { createI18n } from '$lib/i18n/create-i18n.js';
+import { formatLocalDate } from '$lib/i18n/format-date.js';
 import type { DateType, UpcomingDateResponse } from '$shared';
 
 const i18n = createI18n();
@@ -44,8 +45,7 @@ function formatDateType(type: DateType) {
 
 function formatDate(dateValue: string) {
   try {
-    const d = new Date(dateValue);
-    return d.toLocaleDateString(undefined, {
+    return formatLocalDate(dateValue, {
       month: 'short',
       day: 'numeric',
     });

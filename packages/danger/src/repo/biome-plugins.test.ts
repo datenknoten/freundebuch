@@ -22,8 +22,8 @@ import { REPO_ROOT } from './repo-root';
 
 const FIXTURES = `${REPO_ROOT}packages/danger/src/repo/fixtures/biome-plugins`;
 
-/** A path inside the scope of each plugin, and its message. */
-const PLUGINS: Record<string, { path: string; message: string }> = {
+/** A folder inside the scope of each plugin, the file suffix it needs, and its message. */
+const PLUGINS: Record<string, { path: string; message: string; suffix?: string }> = {
   'no-raw-error': {
     path: 'apps/backend/src/services',
     message: 'Throw a typed error that extends the @datenknoten/kit hierarchy',
@@ -52,6 +52,11 @@ const PLUGINS: Record<string, { path: string; message: string }> = {
     path: 'apps/frontend/src/lib',
     message: 'use formatDateOnly',
   },
+  'no-fetch-stub': {
+    path: 'apps/frontend/src/lib/api',
+    suffix: '.test.ts',
+    message: 'Use stubFetch/jsonResponse from $lib/test/fetch-mock.js.',
+  },
   'explicit-conditions': {
     path: 'apps/backend/src/services',
     message: 'M10: compare explicitly',
@@ -64,8 +69,8 @@ const REPO_PLUGINS = readdirSync(`${REPO_ROOT}biome-plugins`).map((file) =>
 
 let mirror = '';
 
-function lintFixture(plugin: string, kind: 'bad' | 'good', folder: string) {
-  const path = join(folder, `${plugin}-${kind}.ts`);
+function lintFixture(plugin: string, kind: 'bad' | 'good', folder: string, suffix = '.ts') {
+  const path = join(folder, `${plugin}-${kind}${suffix}`);
   mkdirSync(join(mirror, dirname(path)), { recursive: true });
   cpSync(`${FIXTURES}/${plugin}.${kind}.ts.txt`, join(mirror, path));
   const result = spawnSync('npx', ['biome', 'lint', '--vcs-enabled=false', path], {
@@ -93,16 +98,16 @@ describe('the Biome plugins', () => {
     expect(existsSync(`${FIXTURES}/${plugin}.good.ts.txt`)).toBe(true);
   });
 
-  describe.each(Object.entries(PLUGINS))('%s', (plugin, { path, message }) => {
+  describe.each(Object.entries(PLUGINS))('%s', (plugin, { path, message, suffix }) => {
     it('reports the bad fixture', () => {
-      const result = lintFixture(plugin, 'bad', path);
+      const result = lintFixture(plugin, 'bad', path, suffix);
 
       expect(result.output).toContain(message);
       expect(result.status).not.toBe(0);
     });
 
     it('accepts the good fixture', () => {
-      const result = lintFixture(plugin, 'good', path);
+      const result = lintFixture(plugin, 'good', path, suffix);
 
       expect(result.output).not.toContain(message);
       expect(result.status, result.output).toBe(0);

@@ -1,6 +1,7 @@
 import { ValidationError } from '@datenknoten/kit';
 import { createRootLogger } from '@datenknoten/kit/logger';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { jsonResponse, restoreFetch, stubFetch } from '$lib/test/fetch-mock.js';
 import { itemAt } from '$lib/test/item-at.js';
 import { ApiClient } from './api-client.js';
 import { AppPasswordsApi } from './app-passwords.js';
@@ -13,10 +14,6 @@ const AN_APP_PASSWORD = {
 };
 
 const fetchMock = vi.fn<typeof fetch>();
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status });
-}
 
 async function stayUnauthenticated() {
   return false;
@@ -37,11 +34,11 @@ function sentRequest() {
 describe('AppPasswordsApi', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetch(fetchMock);
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
+    restoreFetch();
     vi.restoreAllMocks();
   });
 
@@ -66,7 +63,7 @@ describe('AppPasswordsApi', () => {
   describe('createAppPassword', () => {
     it('sends the name and returns the one-time password', async () => {
       const created = { ...AN_APP_PASSWORD, password: 'abcd-1234', passwordPrefix: 'abcd1234' };
-      fetchMock.mockResolvedValueOnce(jsonResponse(created, 201));
+      fetchMock.mockResolvedValueOnce(jsonResponse(created, { status: 201 }));
 
       const result = await new AppPasswordsApi({ client: createClient() }).createAppPassword(
         'Phone',
@@ -77,7 +74,7 @@ describe('AppPasswordsApi', () => {
     });
 
     it('throws ValidationError when the response lacks the password', async () => {
-      fetchMock.mockResolvedValueOnce(jsonResponse(AN_APP_PASSWORD, 201));
+      fetchMock.mockResolvedValueOnce(jsonResponse(AN_APP_PASSWORD, { status: 201 }));
 
       await expect(
         new AppPasswordsApi({ client: createClient() }).createAppPassword('Phone'),

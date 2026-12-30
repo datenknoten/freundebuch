@@ -4,9 +4,12 @@ import Funnel from 'svelte-heros-v2/Funnel.svelte';
 import { getAppContext } from '$lib/app-context.js';
 import CircleChip from '$lib/components/circles/CircleChip.svelte';
 import Button from '$lib/components/ui/Button.svelte';
+import { CHIP_CLASSES } from '$lib/components/ui/chip-classes.js';
 import { CODE_CLASSES } from '$lib/components/ui/code-classes.js';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
+import { HEADING_CLASSES } from '$lib/components/ui/heading-classes.js';
 import Modal from '$lib/components/ui/Modal.svelte';
+import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
 import { createI18n } from '$lib/i18n/create-i18n.js';
 import { FILTER_CATEGORY_LABELS } from '$lib/shortcuts/config.js';
 import { getKeyboardHint } from '$lib/utils/keyboard-hint.js';
@@ -254,7 +257,7 @@ function handleWindowKeydown(e: KeyboardEvent) {
     {/if}
     <span>{$i18n.t('search.filtersTitle')}</span>
     {#if activeCount > 0}
-      <span class="bg-forest text-white text-xs rounded-full px-1.5 min-w-[1.25rem] text-center">
+      <span class="{CHIP_CLASSES.base} {CHIP_CLASSES.forest} justify-center min-w-[1.25rem]">
         {activeCount}
       </span>
     {/if}
@@ -268,7 +271,7 @@ function handleWindowKeydown(e: KeyboardEvent) {
         <!-- Location Facets -->
         {#if facets && facets.location.length > 0}
           <div class="mb-4" bind:this={locationSectionRef}>
-            <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+            <h4 class="{HEADING_CLASSES.label} mb-2">
               {$i18n.t('facets.sections.location')}
             </h4>
             {#each facets.location as group}
@@ -302,7 +305,7 @@ function handleWindowKeydown(e: KeyboardEvent) {
         <!-- Professional Facets -->
         {#if facets && facets.professional.length > 0}
           <div class="mb-4 pt-2 border-t border-gray-100" bind:this={professionalSectionRef}>
-            <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+            <h4 class="{HEADING_CLASSES.label} mb-2">
               {$i18n.t('facets.sections.professional')}
             </h4>
             {#each facets.professional as group}
@@ -336,7 +339,7 @@ function handleWindowKeydown(e: KeyboardEvent) {
         <!-- Relationship Facets -->
         {#if facets && facets.relationship.length > 0}
           <div class="pt-2 border-t border-gray-100 mb-4" bind:this={relationshipSectionRef}>
-            <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+            <h4 class="{HEADING_CLASSES.label} mb-2">
               {$i18n.t('facets.sections.relationship')}
             </h4>
             {#each facets.relationship as group}
@@ -368,7 +371,7 @@ function handleWindowKeydown(e: KeyboardEvent) {
         {#if circlesWithMembers.length > 0}
           {@const isKeyboardCategory = $filterModeCategory === 'circles'}
           <div class="pt-2 border-t border-gray-100" bind:this={circlesSectionRef}>
-            <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+            <h4 class="{HEADING_CLASSES.label} mb-2">
               {$i18n.t('facets.sections.circles')}
             </h4>
             <div class="space-y-1" class:bg-amber-50={isKeyboardCategory} class:rounded={isKeyboardCategory} class:p-2={isKeyboardCategory}>
@@ -385,7 +388,7 @@ function handleWindowKeydown(e: KeyboardEvent) {
                   onchange={() => toggleFilter('circles', 'no-circle')}
                   class={FORM_CLASSES.checkbox}
                 />
-                <span class="flex-1 italic text-gray-500">No Circle</span>
+                <span class="flex-1 italic text-gray-500">{$i18n.t('facets.noCircle')}</span>
               </label>
               {#each circlesWithMembers.slice(0, 26) as circle, i}
                 <label
@@ -417,12 +420,12 @@ function handleWindowKeydown(e: KeyboardEvent) {
   <!-- Regular dropdown for non-keyboard mode -->
   {#if isOpen && hasFacets && !$isFilterModeActive}
     <div
-      class="absolute left-0 top-full mt-2 w-72 bg-white rounded-lg shadow-xl border border-gray-200 z-(--z-popover) p-4 max-h-80 overflow-y-auto"
+      class="{SURFACE_CLASSES.flyout} absolute left-0 top-full mt-2 w-72 z-(--z-popover) p-4 max-h-80 overflow-y-auto"
     >
       <!-- Location Facets -->
       {#if facets && facets.location.length > 0}
         <div class="mb-4">
-          <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+          <h4 class="{HEADING_CLASSES.label} mb-2">
             {$i18n.t('facets.sections.location')}
           </h4>
           {#each facets.location as group}
@@ -453,7 +456,7 @@ function handleWindowKeydown(e: KeyboardEvent) {
       <!-- Professional Facets -->
       {#if facets && facets.professional.length > 0}
         <div class="mb-4 pt-2 border-t border-gray-100">
-          <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+          <h4 class="{HEADING_CLASSES.label} mb-2">
             {$i18n.t('facets.sections.professional')}
           </h4>
           {#each facets.professional as group}
@@ -484,7 +487,7 @@ function handleWindowKeydown(e: KeyboardEvent) {
       <!-- Relationship Facets -->
       {#if facets && facets.relationship.length > 0}
         <div class="pt-2 border-t border-gray-100">
-          <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+          <h4 class="{HEADING_CLASSES.label} mb-2">
             {$i18n.t('facets.sections.relationship')}
           </h4>
           {#each facets.relationship as group}
@@ -512,7 +515,7 @@ function handleWindowKeydown(e: KeyboardEvent) {
       <!-- Circles Facets -->
       {#if circlesWithMembers.length > 0}
         <div class="pt-2 border-t border-gray-100">
-          <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+          <h4 class="{HEADING_CLASSES.label} mb-2">
             {$i18n.t('facets.sections.circles')}
           </h4>
           <div class="space-y-1">
@@ -527,7 +530,7 @@ function handleWindowKeydown(e: KeyboardEvent) {
                 onchange={() => toggleFilter('circles', 'no-circle')}
                 class={FORM_CLASSES.checkbox}
               />
-              <span class="flex-1 italic text-gray-500">No Circle</span>
+              <span class="flex-1 italic text-gray-500">{$i18n.t('facets.noCircle')}</span>
             </label>
             {#each circlesWithMembers.slice(0, 8) as circle, i}
               <label

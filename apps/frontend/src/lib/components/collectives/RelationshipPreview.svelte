@@ -1,6 +1,7 @@
 <script lang="ts">
 import ArrowRight from 'svelte-heros-v2/ArrowRight.svelte';
 import FriendAvatar from '$lib/components/friends/FriendAvatar.svelte';
+import { CHIP_CLASSES } from '$lib/components/ui/chip-classes.js';
 import { createI18n } from '$lib/i18n/create-i18n.js';
 import type { RelationshipPreviewResponse } from '$shared';
 
@@ -41,7 +42,7 @@ let existingRelationships = $derived(preview.relationships.filter((r) => r.alrea
 
             <ArrowRight class="w-4 h-4 text-gray-400 flex-shrink-0" strokeWidth="2" />
 
-            <span class="font-body text-green-700 font-medium text-xs bg-green-100 px-2 py-0.5 rounded flex-shrink-0">
+            <span class="{CHIP_CLASSES.base} {CHIP_CLASSES.tint} flex-shrink-0">
               {rel.relationshipType.label}
             </span>
 
@@ -79,7 +80,7 @@ let existingRelationships = $derived(preview.relationships.filter((r) => r.alrea
 
             <ArrowRight class="w-4 h-4 text-gray-300 flex-shrink-0" strokeWidth="2" />
 
-            <span class="font-body text-gray-500 text-xs bg-gray-100 px-2 py-0.5 rounded flex-shrink-0">
+            <span class="{CHIP_CLASSES.base} {CHIP_CLASSES.neutral} flex-shrink-0">
               {rel.relationshipType.label}
             </span>
 

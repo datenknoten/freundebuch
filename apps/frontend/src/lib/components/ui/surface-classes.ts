@@ -20,6 +20,11 @@ export const SURFACE_CLASSES = {
     'bg-white border border-gray-200 rounded-lg p-4 hover:border-forest hover:shadow-sm transition-[border-color,box-shadow] duration-150',
   /** Menu / dropdown panel anchored to a trigger. */
   popover: 'bg-white rounded-lg shadow-lg border border-gray-200 py-1',
+  /** Anchored panel with its own padding and scrolling: the filter dropdowns. */
+  flyout: 'bg-white rounded-lg shadow-lg border border-gray-200',
+  /** Keyboard shortcut panel fixed to the bottom left corner. */
+  panel:
+    'fixed bottom-6 left-6 bg-white rounded-lg shadow-lg z-(--z-overlay) border border-gray-200 overflow-hidden',
   /** Combobox suggestion panel. */
   listbox: 'bg-white rounded-lg shadow-lg border border-gray-200 max-h-60 overflow-y-auto',
   /** Centred modal panel. */

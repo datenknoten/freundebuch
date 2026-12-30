@@ -1,16 +1,13 @@
 import { ValidationError } from '@datenknoten/kit';
 import { createRootLogger } from '@datenknoten/kit/logger';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { jsonResponse, restoreFetch, stubFetch } from '$lib/test/fetch-mock.js';
 import { aCollectiveMember, aCollectiveRole } from '$lib/test/fixtures.js';
 import { itemAt } from '$lib/test/item-at.js';
 import { ApiClient } from './api-client.js';
 import { CollectiveMembersApi } from './collective-members.js';
 
 const fetchMock = vi.fn<typeof fetch>();
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status });
-}
 
 async function stayUnauthenticated() {
   return false;
@@ -32,17 +29,17 @@ function sentBody() {
 describe('CollectiveMembersApi', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetch(fetchMock);
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
+    restoreFetch();
     vi.restoreAllMocks();
   });
 
   describe('addMember', () => {
     it('sends the membership as the snake_case wire input', async () => {
-      fetchMock.mockResolvedValueOnce(jsonResponse(aCollectiveMember(), 201));
+      fetchMock.mockResolvedValueOnce(jsonResponse(aCollectiveMember(), { status: 201 }));
 
       await createCollectiveMembersApi().addMember('c-1', {
         friendId: 'f-1',
@@ -59,7 +56,7 @@ describe('CollectiveMembersApi', () => {
 
     it('returns the member of the response', async () => {
       const member = aCollectiveMember();
-      fetchMock.mockResolvedValueOnce(jsonResponse(member, 201));
+      fetchMock.mockResolvedValueOnce(jsonResponse(member, { status: 201 }));
 
       await expect(
         createCollectiveMembersApi().addMember('c-1', { friendId: 'f-1', roleId: 'r-1' }),
@@ -68,7 +65,7 @@ describe('CollectiveMembersApi', () => {
 
     it('throws ValidationError when the member lacks its role', async () => {
       const { role: _role, ...incomplete } = aCollectiveMember();
-      fetchMock.mockResolvedValueOnce(jsonResponse(incomplete, 201));
+      fetchMock.mockResolvedValueOnce(jsonResponse(incomplete, { status: 201 }));
 
       await expect(
         createCollectiveMembersApi().addMember('c-1', { friendId: 'f-1', roleId: 'r-1' }),

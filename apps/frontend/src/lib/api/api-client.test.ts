@@ -2,7 +2,16 @@ import { ValidationError } from '@datenknoten/kit';
 import { createRootLogger } from '@datenknoten/kit/logger';
 import { type } from 'arktype';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import en from '$lib/i18n/locales/en.json';
+import {
+  jsonResponse,
+  nonJsonResponse,
+  restoreFetch,
+  stubFetch,
+  unauthorizedResponse,
+} from '$lib/test/fetch-mock.js';
 import { itemAt } from '$lib/test/item-at.js';
+import { useLanguage } from '$lib/test/locale.js';
 import { ApiClient } from './api-client.js';
 import { ApiError } from './api-error.js';
 
@@ -10,13 +19,6 @@ const ItemSchema = type({ id: 'string' });
 
 const fetchMock = vi.fn<typeof fetch>();
 const onUnauthorized = vi.fn<() => Promise<boolean>>();
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json' },
-  });
-}
 
 function createClient() {
   return new ApiClient({
@@ -31,14 +33,15 @@ function sentInit(callIndex = 0) {
 }
 
 describe('ApiClient', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    await useLanguage('en');
     vi.clearAllMocks();
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetch(fetchMock);
     onUnauthorized.mockResolvedValue(false);
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
+    restoreFetch();
     vi.restoreAllMocks();
   });
 
@@ -92,7 +95,7 @@ describe('ApiClient', () => {
   describe('a non-2xx answer', () => {
     it('throws ApiError with the status and the error body of the backend', async () => {
       fetchMock.mockResolvedValueOnce(
-        jsonResponse({ error: 'Circle not found', code: 'NOT_FOUND' }, 404),
+        jsonResponse({ error: 'Circle not found', code: 'NOT_FOUND' }, { status: 404 }),
       );
 
       const error = await createClient()
@@ -108,11 +111,11 @@ describe('ApiClient', () => {
     });
 
     it('throws ApiError with a generic message when the body is no error response', async () => {
-      fetchMock.mockResolvedValueOnce(new Response('<html>Bad gateway</html>', { status: 502 }));
+      fetchMock.mockResolvedValueOnce(nonJsonResponse('<html>Bad gateway</html>', 502));
 
       await expect(createClient().request(ItemSchema, '/api/items')).rejects.toMatchObject({
         statusCode: 502,
-        message: 'An unknown error occurred',
+        message: en.errors.generic,
       });
     });
 
@@ -129,7 +132,7 @@ describe('ApiClient', () => {
     it('replays the request once the user signed in again', async () => {
       onUnauthorized.mockResolvedValueOnce(true);
       fetchMock
-        .mockResolvedValueOnce(jsonResponse({ error: 'Unauthorized' }, 401))
+        .mockResolvedValueOnce(unauthorizedResponse())
         .mockResolvedValueOnce(jsonResponse({ id: 'c-1' }));
 
       await expect(createClient().request(ItemSchema, '/api/items/c-1')).resolves.toEqual({
@@ -139,7 +142,7 @@ describe('ApiClient', () => {
     });
 
     it('rejects with the 401 when the user does not sign in again', async () => {
-      fetchMock.mockResolvedValueOnce(jsonResponse({ error: 'Unauthorized' }, 401));
+      fetchMock.mockResolvedValueOnce(unauthorizedResponse());
 
       await expect(createClient().request(ItemSchema, '/api/items')).rejects.toMatchObject({
         statusCode: 401,
@@ -150,8 +153,8 @@ describe('ApiClient', () => {
     it('asks only once when the replay is rejected as well', async () => {
       onUnauthorized.mockResolvedValue(true);
       fetchMock
-        .mockResolvedValueOnce(jsonResponse({ error: 'Unauthorized' }, 401))
-        .mockResolvedValueOnce(jsonResponse({ error: 'Unauthorized' }, 401));
+        .mockResolvedValueOnce(unauthorizedResponse())
+        .mockResolvedValueOnce(unauthorizedResponse());
 
       await expect(createClient().request(ItemSchema, '/api/items')).rejects.toMatchObject({
         statusCode: 401,

@@ -180,7 +180,7 @@ async function performSearch() {
     facets = result.facets ?? null;
   } catch (error) {
     logger.warn({ err: error }, 'Friend list search failed');
-    searchError = 'Search failed. Please try again.';
+    searchError = $i18n.t('friendList.searchFailed');
     searchResults = [];
     searchTotal = 0;
     searchTotalPages = 0;
@@ -527,7 +527,7 @@ function openFirstResult() {
           id="sort-by"
           value={currentSortBy}
           onchange={(e) => {
-            if (isSearchMode) {
+            if (isSearchMode === true) {
               searchSortBy = e.currentTarget.value as SearchSortBy;
             } else {
               sortBy = e.currentTarget.value as 'display_name' | 'created_at' | 'updated_at';

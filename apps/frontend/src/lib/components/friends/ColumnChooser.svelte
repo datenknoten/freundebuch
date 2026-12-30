@@ -1,6 +1,7 @@
 <script lang="ts">
 import ViewColumns from 'svelte-heros-v2/ViewColumns.svelte';
 import Button from '$lib/components/ui/Button.svelte';
+import { FOCUS_RING } from '$lib/components/ui/focus-ring.js';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
 import { createI18n } from '$lib/i18n/create-i18n.js';
 import { COLUMN_DEFINITIONS, type ColumnId, DEFAULT_COLUMNS, REQUIRED_COLUMNS } from '$shared';
@@ -110,7 +111,7 @@ $effect(listenForOutsideClicks);
           <button
             type="button"
             onclick={resetToDefaults}
-            class="text-xs text-forest hover:text-forest-light transition-colors"
+            class="text-xs text-forest hover:text-forest-light transition-colors {FOCUS_RING}"
           >
             {$i18n.t('common.reset')}
           </button>

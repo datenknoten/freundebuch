@@ -6,8 +6,10 @@ import { getAppContext } from '$lib/app-context.js';
 import EncounterTypeIcon from '$lib/components/encounters/EncounterTypeIcon.svelte';
 import FriendAvatar from '$lib/components/friends/FriendAvatar.svelte';
 import KeyboardHintBadge from '$lib/components/KeyboardHintBadge.svelte';
+import { HEADING_CLASSES } from '$lib/components/ui/heading-classes.js';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
 import { createI18n } from '$lib/i18n/create-i18n.js';
+import { formatLocalDate } from '$lib/i18n/format-date.js';
 import { getKeyboardHint } from '$lib/utils/keyboard-hint.js';
 import type { EncounterListItemResponse } from '$shared';
 import { encounterDisplayTitle } from './encounter-display.js';
@@ -36,8 +38,7 @@ let keyHint = $derived(index === undefined ? '' : getKeyboardHint(index));
 let openShortcut = $derived(keyHint.length > 0 ? `o ${keyHint}` : undefined);
 
 function formatDate(dateStr: string) {
-  const date = new Date(dateStr);
-  return date.toLocaleDateString(undefined, {
+  return formatLocalDate(dateStr, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -61,7 +62,7 @@ function formatDate(dateStr: string) {
   {/if}
   <div class="flex items-start justify-between gap-4">
     <div class="flex-1 min-w-0">
-      <h3 class="font-heading font-semibold text-gray-900 truncate flex items-center gap-2">
+      <h3 class="{HEADING_CLASSES.sub} truncate flex items-center gap-2">
         <span
           class="flex-shrink-0 text-forest"
           title={encounterTypeLabel($i18n.t, encounter.encounterType)}

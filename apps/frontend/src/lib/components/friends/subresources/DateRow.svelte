@@ -1,6 +1,7 @@
 <script lang="ts">
 import SubresourceRow from '$lib/components/friends/subresources/SubresourceRow.svelte';
 import { createI18n } from '$lib/i18n/create-i18n.js';
+import { formatLocalDate } from '$lib/i18n/format-date.js';
 import type { DateType, FriendDateResponse } from '$shared';
 
 interface Props {
@@ -16,15 +17,14 @@ const i18n = createI18n();
 
 function formatDate(dateValue: string, yearKnown: boolean) {
   try {
-    const d = new Date(dateValue);
     if (yearKnown === true) {
-      return d.toLocaleDateString(undefined, {
+      return formatLocalDate(dateValue, {
         year: 'numeric',
         month: 'long',
         day: 'numeric',
       });
     } else {
-      return d.toLocaleDateString(undefined, {
+      return formatLocalDate(dateValue, {
         month: 'long',
         day: 'numeric',
       });

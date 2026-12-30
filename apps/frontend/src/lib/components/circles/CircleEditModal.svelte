@@ -6,6 +6,7 @@ import AlertBanner from '$lib/components/AlertBanner.svelte';
 import CircleChip from '$lib/components/circles/CircleChip.svelte';
 import Button from '$lib/components/ui/Button.svelte';
 import FormInput from '$lib/components/ui/FormInput.svelte';
+import { FOCUS_RING } from '$lib/components/ui/focus-ring.js';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
 import { HEADING_CLASSES } from '$lib/components/ui/heading-classes.js';
 import Modal from '$lib/components/ui/Modal.svelte';
@@ -236,7 +237,7 @@ function handleDismiss() {
               type="button"
               onclick={() => formColor = color}
               disabled={isSubmitting}
-              class="w-8 h-8 rounded-full border-2 transition-colors {formColor === color ? 'border-gray-800 scale-110' : 'border-transparent hover:border-gray-400'}"
+              class="w-8 h-8 rounded-full border-2 transition-colors {formColor === color ? 'border-gray-800 scale-110' : 'border-transparent hover:border-gray-400'} {FOCUS_RING}"
               style:background-color={color}
               aria-label={$i18n.t('aria.selectColor', { color })}
               aria-pressed={formColor === color}

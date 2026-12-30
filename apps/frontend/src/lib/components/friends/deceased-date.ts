@@ -1,4 +1,4 @@
-import { getCurrentLanguage } from '$lib/i18n/get-current-language.js';
+import { formatLocalDate } from '$lib/i18n/format-date.js';
 import type { DeceasedDatePrecision } from '$shared';
 
 /** The precision picked in the form; `unknown` means deceased without a date. */
@@ -23,7 +23,7 @@ export function formatDeceasedDate(date: string, precision: DeceasedDatePrecisio
     return date.slice(0, 4);
   }
   // Parsed as UTC midnight, so the UTC time zone keeps the day from shifting.
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString(getCurrentLanguage(), {
+  return formatLocalDate(`${date}T00:00:00Z`, {
     year: 'numeric',
     month: 'long',
     ...(precision === 'day' ? { day: 'numeric' } : {}),

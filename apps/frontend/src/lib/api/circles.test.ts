@@ -1,6 +1,7 @@
 import { ValidationError } from '@datenknoten/kit';
 import { createRootLogger } from '@datenknoten/kit/logger';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { jsonResponse, restoreFetch, stubFetch } from '$lib/test/fetch-mock.js';
 import { itemAt } from '$lib/test/item-at.js';
 import { ApiClient } from './api-client.js';
 import { CirclesApi } from './circles.js';
@@ -17,10 +18,6 @@ const A_CIRCLE = {
 };
 
 const fetchMock = vi.fn<typeof fetch>();
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status });
-}
 
 async function stayUnauthenticated() {
   return false;
@@ -42,11 +39,11 @@ function sentBody() {
 describe('CirclesApi', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetch(fetchMock);
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
+    restoreFetch();
     vi.restoreAllMocks();
   });
 
@@ -66,7 +63,7 @@ describe('CirclesApi', () => {
 
   describe('createCircle', () => {
     it('sends the circle as the snake_case wire input', async () => {
-      fetchMock.mockResolvedValueOnce(jsonResponse(A_CIRCLE, 201));
+      fetchMock.mockResolvedValueOnce(jsonResponse(A_CIRCLE, { status: 201 }));
 
       await createCirclesApi().createCircle({
         name: 'Close friends',
@@ -109,7 +106,7 @@ describe('CirclesApi', () => {
   describe('addFriendToCircle', () => {
     it('returns the circle summary of the assignment', async () => {
       fetchMock.mockResolvedValueOnce(
-        jsonResponse({ id: 'c-1', name: 'Close friends', color: null }, 201),
+        jsonResponse({ id: 'c-1', name: 'Close friends', color: null }, { status: 201 }),
       );
 
       await expect(createCirclesApi().addFriendToCircle('f-1', 'c-1')).resolves.toEqual({

@@ -1,7 +1,9 @@
 import { createRootLogger } from '@datenknoten/kit/logger';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import en from '$lib/i18n/locales/en.json';
 import { createTestApiClient } from '$lib/test/api-test-client.js';
+import { useLanguage } from '$lib/test/locale.js';
 import type { GlobalSearchResultResponse } from '$shared';
 import { FriendSearchApi } from '../api/friend-search.js';
 import { SearchStore } from './search.js';
@@ -28,7 +30,8 @@ function aHit(id: string) {
 const ONE_PAGE = { page: 1, pageSize: 10, totalCount: 1, totalPages: 1 };
 
 describe('SearchStore', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    await useLanguage('en');
     vi.clearAllMocks();
     vi.useFakeTimers();
   });
@@ -117,7 +120,7 @@ describe('SearchStore', () => {
       search.setQuery('ada');
       await vi.advanceTimersByTimeAsync(300);
 
-      expect(get(search).error).toBe('Search failed');
+      expect(get(search).error).toBe(en.friendList.searchFailed);
     });
   });
 

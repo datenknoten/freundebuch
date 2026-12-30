@@ -14,6 +14,7 @@ import { HEADING_CLASSES } from '$lib/components/ui/heading-classes.js';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
 import MarkdownView from '$lib/editor/MarkdownView.svelte';
 import { createI18n } from '$lib/i18n/create-i18n.js';
+import { formatLocalDate } from '$lib/i18n/format-date.js';
 import { getKeyboardHint } from '$lib/utils/keyboard-hint.js';
 import type { EncounterResponse } from '$shared';
 import { encounterDisplayTitle } from './encounter-display.js';
@@ -47,8 +48,7 @@ function syncVisibleEncounterFriendIds() {
 $effect(syncVisibleEncounterFriendIds);
 
 function formatDate(dateStr: string) {
-  const date = new Date(dateStr);
-  return date.toLocaleDateString(undefined, {
+  return formatLocalDate(dateStr, {
     weekday: 'long',
     year: 'numeric',
     month: 'long',
@@ -57,8 +57,7 @@ function formatDate(dateStr: string) {
 }
 
 function formatTimestamp(isoStr: string) {
-  const date = new Date(isoStr);
-  return date.toLocaleDateString(undefined, {
+  return formatLocalDate(isoStr, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',

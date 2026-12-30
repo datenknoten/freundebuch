@@ -76,7 +76,7 @@ async function loadDashboard() {
     upcomingDates = data.upcomingDates;
     networkGraph = data.networkGraph;
   } catch (err) {
-    dashboardError = err instanceof Error ? err.message : 'Failed to load dashboard';
+    dashboardError = err instanceof Error ? err.message : $i18n.t('dashboard.loadFailed');
   } finally {
     isDashboardLoading = false;
   }
@@ -145,7 +145,7 @@ async function loadDashboard() {
 				</p>
 
 				<div class="{SURFACE_CLASSES.page} mb-8 text-left">
-					<h2 class="text-3xl font-heading text-gray-800 mb-6 text-center">
+					<h2 class="{HEADING_CLASSES.entity} mb-6 text-center">
 						{$i18n.t('home.hero.title')}
 					</h2>
 					<div class="space-y-4 font-body text-gray-700">
@@ -156,28 +156,28 @@ async function loadDashboard() {
 							<div class="flex items-start gap-3">
 								<Heart class="w-6 h-6 shrink-0 text-forest" strokeWidth="2" />
 								<div>
-									<h3 class="font-semibold text-gray-800">{$i18n.t('home.features.remember.title')}</h3>
+									<h3 class="{HEADING_CLASSES.sub}">{$i18n.t('home.features.remember.title')}</h3>
 									<p class="text-sm text-gray-600">{$i18n.t('home.features.remember.description')}</p>
 								</div>
 							</div>
 							<div class="flex items-start gap-3">
 								<Star class="w-6 h-6 shrink-0 text-forest" strokeWidth="2" />
 								<div>
-									<h3 class="font-semibold text-gray-800">{$i18n.t('home.features.stayInTouch.title')}</h3>
+									<h3 class="{HEADING_CLASSES.sub}">{$i18n.t('home.features.stayInTouch.title')}</h3>
 									<p class="text-sm text-gray-600">{$i18n.t('home.features.stayInTouch.description')}</p>
 								</div>
 							</div>
 							<div class="flex items-start gap-3">
 								<Sparkles class="w-6 h-6 shrink-0 text-forest" strokeWidth="2" />
 								<div>
-									<h3 class="font-semibold text-gray-800">{$i18n.t('home.features.nurture.title')}</h3>
+									<h3 class="{HEADING_CLASSES.sub}">{$i18n.t('home.features.nurture.title')}</h3>
 									<p class="text-sm text-gray-600">{$i18n.t('home.features.nurture.description')}</p>
 								</div>
 							</div>
 							<div class="flex items-start gap-3">
 								<ShieldCheck class="w-6 h-6 shrink-0 text-forest" strokeWidth="2" />
 								<div>
-									<h3 class="font-semibold text-gray-800">{$i18n.t('home.features.privacy.title')}</h3>
+									<h3 class="{HEADING_CLASSES.sub}">{$i18n.t('home.features.privacy.title')}</h3>
 									<p class="text-sm text-gray-600">{$i18n.t('home.features.privacy.description')}</p>
 								</div>
 							</div>

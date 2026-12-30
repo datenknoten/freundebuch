@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { Snippet } from 'svelte';
 import { FOCUS_RING } from '$lib/components/ui/focus-ring.js';
+import { HEADING_CLASSES } from '$lib/components/ui/heading-classes.js';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
 
 interface Props {
@@ -22,7 +23,7 @@ let { href, title, description, status, icon }: Props = $props();
     {@render icon()}
   </div>
   <div class="min-w-0">
-    <h3 class="font-heading text-lg text-gray-900">{title}</h3>
+    <h3 class="{HEADING_CLASSES.sub}">{title}</h3>
     <p class="text-sm font-body text-gray-500 mt-0.5">{description}</p>
     <p class="text-sm font-body text-forest mt-2">{status}</p>
   </div>

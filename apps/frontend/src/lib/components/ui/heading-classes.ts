@@ -9,4 +9,8 @@ export const HEADING_CLASSES = {
   widget: 'text-xl font-heading text-gray-900',
   /** h3 group headings inside forms and cards. */
   sub: 'text-lg font-heading text-gray-900',
+  /** `label` without its colour, for a group heading that has its own. */
+  group: 'text-sm font-heading uppercase tracking-wider',
+  /** Uppercase heading over a group of filters or shortcuts. */
+  label: 'text-sm font-heading text-gray-500 uppercase tracking-wider',
 } as const;

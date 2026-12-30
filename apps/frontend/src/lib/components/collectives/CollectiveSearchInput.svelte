@@ -4,6 +4,7 @@ import MagnifyingGlass from 'svelte-heros-v2/MagnifyingGlass.svelte';
 import XMark from 'svelte-heros-v2/XMark.svelte';
 import { autoFocus } from '$lib/actions/auto-focus';
 import FriendAvatar from '$lib/components/friends/FriendAvatar.svelte';
+import { FOCUS_RING } from '$lib/components/ui/focus-ring.js';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
 import { createI18n } from '$lib/i18n/create-i18n.js';
@@ -202,7 +203,7 @@ function handleClear() {
           onclick={handleClear}
           {disabled}
           aria-label={$i18n.t('common.clear')}
-          class="text-gray-400 hover:text-gray-600 transition-colors flex-shrink-0 disabled:cursor-not-allowed"
+          class="text-gray-400 hover:text-gray-600 transition-colors flex-shrink-0 disabled:cursor-not-allowed {FOCUS_RING}"
         >
           <XMark class="w-4 h-4" strokeWidth="2" />
         </button>
@@ -249,7 +250,7 @@ function handleClear() {
           <button
             type="button"
             onclick={() => selectCollective(collective)}
-            class="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-50 transition-colors text-left {highlightedIndex === index ? 'bg-gray-100' : ''}"
+            class="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-50 transition-colors text-left {highlightedIndex === index ? 'bg-gray-100' : ''} {FOCUS_RING}"
           >
             <FriendAvatar
               displayName={collective.name}

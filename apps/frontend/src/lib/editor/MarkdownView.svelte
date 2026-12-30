@@ -111,11 +111,11 @@ let html = $derived(renderMarkdown(source));
 .fb-md-view > :global(:first-child) { margin-top: 0; }
 .fb-md-view > :global(:last-child) { margin-bottom: 0; }
 .fb-md-view :global(a) {
-  color: #2d5016;
+  color: var(--color-forest);
   text-decoration: underline;
   overflow-wrap: anywhere;
 }
-.fb-md-view :global(a:hover) { color: #3a6b1e; }
+.fb-md-view :global(a:hover) { color: var(--color-forest-light); }
 
 /* Entity-kind indicator on rendered `@`-mention links so the reader can tell
  * at a glance whether `[Anja](/friends/…)` points to a friend, a collective,
@@ -147,7 +147,7 @@ let html = $derived(renderMarkdown(source));
 .fb-md-view :global(blockquote) {
   margin: 0.5em 0;
   padding-left: 0.75em;
-  border-left: 3px solid #8b9d83;
+  border-left: 3px solid var(--color-sage);
   color: #6b7280;
 }
 .fb-md-view :global(code) {

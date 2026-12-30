@@ -1,16 +1,13 @@
 import { ValidationError } from '@datenknoten/kit';
 import { createRootLogger } from '@datenknoten/kit/logger';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { jsonResponse, restoreFetch, stubFetch } from '$lib/test/fetch-mock.js';
 import { aPhone, aUrl } from '$lib/test/fixtures.js';
 import { itemAt } from '$lib/test/item-at.js';
 import { ApiClient } from './api-client.js';
 import { CollectiveContactsApi } from './collective-contacts.js';
 
 const fetchMock = vi.fn<typeof fetch>();
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status });
-}
 
 async function stayUnauthenticated() {
   return false;
@@ -32,11 +29,11 @@ function sentBody() {
 describe('CollectiveContactsApi', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetch(fetchMock);
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
+    restoreFetch();
     vi.restoreAllMocks();
   });
 
@@ -60,7 +57,7 @@ describe('CollectiveContactsApi', () => {
 
   describe('addPhone', () => {
     it('sends the phone as the snake_case wire input', async () => {
-      fetchMock.mockResolvedValueOnce(jsonResponse(aPhone(), 201));
+      fetchMock.mockResolvedValueOnce(jsonResponse(aPhone(), { status: 201 }));
 
       await createCollectiveContactsApi().addPhone('c-1', {
         phoneNumber: '+4930123456',

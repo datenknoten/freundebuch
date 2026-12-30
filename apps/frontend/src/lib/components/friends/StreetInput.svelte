@@ -2,6 +2,7 @@
 import ChevronDown from 'svelte-heros-v2/ChevronDown.svelte';
 import MagnifyingGlass from 'svelte-heros-v2/MagnifyingGlass.svelte';
 import PencilSquare from 'svelte-heros-v2/PencilSquare.svelte';
+import { FOCUS_RING } from '$lib/components/ui/focus-ring.js';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
 import Spinner from '$lib/components/ui/Spinner.svelte';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
@@ -187,7 +188,7 @@ function enableManualEntry() {
         class="{FORM_CLASSES.inputSm} flex items-center justify-between text-left {disabled ||
         isLoading
           ? 'opacity-50 cursor-not-allowed bg-gray-50'
-          : 'bg-white cursor-pointer hover:border-gray-400'}"
+          : 'bg-white cursor-pointer hover:border-gray-400'} {FOCUS_RING}"
       >
         <span class="text-gray-900">{value}</span>
         {#if isLoading}
@@ -239,7 +240,7 @@ function enableManualEntry() {
           <button
             type="button"
             onclick={() => selectStreet(street)}
-            class="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-50 transition-colors text-left {highlightedIndex === index ? 'bg-gray-100' : ''}"
+            class="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-50 transition-colors text-left {highlightedIndex === index ? 'bg-gray-100' : ''} {FOCUS_RING}"
           >
             <span class="font-body text-sm text-gray-900">{street.name}</span>
             {#if street.type}
@@ -258,7 +259,7 @@ function enableManualEntry() {
         <button
           type="button"
           onclick={enableManualEntry}
-          class="w-full flex items-center gap-2 px-3 py-2 hover:bg-gray-50 transition-colors text-left {highlightedIndex === filteredStreets.length ? 'bg-gray-100' : ''}"
+          class="w-full flex items-center gap-2 px-3 py-2 hover:bg-gray-50 transition-colors text-left {highlightedIndex === filteredStreets.length ? 'bg-gray-100' : ''} {FOCUS_RING}"
         >
           <PencilSquare class="w-4 h-4 text-gray-400" strokeWidth="2" />
           <span class="font-body text-sm text-gray-600">{$i18n.t('address.enterManually')}</span>

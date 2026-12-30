@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import type { Logger } from 'pino';
 import { derived, get, type Readable, writable } from 'svelte/store';
 import type {
@@ -279,7 +280,7 @@ export class SearchStore {
         results: [],
         isSearching: false,
         isFacetsLoading: false,
-        error: 'Search failed',
+        error: i18next.t('friendList.searchFailed'),
       }));
     }
   }

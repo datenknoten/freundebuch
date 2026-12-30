@@ -1,0 +1,11 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// One helper stubs `fetch` in frontend tests, so every test answers the same way.
+
+or {
+  `vi.stubGlobal('fetch', $_)`,
+  `function jsonResponse($...) { $... }`
+} as $found where {
+  register_diagnostic(span=$found, message="Use stubFetch/jsonResponse from $lib/test/fetch-mock.js.")
+}

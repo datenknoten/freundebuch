@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import type { Logger } from 'pino';
 import { derived, get, type Readable, writable } from 'svelte/store';
 import type {
@@ -215,7 +216,8 @@ export class CollectivesStore {
       }));
       return types;
     } catch (err) {
-      const error = err instanceof ApiError ? err.message : 'Failed to load collective types';
+      const error =
+        err instanceof ApiError ? err.message : i18next.t('collectives.loadTypesFailed');
       this.state.update((state) => ({ ...state, isLoadingTypes: false, error }));
       throw err;
     }

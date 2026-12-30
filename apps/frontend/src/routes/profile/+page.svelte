@@ -9,6 +9,7 @@ import PaintBrush from 'svelte-heros-v2/PaintBrush.svelte';
 import User from 'svelte-heros-v2/User.svelte';
 import { getAppContext } from '$lib/app-context.js';
 import ProfileCard from '$lib/components/ProfileCard.svelte';
+import { HEADING_CLASSES } from '$lib/components/ui/heading-classes.js';
 import PageShell from '$lib/components/ui/PageShell.svelte';
 import { createI18n } from '$lib/i18n/create-i18n.js';
 import { LANGUAGE_NAMES } from '$lib/i18n/i18n.js';
@@ -98,7 +99,7 @@ const mcpStatus = $derived(
   subtitle={$i18n.t('profile.subtitle')}
 >
   <section class="mb-10">
-    <h2 class="text-lg font-heading text-gray-800 mb-4">{$i18n.t('profile.hub.categories.account')}</h2>
+    <h2 class="{HEADING_CLASSES.sub} mb-4">{$i18n.t('profile.hub.categories.account')}</h2>
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       <ProfileCard
         href="/profile/account"
@@ -121,7 +122,7 @@ const mcpStatus = $derived(
   </section>
 
   <section class="mb-10">
-    <h2 class="text-lg font-heading text-gray-800 mb-4">{$i18n.t('profile.hub.categories.security')}</h2>
+    <h2 class="{HEADING_CLASSES.sub} mb-4">{$i18n.t('profile.hub.categories.security')}</h2>
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       <ProfileCard
         href="/profile/passkeys"
@@ -144,7 +145,7 @@ const mcpStatus = $derived(
   </section>
 
   <section>
-    <h2 class="text-lg font-heading text-gray-800 mb-4">{$i18n.t('profile.hub.categories.integrations')}</h2>
+    <h2 class="{HEADING_CLASSES.sub} mb-4">{$i18n.t('profile.hub.categories.integrations')}</h2>
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       <ProfileCard
         href="/profile/messaging"
