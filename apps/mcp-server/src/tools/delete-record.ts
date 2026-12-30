@@ -2,8 +2,8 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { type Traversal, type } from 'arktype';
 import type { Services } from '../utils/service-factory.js';
 import { FRIEND_DETAIL_KINDS, FRIEND_DETAIL_LABELS } from './friend-detail-schemas.js';
+import { textResult } from './text-result.js';
 import { DELETE_TOOL } from './tool-annotations.js';
-import { textResult } from './tool-result.js';
 import { toolScope } from './tool-scope.js';
 import { UuidSchema } from './uuid-schema.js';
 

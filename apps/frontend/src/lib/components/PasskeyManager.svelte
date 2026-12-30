@@ -10,7 +10,8 @@ import EmptyState from '$lib/components/ui/EmptyState.svelte';
 import FormInput from '$lib/components/ui/FormInput.svelte';
 import Spinner from '$lib/components/ui/Spinner.svelte';
 import { PasskeyDeletionError } from '$lib/errors/passkey-deletion.error.js';
-import { createI18n, getCurrentLanguage } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
+import { getCurrentLanguage } from '$lib/i18n/get-current-language.js';
 
 const authClient = getAppContext().authClient;
 const i18n = createI18n();

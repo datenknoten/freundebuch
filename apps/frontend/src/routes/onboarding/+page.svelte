@@ -5,7 +5,7 @@ import { getAppContext } from '$lib/app-context.js';
 import AlertBanner from '$lib/components/AlertBanner.svelte';
 import FriendForm from '$lib/components/friends/FriendForm.svelte';
 import PageShell from '$lib/components/ui/PageShell.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 
 const { api, stores } = getAppContext();
 const auth = stores.auth;

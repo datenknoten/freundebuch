@@ -1,6 +1,7 @@
 import { type } from 'arktype';
 import { describe, expect, it } from 'vitest';
-import { DeceasedInputSchema, normalizeDeceasedDate } from './deceased-input.js';
+import { DeceasedInputSchema } from './deceased-input.js';
+import { normalizeDeceasedDate } from './normalize-deceased-date.js';
 
 describe('DeceasedInputSchema', () => {
   it('accepts a date with its precision', () => {

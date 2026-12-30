@@ -13,11 +13,9 @@
  * with, so the detail page builds them from its app context.
  */
 import Briefcase from 'svelte-heros-v2/Briefcase.svelte';
-import BuildingOffice from 'svelte-heros-v2/BuildingOffice.svelte';
 import Calendar from 'svelte-heros-v2/Calendar.svelte';
 import DocumentText from 'svelte-heros-v2/DocumentText.svelte';
 import Envelope from 'svelte-heros-v2/Envelope.svelte';
-import Heart from 'svelte-heros-v2/Heart.svelte';
 import Link from 'svelte-heros-v2/Link.svelte';
 import MapPin from 'svelte-heros-v2/MapPin.svelte';
 import PhoneIcon from 'svelte-heros-v2/Phone.svelte';
@@ -25,7 +23,6 @@ import Share from 'svelte-heros-v2/Share.svelte';
 import Users from 'svelte-heros-v2/Users.svelte';
 import type { AddressData } from '$lib/api/address-data.js';
 import { ApiError } from '$lib/api/api-error.js';
-import type { CollectiveMembersApi } from '$lib/api/collective-members.js';
 import type { EmailData } from '$lib/api/email-data.js';
 import type {
   DateData,
@@ -37,10 +34,8 @@ import type { PhoneData } from '$lib/api/phone-data.js';
 import type { UrlData } from '$lib/api/url-data.js';
 import AddressEditForm from '$lib/components/friends/subresources/AddressEditForm.svelte';
 import AddressRow from '$lib/components/friends/subresources/AddressRow.svelte';
-import AddToCollectiveModal from '$lib/components/friends/subresources/AddToCollectiveModal.svelte';
 import CircleEditForm from '$lib/components/friends/subresources/CircleEditForm.svelte';
 import CircleRow from '$lib/components/friends/subresources/CircleRow.svelte';
-import CollectiveRow from '$lib/components/friends/subresources/CollectiveRow.svelte';
 import DateEditForm from '$lib/components/friends/subresources/DateEditForm.svelte';
 import DateRow from '$lib/components/friends/subresources/DateRow.svelte';
 import EmailEditForm from '$lib/components/friends/subresources/EmailEditForm.svelte';
@@ -56,11 +51,9 @@ import SocialProfileRow from '$lib/components/friends/subresources/SocialProfile
 import UrlEditForm from '$lib/components/friends/subresources/UrlEditForm.svelte';
 import UrlRow from '$lib/components/friends/subresources/UrlRow.svelte';
 import type { FriendsStore } from '$lib/stores/friends.js';
-import { toSafeExternalHref } from '$lib/utils/to-safe-external-href.js';
 import type {
   AddressResponse,
   CircleSummaryResponse,
-  ContactCollectiveSummaryResponse,
   EmailResponse,
   FriendDateResponse,
   FriendNoteResponse,
@@ -69,27 +62,18 @@ import type {
   SocialProfileResponse,
   UrlResponse,
 } from '$shared';
-import {
-  type AddDetailOption,
-  addDetailOption,
-  addressDeleteName,
-  defineDescriptor,
-  editFormProps,
-  primaryAwareFormProps,
-  type SubresourceDescriptor,
-  type Translate,
-} from '../subresources/types.js';
+import { addressDeleteName } from '../subresources/address-delete-name.js';
+import { defineDescriptor } from '../subresources/define-descriptor.js';
+import { editFormProps } from '../subresources/edit-form-props.js';
+import { primaryAwareFormProps } from '../subresources/primary-aware-form-props.js';
+import type { SubresourceDescriptor, Translate } from '../subresources/types.js';
+import { hasProfileUrl } from './has-profile-url.js';
+import { hasSafeUrl } from './has-safe-url.js';
 import { noteExcerpt } from './subresources/note-excerpt.js';
 
 export interface FriendDescriptorsOptions {
   friendsStore: FriendsStore;
   friendNotesApi: FriendNotesApi;
-}
-
-export interface CollectiveDescriptorOptions {
-  collectiveMembersApi: CollectiveMembersApi;
-  /** Called after a membership was removed, so the page refetches the friend's collectives. */
-  onChanged: () => void;
 }
 
 export interface FriendDescriptors {
@@ -106,25 +90,6 @@ export interface FriendDescriptors {
 
 /** Geocoding runs on the backend after the write commits; these refetches pick its result up. */
 const ADDRESS_REFETCH_DELAYS_MS = [800, 2000, 4500];
-
-/**
- * A social profile is only openable when it carries an http(s) URL. Shared
- * with `FriendDetail.svelte`, which builds the "o" link list from the same
- * rule.
- */
-export function hasProfileUrl(
-  profile: SocialProfileResponse,
-): profile is SocialProfileResponse & { profileUrl: string } {
-  return toSafeExternalHref(profile.profileUrl) !== undefined;
-}
-
-/**
- * A website is only openable when its URL is http(s); anything else renders
- * as text. Shared with `FriendDetail.svelte` like `hasProfileUrl`.
- */
-export function hasSafeUrl(url: UrlResponse) {
-  return toSafeExternalHref(url.url) !== undefined;
-}
 
 function mapPhoneError(err: unknown, t: Translate) {
   if (err instanceof ApiError === false) {
@@ -486,80 +451,4 @@ export function createFriendDescriptors(options: FriendDescriptorsOptions) {
     note,
   };
   return descriptors;
-}
-
-/**
- * Joining a collective needs the collective *and* a role, so this descriptor
- * swaps the generic edit modal for `AddToCollectiveModal`. Leaving is a
- * membership deletion on the collective, not on the friend, which is why
- * `remove` reads `membershipId` off the row's item.
- */
-export function createCollectiveDescriptor(options: CollectiveDescriptorOptions) {
-  const { collectiveMembersApi, onChanged } = options;
-  return defineDescriptor<ContactCollectiveSummaryResponse, never>({
-    key: 'collective',
-    shortcutEvent: 'shortcut:add-collective',
-    icon: BuildingOffice,
-    sectionTitleKey: 'friendDetail.sections.collectives',
-    addLabelKey: 'friendDetail.actions.addCollective',
-    addShortcut: 'a o',
-    addShortcutLabel: 'shortcuts.add.collective',
-    editable: false,
-    async remove(_friendId, item) {
-      await collectiveMembersApi.removeMember(item.id, item.membershipId);
-      onChanged();
-    },
-    AddComponent: AddToCollectiveModal,
-    addProps({ ownerId, ownerName, items }) {
-      return {
-        friendId: ownerId,
-        friendDisplayName: ownerName,
-        existingCollectiveIds: items.map((item) => item.id),
-        onSuccess: onChanged,
-      };
-    },
-    RowComponent: CollectiveRow,
-    rowProps(item) {
-      return { collective: item };
-    },
-    deleteName(item) {
-      return item.name;
-    },
-    deleteTitleKey: 'friendDetail.modal.removeFromCollectiveTitle',
-    deleteDescriptionKey: 'friendDetail.modal.confirmRemoveCollective',
-  });
-}
-
-/**
- * Entries of the friend's "add detail" dropdown and mobile sheet, in display
- * order. Shortcut chords mirror FRIEND_DETAIL_ACTIONS in
- * `$lib/shortcuts/config.ts` ("a" + key). Relationships are listed too even
- * though they are not a descriptor-driven section — the menu is the entry
- * point for every detail a friend can gain.
- */
-export function createFriendAddDetailOptions(
-  descriptors: FriendDescriptors,
-  collectiveDescriptor: SubresourceDescriptor,
-) {
-  const options: AddDetailOption[] = [
-    addDetailOption(descriptors.phone, 'shortcuts.add.phone'),
-    addDetailOption(descriptors.email, 'shortcuts.add.email'),
-    addDetailOption(descriptors.address, 'shortcuts.add.address'),
-    addDetailOption(descriptors.url, 'shortcuts.add.url'),
-    addDetailOption(descriptors.date, 'shortcuts.add.date'),
-    addDetailOption(descriptors.socialProfile, 'shortcuts.add.socialProfile'),
-    addDetailOption(descriptors.circle, 'shortcuts.add.circle'),
-    addDetailOption(collectiveDescriptor, 'shortcuts.add.collective'),
-    addDetailOption(descriptors.professionalHistory, 'shortcuts.add.workExperience'),
-    {
-      key: 'relationship',
-      icon: Heart,
-      labelKey: 'shortcuts.add.relationship',
-      event: 'shortcut:add-relationship',
-      shortcut: 'a r',
-      shortcutLabel: 'shortcuts.add.relationship',
-    },
-    addDetailOption(descriptors.note, 'shortcuts.add.note'),
-  ];
-  return options;
 }

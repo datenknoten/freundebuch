@@ -5,7 +5,7 @@ export interface InstanceInfo {
   signupEnabled: boolean;
   demoMode: boolean;
   /** The public DSN for browser Sentry; undefined when the operator did not turn it on. */
-  sentryDsn: string | undefined;
+  sentryDsn?: string;
 }
 
 export type InstanceProbeResult = { ok: true; info: InstanceInfo } | { ok: false; error: unknown };

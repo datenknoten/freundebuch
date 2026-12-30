@@ -18,10 +18,8 @@ function currentLanguage() {
 }
 
 // i18n returns the key so assertions can target stable label keys.
-vi.mock('$lib/i18n/i18n.js', () => ({
-  createI18n: createEchoI18n,
-  getCurrentLanguage: currentLanguage,
-}));
+vi.mock('$lib/i18n/create-i18n.js', () => ({ createI18n: createEchoI18n }));
+vi.mock('$lib/i18n/get-current-language.js', () => ({ getCurrentLanguage: currentLanguage }));
 
 const A_PASSKEY = {
   id: 'pk-1',

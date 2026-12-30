@@ -1,7 +1,7 @@
 import { type PreferencesResponse, UserPreferencesSchema } from '@freundebuch/shared/index.js';
 import { Hono, type MiddlewareHandler } from 'hono';
 import type { Auth } from '../lib/auth.js';
-import { getAuthUser } from '../middleware/auth.js';
+import { getAuthUser } from '../middleware/get-auth-user.js';
 import type { ReadinessService } from '../services/readiness.service.js';
 import type { UsersService } from '../services/users.service.js';
 import type { AppContext } from '../types/context.js';

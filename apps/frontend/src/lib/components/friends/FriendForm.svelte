@@ -5,15 +5,13 @@ import { goto } from '$app/navigation';
 import type { FriendCreateData } from '$lib/api/friend-create-data.js';
 import { getAppContext } from '$lib/app-context.js';
 import AlertBanner from '$lib/components/AlertBanner.svelte';
-import {
-  type DeceasedPrecisionChoice,
-  isDeceasedDateInFuture,
-  localToday,
-  toDeceasedFormFields,
-  toDeceasedInput,
-} from '$lib/components/friends/deceased-date.js';
+import { type DeceasedPrecisionChoice } from '$lib/components/friends/deceased-date.js';
 import FriendAvatar from '$lib/components/friends/FriendAvatar.svelte';
 import ImageCropModal from '$lib/components/friends/ImageCropModal.svelte';
+import { isDeceasedDateInFuture } from '$lib/components/friends/is-deceased-date-in-future.js';
+import { localToday } from '$lib/components/friends/local-today.js';
+import { toDeceasedFormFields } from '$lib/components/friends/to-deceased-form-fields.js';
+import { toDeceasedInput } from '$lib/components/friends/to-deceased-input.js';
 import Button from '$lib/components/ui/Button.svelte';
 import ConfirmDialog from '$lib/components/ui/ConfirmDialog.svelte';
 import FormCheckbox from '$lib/components/ui/FormCheckbox.svelte';
@@ -24,7 +22,7 @@ import { HEADING_CLASSES } from '$lib/components/ui/heading-classes.js';
 import Spinner from '$lib/components/ui/Spinner.svelte';
 import MarkdownEditor from '$lib/editor/MarkdownEditor.svelte';
 import MarkdownField from '$lib/editor/MarkdownField.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import { ALLOWED_MIME_TYPES, type FriendResponse, MAX_FILE_SIZE } from '$shared';
 
 const i18n = createI18n();
@@ -68,7 +66,7 @@ let isUploadingPhoto = $state(false);
 let fileInput: HTMLInputElement;
 
 // Crop modal state
-let showCropModal = $state(false);
+let shouldShowCropModal = $state(false);
 let cropImageUrl = $state<string | null>(null);
 
 // Form state - initialize with functions to capture initial values
@@ -97,15 +95,15 @@ const generatedDisplayName = $derived(
 );
 
 let lastAutoDisplayName = (() => friend?.displayName ?? '')();
-let displayNameSyncPrimed = false;
+let isDisplayNameSyncPrimed = false;
 
 function syncDisplayName() {
   const generated = generatedDisplayName;
   function applyGeneratedDisplayName() {
     // The first run only primes the baseline: an existing friend keeps the
     // display name it was saved with, however its name parts read.
-    if (displayNameSyncPrimed === false) {
-      displayNameSyncPrimed = true;
+    if (isDisplayNameSyncPrimed === false) {
+      isDisplayNameSyncPrimed = true;
       return;
     }
     if (generated.length === 0) {
@@ -165,8 +163,8 @@ const months = $derived(
   monthKeys.map((key, index) => ({ value: String(index + 1), label: $i18n.t(key) })),
 );
 
-let internalIsLoading = $state(false);
-const isLoading = $derived(externalIsLoading ?? internalIsLoading);
+let isInternalLoading = $state(false);
+const isLoading = $derived(externalIsLoading ?? isInternalLoading);
 let error = $state('');
 
 function emptyToUndefined(value: string) {
@@ -206,7 +204,7 @@ async function handlePhotoSelect(e: Event) {
   const reader = new FileReader();
   function openCropModal() {
     cropImageUrl = reader.result as string;
-    showCropModal = true;
+    shouldShowCropModal = true;
   }
   reader.onload = openCropModal;
   reader.readAsDataURL(file);
@@ -216,7 +214,7 @@ async function handlePhotoSelect(e: Event) {
 }
 
 async function handleCropComplete(croppedBlob: Blob) {
-  showCropModal = false;
+  shouldShowCropModal = false;
   cropImageUrl = null;
 
   // Create a File from the Blob
@@ -233,7 +231,7 @@ async function handleCropComplete(croppedBlob: Blob) {
 }
 
 function handleCropCancel() {
-  showCropModal = false;
+  shouldShowCropModal = false;
   cropImageUrl = null;
 }
 
@@ -260,7 +258,7 @@ async function uploadPhoto() {
   }
 }
 
-let confirmingPhotoRemoval = $state(false);
+let isConfirmingPhotoRemoval = $state(false);
 
 async function handleDeletePhoto() {
   if (friend === undefined) {
@@ -282,7 +280,7 @@ async function handleDeletePhoto() {
 async function handleSubmit(e: Event) {
   e.preventDefault();
   error = '';
-  internalIsLoading = true;
+  isInternalLoading = true;
 
   try {
     // Met info is only sent when one of its fields is filled
@@ -323,7 +321,7 @@ async function handleSubmit(e: Event) {
   } catch (err) {
     error =
       err instanceof Error && err.message !== '' ? err.message : $i18n.t('friendForm.saveError');
-    internalIsLoading = false;
+    isInternalLoading = false;
   }
 }
 
@@ -454,7 +452,7 @@ async function findDefaultRoleId(collectiveId: string) {
     {#if isEditing && photoUrl}
       <button
         type="button"
-        onclick={() => (confirmingPhotoRemoval = true)}
+        onclick={() => (isConfirmingPhotoRemoval = true)}
         disabled={isLoading || isUploadingPhoto}
         class="text-sm text-red-600 hover:text-red-700 font-body disabled:opacity-50"
       >
@@ -660,7 +658,7 @@ async function findDefaultRoleId(collectiveId: string) {
 </form>
 
 <!-- Image Crop Modal -->
-{#if showCropModal && cropImageUrl}
+{#if shouldShowCropModal && cropImageUrl}
   <ImageCropModal
     imageUrl={cropImageUrl}
     onCrop={handleCropComplete}
@@ -668,13 +666,13 @@ async function findDefaultRoleId(collectiveId: string) {
   />
 {/if}
 
-{#if confirmingPhotoRemoval}
+{#if isConfirmingPhotoRemoval}
   <ConfirmDialog
     title={$i18n.t('friendForm.photo.removeTitle')}
     description={$i18n.t('friendForm.photo.removeConfirm')}
     confirmLabel={$i18n.t('friendForm.photo.remove')}
     confirmVariant="caution"
     onConfirm={handleDeletePhoto}
-    onClose={() => (confirmingPhotoRemoval = false)}
+    onClose={() => (isConfirmingPhotoRemoval = false)}
   />
 {/if}

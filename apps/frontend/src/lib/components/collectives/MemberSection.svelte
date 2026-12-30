@@ -13,7 +13,7 @@ import FormInput from '$lib/components/ui/FormInput.svelte';
 import { HEADING_CLASSES } from '$lib/components/ui/heading-classes.js';
 import Modal from '$lib/components/ui/Modal.svelte';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import type { CollectiveResponse } from '$shared';
 
 const visibleMemberContactIds = getAppContext().stores.keyboardModes.members.visibleItems;
@@ -29,8 +29,8 @@ interface Props {
 let { collective }: Props = $props();
 
 // Member management
-let showAddMember = $state(false);
-let showDeactivateModal = $state(false);
+let shouldShowAddMember = $state(false);
+let shouldShowDeactivateModal = $state(false);
 let deactivatingMemberId = $state<string | null>(null);
 let deactivateReason = $state('');
 let deactivateDate = $state(new Date().toISOString().slice(0, 10));
@@ -58,8 +58,8 @@ let activeCollectiveId: string | undefined;
 function resetOnCollectiveChange() {
   const id = collective.id;
   if (activeCollectiveId !== undefined && id !== activeCollectiveId) {
-    showAddMember = false;
-    showDeactivateModal = false;
+    shouldShowAddMember = false;
+    shouldShowDeactivateModal = false;
     deactivatingMemberId = null;
     deactivateReason = '';
     removeConfirmMemberId = null;
@@ -75,18 +75,18 @@ async function handleAddMember(contactId: string, roleId: string, skipAutoRelati
     roleId,
     shouldSkipAutoRelationships: skipAutoRelationships,
   });
-  showAddMember = false;
+  shouldShowAddMember = false;
 }
 
 function handleDeactivateClick(memberId: string) {
   deactivatingMemberId = memberId;
   deactivateReason = '';
   deactivateDate = new Date().toISOString().slice(0, 10);
-  showDeactivateModal = true;
+  shouldShowDeactivateModal = true;
 }
 
 function closeDeactivateModal() {
-  showDeactivateModal = false;
+  shouldShowDeactivateModal = false;
   deactivatingMemberId = null;
 }
 
@@ -129,7 +129,7 @@ async function handleRemoveConfirm() {
 }
 
 function handleAddMemberShortcut() {
-  showAddMember = true;
+  shouldShowAddMember = true;
 }
 
 function unsubscribeAddMemberShortcut() {
@@ -155,7 +155,7 @@ onMount(subscribeAddMemberShortcut);
     <Button
       variant="ghostAccent"
       size="xs"
-      onclick={() => (showAddMember = true)}
+      onclick={() => (shouldShowAddMember = true)}
       data-shortcut="a m"
       data-shortcut-label="shortcuts.add.member"
     >
@@ -173,11 +173,11 @@ onMount(subscribeAddMemberShortcut);
 </section>
 
 <!-- Add Member modal -->
-{#if showAddMember}
+{#if shouldShowAddMember}
   <DetailEditModal
     title={$i18n.t('collectives.addMember.title')}
     subtitle={collective.name}
-    onClose={() => (showAddMember = false)}
+    onClose={() => (shouldShowAddMember = false)}
     footer={null}
     asForm={false}
   >
@@ -187,13 +187,13 @@ onMount(subscribeAddMemberShortcut);
       roles={collective.type.roles}
       existingMemberContactIds={collective.members.map((m) => m.contact.id)}
       onAdd={handleAddMember}
-      onCancel={() => (showAddMember = false)}
+      onCancel={() => (shouldShowAddMember = false)}
     />
   </DetailEditModal>
 {/if}
 
 <!-- Deactivate member modal: two fields, so a Modal rather than a ConfirmDialog -->
-{#if showDeactivateModal}
+{#if shouldShowDeactivateModal}
   <Modal
     title={$i18n.t('collectives.deactivate.title')}
     size="md"

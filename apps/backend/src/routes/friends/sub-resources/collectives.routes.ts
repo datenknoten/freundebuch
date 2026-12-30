@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { getAuthUser } from '../../../middleware/auth.js';
+import { getAuthUser } from '../../../middleware/get-auth-user.js';
 import type { CollectivesService } from '../../../services/collectives/collectives.service.js';
 import type { AppContext } from '../../../types/context.js';
 import { requireUuidParam } from '../../../utils/require-uuid-param.js';

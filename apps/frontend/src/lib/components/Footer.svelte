@@ -1,6 +1,6 @@
 <script lang="ts">
 import LegalLinks from '$lib/components/LegalLinks.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 
 const i18n = createI18n();
 </script>

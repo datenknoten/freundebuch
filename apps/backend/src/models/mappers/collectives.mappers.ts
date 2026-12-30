@@ -1,7 +1,4 @@
-import type {
-  CollectiveMemberResponse,
-  CollectiveRoleResponse,
-} from '@freundebuch/shared/index.js';
+import type { CollectiveMemberResponse } from '@freundebuch/shared/index.js';
 import { formatDateOnly } from '../../utils/date.js';
 
 /**
@@ -28,13 +25,6 @@ export interface MemberRow {
   updated_at: Date;
 }
 
-export interface RoleRow {
-  external_id: string;
-  role_key: string;
-  label: string;
-  sort_order: number;
-}
-
 export function mapMember(row: MemberRow) {
   return {
     id: row.membership_external_id,
@@ -57,13 +47,4 @@ export function mapMember(row: MemberRow) {
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
   } satisfies CollectiveMemberResponse;
-}
-
-export function mapRole(row: RoleRow) {
-  return {
-    id: row.external_id,
-    roleKey: row.role_key,
-    label: row.label,
-    sortOrder: row.sort_order,
-  } satisfies CollectiveRoleResponse;
 }

@@ -4,7 +4,7 @@ import Plus from 'svelte-heros-v2/Plus.svelte';
 import Users from 'svelte-heros-v2/Users.svelte';
 import { replaceState } from '$app/navigation';
 import { page } from '$app/stores';
-import { openWithKeyboard } from '$lib/actions/auto-focus.js';
+import { openWithKeyboard } from '$lib/actions/open-with-keyboard.js';
 import { getAppContext } from '$lib/app-context.js';
 import AlertBanner from '$lib/components/AlertBanner.svelte';
 import CircleEditModal from '$lib/components/circles/CircleEditModal.svelte';
@@ -18,7 +18,7 @@ import EmptyState from '$lib/components/ui/EmptyState.svelte';
 import PageShell from '$lib/components/ui/PageShell.svelte';
 import SearchInput from '$lib/components/ui/SearchInput.svelte';
 import Spinner from '$lib/components/ui/Spinner.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import { DEFAULT_CIRCLE_COLOR } from '$lib/utils/circle-colors.js';
 import { getKeyboardHint } from '$lib/utils/keyboard-hint.js';
 import type { CircleResponse } from '$shared';
@@ -37,7 +37,7 @@ const circles = getAppContext().stores.circles;
 const circlesList = circles.list;
 
 let hasLoaded = $state(false);
-let showEditModal = $state(false);
+let shouldShowEditModal = $state(false);
 let editingCircle = $state<CircleResponse | null>(null);
 let deleteConfirmCircle = $state<CircleResponse | null>(null);
 let deletingCircleId = $state<string | null>(null);
@@ -104,16 +104,16 @@ onMount(setUpShortcuts);
 // allowed from onMount anyway.
 function openCreateModal() {
   editingCircle = null;
-  showEditModal = true;
+  shouldShowEditModal = true;
 }
 
 function openEditModal(circle: CircleResponse) {
   editingCircle = circle;
-  showEditModal = true;
+  shouldShowEditModal = true;
 }
 
 function closeEditModal() {
-  showEditModal = false;
+  shouldShowEditModal = false;
   editingCircle = null;
 }
 
@@ -174,7 +174,7 @@ function syncVisibleCircleIds() {
 $effect(syncVisibleCircleIds);
 
 // Check if keyboard hints should be shown
-let showKeyboardHints = $derived(
+let shouldShowKeyboardHints = $derived(
   $isEditCircleModeActive === true || $isDeleteCircleModeActive === true,
 );
 
@@ -238,7 +238,7 @@ function getActualDepth(circle: CircleResponse) {
   {/if}
 
   <!-- Edit/Create Modal -->
-  {#if showEditModal}
+  {#if shouldShowEditModal}
     <CircleEditModal circle={editingCircle} onClose={closeEditModal} />
   {/if}
 
@@ -293,7 +293,7 @@ function getActualDepth(circle: CircleResponse) {
               <!-- Keyboard hint -->
               <KeyboardHintBadge
                 {index}
-                isActive={showKeyboardHints}
+                isActive={shouldShowKeyboardHints}
                 prefix={currentPrefix}
                 tone={$isDeleteCircleModeActive ? 'danger' : 'forest'}
               />
@@ -348,7 +348,7 @@ function getActualDepth(circle: CircleResponse) {
             <!-- Keyboard hint -->
             <KeyboardHintBadge
               {index}
-              isActive={showKeyboardHints}
+              isActive={shouldShowKeyboardHints}
               prefix={currentPrefix}
               tone={$isDeleteCircleModeActive ? 'danger' : 'forest'}
             />

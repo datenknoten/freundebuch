@@ -16,7 +16,7 @@ import {
 } from '@freundebuch/shared/index.js';
 import { type } from 'arktype';
 import { Hono, type MiddlewareHandler } from 'hono';
-import { getAuthUser } from '../middleware/auth.js';
+import { getAuthUser } from '../middleware/get-auth-user.js';
 import type { CollectiveTypesService } from '../services/collectives/collective-types.service.js';
 import type {
   CollectiveCreateData,

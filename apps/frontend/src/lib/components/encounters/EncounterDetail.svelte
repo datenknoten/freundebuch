@@ -13,10 +13,11 @@ import ConfirmDialog from '$lib/components/ui/ConfirmDialog.svelte';
 import { HEADING_CLASSES } from '$lib/components/ui/heading-classes.js';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
 import MarkdownView from '$lib/editor/MarkdownView.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import { getKeyboardHint } from '$lib/utils/keyboard-hint.js';
 import type { EncounterResponse } from '$shared';
-import { encounterDisplayTitle, encounterTypeLabel } from './encounter-display.js';
+import { encounterDisplayTitle } from './encounter-display.js';
+import { encounterTypeLabel } from './encounter-type-label.js';
 
 const keyboardModes = getAppContext().stores.keyboardModes;
 const isOpenEncounterFriendModeActive = keyboardModes.encounterFriends.isActive;
@@ -34,7 +35,7 @@ interface Props {
 let { encounter, onEdit }: Props = $props();
 
 // ConfirmDialog owns the in-flight and error state
-let showDeleteConfirm = $state(false);
+let shouldShowDeleteConfirm = $state(false);
 
 let displayTitle = $derived(encounterDisplayTitle($i18n.t, encounter));
 
@@ -109,7 +110,7 @@ async function handleDelete() {
       >
         {$i18n.t('common.edit')}
       </Button>
-      <Button variant="dangerOutline" onclick={() => showDeleteConfirm = true}>
+      <Button variant="dangerOutline" onclick={() => shouldShowDeleteConfirm = true}>
         {$i18n.t('common.delete')}
       </Button>
     </div>
@@ -167,12 +168,12 @@ async function handleDelete() {
 </div>
 
 <!-- Delete encounter confirmation -->
-{#if showDeleteConfirm}
+{#if shouldShowDeleteConfirm}
   <ConfirmDialog
     title={$i18n.t('encounters.detail.deleteConfirmTitle')}
     description={$i18n.t('encounters.detail.deleteConfirmMessage')}
     itemPreview={displayTitle}
     onConfirm={handleDelete}
-    onClose={() => (showDeleteConfirm = false)}
+    onClose={() => (shouldShowDeleteConfirm = false)}
   />
 {/if}

@@ -5,7 +5,7 @@ import AlertBanner from '$lib/components/AlertBanner.svelte';
 import Button from '$lib/components/ui/Button.svelte';
 import FormInput from '$lib/components/ui/FormInput.svelte';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 
 const { auth, instance } = getAppContext().stores;
 

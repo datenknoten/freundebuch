@@ -1,7 +1,7 @@
 <script lang="ts">
 import { onMount } from 'svelte';
 import Plus from 'svelte-heros-v2/Plus.svelte';
-import { openWithKeyboard } from '$lib/actions/auto-focus.js';
+import { openWithKeyboard } from '$lib/actions/open-with-keyboard.js';
 import { getAppContext } from '$lib/app-context.js';
 import DetailEditModal from '$lib/components/friends/subresources/DetailEditModal.svelte';
 import KeyboardHintBadge from '$lib/components/KeyboardHintBadge.svelte';
@@ -9,7 +9,7 @@ import Button from '$lib/components/ui/Button.svelte';
 import ConfirmDialog from '$lib/components/ui/ConfirmDialog.svelte';
 import { HEADING_CLASSES } from '$lib/components/ui/heading-classes.js';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import { getKeyboardHint } from '$lib/utils/keyboard-hint.js';
 import type { SubresourceDescriptor, SubresourceFormExports, SubresourceItem } from './types.js';
 
@@ -47,7 +47,7 @@ function translate(key: string, params?: Record<string, unknown>) {
 
 /** Items the section loaded itself; unused when the caller provides them. */
 let loadedItems = $state<SubresourceItem[]>([]);
-const ownsItems = $derived(providedItems === undefined);
+const hasOwnItems = $derived(providedItems === undefined);
 const items = $derived(providedItems ?? loadedItems);
 
 // Edit modal state
@@ -68,7 +68,7 @@ let deleteConfirmName = $state('');
 // is added, and nothing else.
 const customAdd = $derived('AddComponent' in descriptor ? descriptor : null);
 const formDriven = $derived('AddComponent' in descriptor ? null : descriptor);
-const showModal = $derived(isAdding === true || editingId !== null);
+const shouldShowModal = $derived(isAdding === true || editingId !== null);
 
 // Hint badges number the rows that actually register a link in the detail
 // page's "o" sequence, so a row without one (a social profile with no URL)
@@ -78,7 +78,7 @@ function computeRows() {
   if (start === undefined) {
     return items.map((item) => ({ item, badgeIndex: undefined }));
   }
-  const result: { item: SubresourceItem; badgeIndex: number | undefined }[] = [];
+  const result: { item: SubresourceItem; badgeIndex?: number }[] = [];
   let offset = 0;
   for (const item of items) {
     if (descriptor.linkable?.(item) === false) {
@@ -207,7 +207,7 @@ async function handleSave() {
       const updated = await formDriven.update(ownerId, editingId, data);
       if (descriptor.reloadAfterMutate === true) {
         await reload();
-      } else if (ownsItems === true) {
+      } else if (hasOwnItems === true) {
         loadedItems = loadedItems.map((item) => (item.id === editingId ? updated : item));
       }
     } else if (descriptor.reloadAfterMutate === true) {
@@ -215,7 +215,7 @@ async function handleSave() {
       await reload();
     } else {
       const created = await formDriven.create(ownerId, data);
-      if (ownsItems === true) {
+      if (hasOwnItems === true) {
         loadedItems = [...loadedItems, created as SubresourceItem];
       }
     }
@@ -252,7 +252,7 @@ async function handleDelete() {
   deletingId = target.id;
   try {
     await descriptor.remove(ownerId, target);
-    if (ownsItems === true) {
+    if (hasOwnItems === true) {
       if (descriptor.reloadAfterMutate === true) {
         await reload();
       } else {
@@ -322,12 +322,12 @@ onMount(listenForAddShortcut);
   </section>
 {/if}
 
-{#if showModal && customAdd !== null && AddComponent !== undefined}
+{#if shouldShowModal && customAdd !== null && AddComponent !== undefined}
   <AddComponent
     {...customAdd.addProps({ ownerId, ownerName: ownerName ?? '', items })}
     onClose={closeModal}
   />
-{:else if showModal && formDriven !== null && FormComponent !== undefined}
+{:else if shouldShowModal && formDriven !== null && FormComponent !== undefined}
   <DetailEditModal
     title={modalTitle}
     subtitle={ownerName}

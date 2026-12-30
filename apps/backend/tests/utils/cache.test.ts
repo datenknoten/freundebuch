@@ -1,7 +1,8 @@
 import type pg from 'pg';
 import { pino } from 'pino';
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
-import { AddressCache, createStreetsCache } from '../../src/utils/cache.js';
+import { AddressCache } from '../../src/utils/cache.js';
+import { createStreetsCache } from '../../src/utils/create-streets-cache.js';
 
 const SILENT_LOGGER = pino({ level: 'silent' });
 

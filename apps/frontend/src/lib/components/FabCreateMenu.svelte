@@ -3,7 +3,7 @@ import { flushSync } from 'svelte';
 import { get } from 'svelte/store';
 import { goto } from '$app/navigation';
 import { page } from '$app/stores';
-import { openWithKeyboard } from '$lib/actions/auto-focus.js';
+import { openWithKeyboard } from '$lib/actions/open-with-keyboard.js';
 
 export type FabCreateChoice = 'friend' | 'encounter' | 'circle' | 'collective';
 
@@ -49,7 +49,7 @@ import UserPlus from 'svelte-heros-v2/UserPlus.svelte';
 import Button from '$lib/components/ui/Button.svelte';
 import Modal from '$lib/components/ui/Modal.svelte';
 import { FOCUS_RING } from '$lib/components/ui/focus-ring.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 
 const i18n = createI18n();
 

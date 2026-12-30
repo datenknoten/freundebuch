@@ -2,7 +2,7 @@
 import { onMount } from 'svelte';
 import { page } from '$app/stores';
 import { getAppContext } from '$lib/app-context.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import FilterPanel from '$lib/shortcuts/components/FilterPanel.svelte';
 import HelpDialog from '$lib/shortcuts/components/HelpDialog.svelte';
 import HintModePanel from '$lib/shortcuts/components/HintModePanel.svelte';

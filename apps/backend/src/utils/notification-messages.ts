@@ -147,9 +147,9 @@ function computeAge(dateValue: Date, isYearKnown: boolean, occurrence: Date) {
   return age > 0 ? age : null;
 }
 
-function getAgePhrase(l: LocaleStrings, dateType: string, age: number | null) {
+function findAgePhrase(l: LocaleStrings, dateType: string, age: number | null) {
   if (age === null) {
-    return null;
+    return undefined;
   }
   if (dateType === 'birthday') {
     return l.birthdayAge(age);
@@ -192,8 +192,8 @@ export function formatNotificationMessage(
     const formattedDate = l.formatDate(month, day);
 
     const age = computeAge(date.date_value, date.year_known, occurrence);
-    const agePhrase = getAgePhrase(l, date.date_type, age);
-    const datePart = agePhrase !== null ? `${formattedDate}, ${agePhrase}` : formattedDate;
+    const agePhrase = findAgePhrase(l, date.date_type, age);
+    const datePart = agePhrase !== undefined ? `${formattedDate}, ${agePhrase}` : formattedDate;
 
     const plainLine = `${dayPhrase}: ${date.friend_display_name}'s ${eventLabel} (${datePart})`;
     const htmlLine = `${dayPhrase}: <b>${escapeHtml(date.friend_display_name)}</b>'s ${escapeHtml(eventLabel)} (${escapeHtml(datePart)})`;

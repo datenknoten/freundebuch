@@ -1,7 +1,8 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import type { Services } from '../utils/service-factory.js';
+import { textResult } from './text-result.js';
 import { READ_ONLY_TOOL } from './tool-annotations.js';
-import { jsonResult, textResult } from './tool-result.js';
+import { jsonResult } from './tool-result.js';
 import { toolScope } from './tool-scope.js';
 import { UuidSchema } from './uuid-schema.js';
 

@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppContext } from '$lib/app-context.js';
 import AppPasswordManager from '$lib/components/AppPasswordManager.svelte';
-import { changeLanguage, initI18n } from '$lib/i18n/i18n.js';
+import { changeLanguage } from '$lib/i18n/change-language.js';
+import { initI18n } from '$lib/i18n/i18n.js';
 import de from '$lib/i18n/locales/de.json';
 import en from '$lib/i18n/locales/en.json';
 import { cleanup, fireEvent, screen, waitFor, within } from '$lib/test/render.js';

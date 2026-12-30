@@ -12,7 +12,7 @@ import { onDestroy, onMount } from 'svelte';
 import { get } from 'svelte/store';
 import { goto } from '$app/navigation';
 import { getAppContext } from '$lib/app-context.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import {
   atomicEditorTheme,
   atomicMarkdownSyntax,

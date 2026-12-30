@@ -2,7 +2,7 @@
 import ChevronLeft from 'svelte-heros-v2/ChevronLeft.svelte';
 import { getAppContext } from '$lib/app-context.js';
 import PageShell from '$lib/components/ui/PageShell.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 
 const { locale, instance } = getAppContext().stores;
 const currentLanguage = locale.currentLanguage;

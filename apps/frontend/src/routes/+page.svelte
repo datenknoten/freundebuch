@@ -12,7 +12,7 @@ import Button from '$lib/components/ui/Button.svelte';
 import { HEADING_CLASSES } from '$lib/components/ui/heading-classes.js';
 import PageShell from '$lib/components/ui/PageShell.svelte';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import type { NetworkGraphResponse, UpcomingDateResponse } from '$shared';
 
 const friendsApi = getAppContext().api.friends;
@@ -47,7 +47,7 @@ let upcomingDates = $state<UpcomingDateResponse[]>([]);
 let networkGraph = $state<NetworkGraphResponse | null>(null);
 let isDashboardLoading = $state(true);
 let dashboardError = $state<string | null>(null);
-let dashboardLoaded = false;
+let hasLoadedDashboard = false;
 
 function loadDashboardWhenAuthenticated() {
   if ($isAuthInitialized === false) {
@@ -55,15 +55,15 @@ function loadDashboardWhenAuthenticated() {
   }
 
   if ($isAuthenticated === true) {
-    if (dashboardLoaded === true) {
+    if (hasLoadedDashboard === true) {
       return;
     }
-    dashboardLoaded = true;
+    hasLoadedDashboard = true;
     void loadDashboard();
   } else {
     // Reset so re-authentication in the same SPA session reloads the dashboard
     // instead of showing the previous (or empty) state.
-    dashboardLoaded = false;
+    hasLoadedDashboard = false;
   }
 }
 $effect(loadDashboardWhenAuthenticated);

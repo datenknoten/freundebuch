@@ -5,7 +5,7 @@ import type {
 } from '@freundebuch/shared/index.js';
 import type { Pool } from 'pg';
 import { ResourceNotFoundError } from '../../errors/resource-not-found.error.js';
-import { mapRole } from '../../models/mappers/collectives.mappers.js';
+import { mapRole } from '../../models/mappers/collective-role.mappers.js';
 import {
   getCollectiveTypeById,
   getCollectiveTypes,

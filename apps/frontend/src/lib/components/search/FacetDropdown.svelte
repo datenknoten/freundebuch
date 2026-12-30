@@ -7,7 +7,7 @@ import Button from '$lib/components/ui/Button.svelte';
 import { CODE_CLASSES } from '$lib/components/ui/code-classes.js';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
 import Modal from '$lib/components/ui/Modal.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import { FILTER_CATEGORY_LABELS } from '$lib/shortcuts/config.js';
 import { getKeyboardHint } from '$lib/utils/keyboard-hint.js';
 import {

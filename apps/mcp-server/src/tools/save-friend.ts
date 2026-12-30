@@ -20,7 +20,7 @@ import {
 import type { McpServer } from '@modelcontextprotocol/server';
 import { type ArkErrors, type Traversal, type } from 'arktype';
 import type { Services } from '../utils/service-factory.js';
-import { toAgentFriend, toEditedFriend, withoutCreatedAt } from './agent-output.js';
+import { toAgentFriend } from './agent-output.js';
 import {
   FRIEND_DETAIL_LABELS,
   type FriendDetailEntry,
@@ -29,10 +29,13 @@ import {
   FriendDetailSchemas,
 } from './friend-detail-schemas.js';
 import { PartialSaveError } from './partial-save.error.js';
+import { textResult } from './text-result.js';
+import { toEditedFriend } from './to-edited-friend.js';
 import { WRITE_TOOL } from './tool-annotations.js';
-import { jsonResult, textResult } from './tool-result.js';
+import { jsonResult } from './tool-result.js';
 import { toolScope } from './tool-scope.js';
 import { UuidSchema } from './uuid-schema.js';
+import { withoutCreatedAt } from './without-created-at.js';
 
 //#region Input schema
 
@@ -248,7 +251,7 @@ type ContactDetailKind = Exclude<FriendDetailKind, 'relationship'>;
 interface ContactDetailStep {
   index: number;
   kind: ContactDetailKind;
-  id: string | undefined;
+  id?: string;
   fields: Record<string, unknown>;
 }
 
@@ -263,8 +266,8 @@ interface RelationshipNotesStep {
   index: number;
   kind: 'relationship';
   id: string;
-  /** `undefined` when the entry passes no notes and so changes nothing. */
-  update: RelationshipUpdateData | undefined;
+  /** Absent when the entry passes no notes and so changes nothing. */
+  update?: RelationshipUpdateData;
 }
 
 type DetailStep = ContactDetailStep | NewRelationshipStep | RelationshipNotesStep;
@@ -295,7 +298,7 @@ interface DetailTarget {
   index: number;
   userId: string;
   friendId: string;
-  detailId: string | undefined;
+  detailId?: string;
   fields: Record<string, unknown>;
 }
 

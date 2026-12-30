@@ -7,7 +7,7 @@ import Button from '$lib/components/ui/Button.svelte';
 import EmptyState from '$lib/components/ui/EmptyState.svelte';
 import PageShell from '$lib/components/ui/PageShell.svelte';
 import Spinner from '$lib/components/ui/Spinner.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 
 const friends = getAppContext().stores.friends;
 const currentFriend = friends.currentFriend;

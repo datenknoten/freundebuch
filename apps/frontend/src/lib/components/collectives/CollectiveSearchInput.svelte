@@ -6,7 +6,7 @@ import { autoFocus } from '$lib/actions/auto-focus';
 import FriendAvatar from '$lib/components/friends/FriendAvatar.svelte';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import type { CollectiveListItemResponse } from '$shared';
 
 const i18n = createI18n();
@@ -37,7 +37,7 @@ let {
 }: Props = $props();
 
 let query = $state('');
-let showDropdown = $state(false);
+let shouldShowDropdown = $state(false);
 let highlightedIndex = $state(-1);
 let inputElement = $state<HTMLInputElement | undefined>(undefined);
 
@@ -64,21 +64,21 @@ const selectedCollective = $derived(collectives.find((c) => c.id === value) ?? n
 
 function selectCollective(collective: CollectiveListItemResponse, viaKeyboard = false) {
   query = '';
-  showDropdown = false;
+  shouldShowDropdown = false;
   highlightedIndex = -1;
   onSelect?.(collective.id, viaKeyboard);
 }
 
 function handleInput() {
-  showDropdown = true;
+  shouldShowDropdown = true;
   highlightedIndex = -1;
 }
 
 function handleKeydown(e: KeyboardEvent) {
-  if (showDropdown === false) {
+  if (shouldShowDropdown === false) {
     if (e.key === 'ArrowDown' || e.key === 'Enter') {
       e.preventDefault();
-      showDropdown = true;
+      shouldShowDropdown = true;
     }
     return;
   }
@@ -108,12 +108,12 @@ function handleKeydown(e: KeyboardEvent) {
       break;
     }
     case 'Escape':
-      showDropdown = false;
+      shouldShowDropdown = false;
       highlightedIndex = -1;
       query = '';
       break;
     case 'Tab':
-      showDropdown = false;
+      shouldShowDropdown = false;
       highlightedIndex = -1;
       query = '';
       break;
@@ -121,7 +121,7 @@ function handleKeydown(e: KeyboardEvent) {
 }
 
 function resetDropdown() {
-  showDropdown = false;
+  shouldShowDropdown = false;
   highlightedIndex = -1;
   query = '';
 }
@@ -132,7 +132,7 @@ function handleBlur() {
 }
 
 function handleFocus() {
-  showDropdown = true;
+  shouldShowDropdown = true;
 }
 
 function focusInput() {
@@ -144,7 +144,7 @@ function activateInput() {
     return;
   }
   query = '';
-  showDropdown = true;
+  shouldShowDropdown = true;
   // Defer focus so the input is rendered before focusing.
   requestAnimationFrame(focusInput);
 }
@@ -164,14 +164,14 @@ function handleClear() {
   // Clearing unmounts the selected-value button (the focused element), so move
   // focus to the search input that takes its place instead of letting focus
   // fall back to the document body.
-  showDropdown = false;
+  shouldShowDropdown = false;
   requestAnimationFrame(focusInput);
 }
 </script>
 
 <div class="relative">
   <div class="relative">
-    {#if selectedCollective && !showDropdown}
+    {#if selectedCollective && !shouldShowDropdown}
       <!-- Show selected collective inline as a focusable control -->
       <div
         class="{FORM_CLASSES.inputSm} pl-3 pr-2 flex items-center justify-between gap-2 {disabled
@@ -224,7 +224,7 @@ function handleClear() {
         class="{FORM_CLASSES.inputSm} pr-10"
         autocomplete="off"
         role="combobox"
-        aria-expanded={showDropdown}
+        aria-expanded={shouldShowDropdown}
         aria-controls="{id}-listbox"
         aria-haspopup="listbox"
         aria-autocomplete="list"
@@ -234,7 +234,7 @@ function handleClear() {
     {/if}
   </div>
 
-  {#if showDropdown}
+  {#if shouldShowDropdown}
     <ul
       id="{id}-listbox"
       class="absolute z-(--z-popover) w-full mt-1 {SURFACE_CLASSES.listbox}"

@@ -38,15 +38,12 @@ import type {
   PhoneResponse,
   UrlResponse,
 } from '$shared';
-import {
-  addDetailOption,
-  addressDeleteName,
-  defineDescriptor,
-  editFormProps,
-  primaryAwareFormProps,
-  type SubresourceDescriptor,
-  type Translate,
-} from '../subresources/types.js';
+import { addDetailOption } from '../subresources/add-detail-option.js';
+import { addressDeleteName } from '../subresources/address-delete-name.js';
+import { defineDescriptor } from '../subresources/define-descriptor.js';
+import { editFormProps } from '../subresources/edit-form-props.js';
+import { primaryAwareFormProps } from '../subresources/primary-aware-form-props.js';
+import type { SubresourceDescriptor, Translate } from '../subresources/types.js';
 
 export interface CollectiveDescriptorsOptions {
   collectivesApi: CollectivesApi;

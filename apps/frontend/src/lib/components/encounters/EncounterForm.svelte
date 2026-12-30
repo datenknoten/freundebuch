@@ -9,14 +9,14 @@ import Button from '$lib/components/ui/Button.svelte';
 import FormInput from '$lib/components/ui/FormInput.svelte';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
 import MarkdownField from '$lib/editor/MarkdownField.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import {
   ENCOUNTER_TYPES,
   type EncounterResponse,
   type EncounterType,
   type FriendSearchResultResponse,
 } from '$shared';
-import { encounterTypeLabel } from './encounter-display.js';
+import { encounterTypeLabel } from './encounter-type-label.js';
 
 const i18n = createI18n();
 const encounters = getAppContext().stores.encounters;
@@ -49,7 +49,7 @@ let isSubmitting = $state(false);
 let error = $state('');
 
 // Location only applies to in-person encounters
-let showLocation = $derived(encounterType === 'in_person');
+let shouldShowLocation = $derived(encounterType === 'in_person');
 
 // Validation — title is optional (a label is derived for calls/messages)
 let isValid = $derived(encounterDate.length > 0 && selectedFriends.length > 0);
@@ -79,7 +79,8 @@ async function handleSubmit(e: Event) {
         encounterType,
         encounterDate,
         friendIds: selectedFriends.map((f) => f.id),
-        locationText: showLocation === true && trimmedLocation !== '' ? trimmedLocation : null,
+        locationText:
+          shouldShowLocation === true && trimmedLocation !== '' ? trimmedLocation : null,
         description: description.trim() === '' ? null : description.trim(),
       };
       result = await encounters.updateEncounter(encounter.id, input);
@@ -90,7 +91,8 @@ async function handleSubmit(e: Event) {
         encounterType,
         encounterDate,
         friendIds: selectedFriends.map((f) => f.id),
-        locationText: showLocation === true && trimmedLocation !== '' ? trimmedLocation : undefined,
+        locationText:
+          shouldShowLocation === true && trimmedLocation !== '' ? trimmedLocation : undefined,
         description: description.trim() === '' ? undefined : description.trim(),
       };
       result = await encounters.createEncounter(input);
@@ -190,7 +192,7 @@ function handleCancel() {
   </div>
 
   <!-- Location (in-person only) -->
-  {#if showLocation}
+  {#if shouldShowLocation}
     <FormInput
       id="location"
       label={$i18n.t('encounters.form.locationLabel')}

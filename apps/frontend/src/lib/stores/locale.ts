@@ -1,11 +1,8 @@
 import type { Logger } from 'pino';
 import { derived, get, writable } from 'svelte/store';
-import {
-  changeLanguage,
-  getCurrentLanguage,
-  initI18n,
-  type SupportedLanguage,
-} from '$lib/i18n/i18n.js';
+import { changeLanguage } from '$lib/i18n/change-language.js';
+import { getCurrentLanguage } from '$lib/i18n/get-current-language.js';
+import { initI18n, type SupportedLanguage } from '$lib/i18n/i18n.js';
 import type { AuthStore } from './auth.js';
 
 export interface LocaleStoreOptions {

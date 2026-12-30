@@ -8,7 +8,7 @@ import {
 } from '@freundebuch/shared/index.js';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import { getAuthUser } from '../../middleware/auth.js';
+import { getAuthUser } from '../../middleware/get-auth-user.js';
 import type { CirclesService } from '../../services/circles.service.js';
 import type { FriendsService } from '../../services/friends/friends.service.js';
 import type { PhotoService } from '../../services/photo.service.js';

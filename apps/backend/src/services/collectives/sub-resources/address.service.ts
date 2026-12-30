@@ -56,7 +56,7 @@ export class CollectiveAddressService extends SubResourceService<
   IGetAddressesByCollectiveIdResult,
   IDeleteAddressResult
 > {
-  private readonly addressLookupService: AddressLookupService | undefined;
+  private readonly addressLookupService?: AddressLookupService;
 
   constructor(options: CollectiveAddressServiceOptions) {
     super({

@@ -1,6 +1,6 @@
 import PhoneIcon from 'svelte-heros-v2/Phone.svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createCollectiveDescriptor } from '$lib/components/friends/subresource-descriptors.js';
+import { createCollectiveDescriptor } from '$lib/components/friends/create-collective-descriptor.js';
 import CircleRow from '$lib/components/friends/subresources/CircleRow.svelte';
 import PhoneEditForm from '$lib/components/friends/subresources/PhoneEditForm.svelte';
 import PhoneRow from '$lib/components/friends/subresources/PhoneRow.svelte';

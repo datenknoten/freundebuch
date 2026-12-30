@@ -4,12 +4,8 @@ import AlertBanner from '$lib/components/AlertBanner.svelte';
 import FormCheckbox from '$lib/components/ui/FormCheckbox.svelte';
 import FormSelect from '$lib/components/ui/FormSelect.svelte';
 import PageShell from '$lib/components/ui/PageShell.svelte';
-import {
-  createI18n,
-  LANGUAGE_NAMES,
-  SUPPORTED_LANGUAGES,
-  type SupportedLanguage,
-} from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
+import { LANGUAGE_NAMES, SUPPORTED_LANGUAGES, type SupportedLanguage } from '$lib/i18n/i18n.js';
 import { type BirthdayFormat, listCountries, type UserPreferences } from '$shared';
 
 const auth = getAppContext().stores.auth;
@@ -21,13 +17,13 @@ const currentLanguage = locale.currentLanguage;
 
 const i18n = createI18n();
 
-let saved = $state(false);
+let hasSaved = $state(false);
 
 async function persistPreferences(newPreferences: Partial<UserPreferences>) {
-  saved = false;
+  hasSaved = false;
   try {
     await auth.updatePreferences(newPreferences);
-    saved = true;
+    hasSaved = true;
   } catch {
     // The store retries with backoff and then gives up: no confirmation to show.
   }
@@ -40,7 +36,7 @@ function handleBirthdayFormatChange(format: BirthdayFormat) {
 function handleLanguageChange(lang: SupportedLanguage) {
   // The interface switching language is its own confirmation, and the store
   // swallows persistence failures, so there is nothing to confirm here.
-  saved = false;
+  hasSaved = false;
   void locale.setLanguage(lang);
 }
 
@@ -78,7 +74,7 @@ let birthdayFormatOptions = $derived([
   subtitle={$i18n.t('profile.hub.cards.display.description')}
   back={{ href: '/profile', label: $i18n.t('profile.hub.backToProfile') }}
 >
-  {#if saved}
+  {#if hasSaved}
     <div class="mb-4">
       <AlertBanner variant="success">{$i18n.t('profile.display.saved')}</AlertBanner>
     </div>

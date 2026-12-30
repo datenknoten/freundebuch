@@ -19,6 +19,8 @@ function createI18nFake() {
 const h = vi.hoisted(createI18nFake);
 
 vi.mock('$lib/i18n/i18n.js', () => h);
+vi.mock('$lib/i18n/change-language.js', () => h);
+vi.mock('$lib/i18n/get-current-language.js', () => h);
 
 async function stayUnauthenticated() {
   return false;

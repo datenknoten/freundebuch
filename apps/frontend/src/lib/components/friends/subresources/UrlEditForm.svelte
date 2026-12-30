@@ -3,7 +3,7 @@ import type { UrlData } from '$lib/api/url-data.js';
 import { createDirtyTracker } from '$lib/components/ui/dirty-tracker.svelte.js';
 import FormInput from '$lib/components/ui/FormInput.svelte';
 import FormSelect from '$lib/components/ui/FormSelect.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import type { UrlResponse, UrlType } from '$shared';
 
 const i18n = createI18n();

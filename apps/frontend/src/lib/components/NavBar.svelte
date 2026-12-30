@@ -20,7 +20,7 @@ import UserMenu from '$lib/components/UserMenu.svelte';
 import Button from '$lib/components/ui/Button.svelte';
 import { CODE_CLASSES } from '$lib/components/ui/code-classes.js';
 import { FOCUS_RING } from '$lib/components/ui/focus-ring.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import { motionDuration } from '$lib/utils/motion.js';
 
 const { logger, stores } = getAppContext();

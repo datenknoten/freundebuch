@@ -1,7 +1,8 @@
 import type pg from 'pg';
 import type { Logger } from 'pino';
 import type { Config } from '../config.js';
-import { createHouseNumbersCache, createStreetsCache } from '../utils/cache.js';
+import { createHouseNumbersCache } from '../utils/create-house-numbers-cache.js';
+import { createStreetsCache } from '../utils/create-streets-cache.js';
 import { AddressLookupService } from './address-lookup.service.js';
 import { NominatimClient } from './external/nominatim.client.js';
 import { OverpassClient } from './external/overpass.client.js';

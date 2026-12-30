@@ -1,5 +1,7 @@
-import { getCurrentLanguage } from '$lib/i18n/i18n.js';
+import type { Translate } from '$lib/components/subresources/types.js';
+import { getCurrentLanguage } from '$lib/i18n/get-current-language.js';
 import type { EncounterType } from '$shared';
+import { encounterTypeLabel } from './encounter-type-label.js';
 
 /** Minimal shape needed to render an encounter's title/type, shared by card/detail/badge. */
 export interface DisplayableEncounter {
@@ -8,12 +10,6 @@ export interface DisplayableEncounter {
   friends: { displayName: string }[];
   /** Total friend count when `friends` is only a preview slice */
   friendCount?: number;
-}
-
-type Translate = (key: string, opts?: Record<string, unknown>) => string;
-
-export function encounterTypeLabel(t: Translate, type: EncounterType) {
-  return t(`encounters.types.${type}`);
 }
 
 /**

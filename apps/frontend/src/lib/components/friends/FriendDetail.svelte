@@ -4,7 +4,7 @@ import Heart from 'svelte-heros-v2/Heart.svelte';
 import Plus from 'svelte-heros-v2/Plus.svelte';
 import Users from 'svelte-heros-v2/Users.svelte';
 import { goto } from '$app/navigation';
-import { openWithKeyboard } from '$lib/actions/auto-focus';
+import { openWithKeyboard } from '$lib/actions/open-with-keyboard.js';
 import { getAppContext } from '$lib/app-context.js';
 import FabCreateMenu, {
   type FabCreateChoice,
@@ -17,7 +17,7 @@ import { CHIP_CLASSES } from '$lib/components/ui/chip-classes.js';
 import Fab from '$lib/components/ui/Fab.svelte';
 import { HEADING_CLASSES } from '$lib/components/ui/heading-classes.js';
 import MarkdownView from '$lib/editor/MarkdownView.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import type { FriendDetailLink } from '$lib/stores/keyboard-modes.js';
 
 const i18n = createI18n();
@@ -29,13 +29,11 @@ import AddDetailDropdown from '$lib/components/subresources/AddDetailDropdown.sv
 import AddDetailSheet from '$lib/components/subresources/AddDetailSheet.svelte';
 import SubresourceSection from '$lib/components/subresources/SubresourceSection.svelte';
 import type { ContactCollectiveSummaryResponse, FriendResponse } from '$shared';
-import {
-  createCollectiveDescriptor,
-  createFriendAddDetailOptions,
-  createFriendDescriptors,
-  hasProfileUrl,
-  hasSafeUrl,
-} from './subresource-descriptors.js';
+import { createCollectiveDescriptor } from './create-collective-descriptor.js';
+import { createFriendAddDetailOptions } from './create-friend-add-detail-options.js';
+import { hasProfileUrl } from './has-profile-url.js';
+import { hasSafeUrl } from './has-safe-url.js';
+import { createFriendDescriptors } from './subresource-descriptors.js';
 
 const { api, logger, stores } = getAppContext();
 const friends = stores.friends;
@@ -159,11 +157,11 @@ function syncFriendDetailLinks() {
 $effect(syncFriendDetailLinks);
 
 // Friend deletion state (ConfirmDialog owns the in-flight and error state)
-let showDeleteConfirm = $state(false);
+let shouldShowDeleteConfirm = $state(false);
 
 // Mobile add modal state
-let showMobileAddModal = $state(false);
-let showFabCreateMenu = $state(false);
+let shouldShowMobileAddModal = $state(false);
+let shouldShowFabCreateMenu = $state(false);
 
 // Friend delete handler. Rejections propagate to ConfirmDialog, which keeps
 // itself open and shows the reason.
@@ -272,7 +270,7 @@ onMount(registerShortcutListeners);
       >
         {$i18n.t('common.edit')}
       </Button>
-      <Button variant="dangerOutline" onclick={() => showDeleteConfirm = true}>
+      <Button variant="dangerOutline" onclick={() => shouldShowDeleteConfirm = true}>
         {$i18n.t('common.delete')}
       </Button>
     </div>
@@ -418,48 +416,48 @@ onMount(registerShortcutListeners);
 </div>
 
 <!-- Mobile FAB: tap = merged create menu (with a contextual "add detail" entry) -->
-<Fab onclick={() => (showFabCreateMenu = true)} label={$i18n.t('common.createNew')}>
+<Fab onclick={() => (shouldShowFabCreateMenu = true)} label={$i18n.t('common.createNew')}>
   <Plus class="w-6 h-6" strokeWidth="2" />
 </Fab>
 
 <!-- Mobile create menu with a contextual "add detail" entry for this friend. -->
-{#if showFabCreateMenu}
+{#if shouldShowFabCreateMenu}
   <FabCreateMenu
     onSelect={(choice: FabCreateChoice) => {
-      showFabCreateMenu = false;
+      shouldShowFabCreateMenu = false;
       navigateForCreateChoice(choice);
     }}
     onAddDetail={() => {
-      showFabCreateMenu = false;
-      showMobileAddModal = true;
+      shouldShowFabCreateMenu = false;
+      shouldShowMobileAddModal = true;
     }}
-    onClose={() => (showFabCreateMenu = false)}
+    onClose={() => (shouldShowFabCreateMenu = false)}
   />
 {/if}
 
 <!-- Mobile add detail modal -->
-{#if showMobileAddModal}
+{#if shouldShowMobileAddModal}
   <AddDetailSheet
     options={friendAddDetailOptions}
     onSelect={(shortcutEvent) => {
       // Close this picker and mount the edit form in one synchronous flush,
       // inside the tap, so the form's auto-focused field claims the keyboard.
       openWithKeyboard(() => {
-        showMobileAddModal = false;
+        shouldShowMobileAddModal = false;
         dispatchAddEvent(shortcutEvent);
       });
     }}
-    onClose={() => showMobileAddModal = false}
+    onClose={() => shouldShowMobileAddModal = false}
   />
 {/if}
 
 <!-- Delete friend confirmation -->
-{#if showDeleteConfirm}
+{#if shouldShowDeleteConfirm}
   <ConfirmDialog
     title={$i18n.t('friendDetail.delete.title')}
     description={$i18n.t('friendDetail.delete.confirmMessage')}
     itemPreview={friend.displayName}
     onConfirm={handleDelete}
-    onClose={() => (showDeleteConfirm = false)}
+    onClose={() => (shouldShowDeleteConfirm = false)}
   />
 {/if}

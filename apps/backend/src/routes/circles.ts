@@ -7,7 +7,7 @@ import {
 } from '@freundebuch/shared/index.js';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { etag } from 'hono/etag';
-import { getAuthUser } from '../middleware/auth.js';
+import { getAuthUser } from '../middleware/get-auth-user.js';
 import type { CirclesService } from '../services/circles.service.js';
 import type { AppContext } from '../types/context.js';
 import { parseBody } from '../utils/parse-body.js';

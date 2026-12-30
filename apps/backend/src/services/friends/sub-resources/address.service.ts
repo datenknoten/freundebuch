@@ -69,7 +69,7 @@ export class AddressService extends SubResourceService<
   IGetAddressesByFriendIdResult,
   IDeleteAddressResult
 > {
-  private readonly addressLookupService: AddressLookupService | undefined;
+  private readonly addressLookupService?: AddressLookupService;
 
   constructor(options: AddressServiceOptions) {
     super({

@@ -6,7 +6,7 @@ import Trash from 'svelte-heros-v2/Trash.svelte';
 import { getAppContext } from '$lib/app-context.js';
 import FriendAvatar from '$lib/components/friends/FriendAvatar.svelte';
 import KeyboardHintBadge from '$lib/components/KeyboardHintBadge.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import { getKeyboardHint } from '$lib/utils/keyboard-hint.js';
 import type { CollectiveMemberResponse } from '$shared';
 

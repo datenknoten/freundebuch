@@ -10,7 +10,8 @@ import { CODE_CLASSES } from '$lib/components/ui/code-classes.js';
 import EmptyState from '$lib/components/ui/EmptyState.svelte';
 import FormInput from '$lib/components/ui/FormInput.svelte';
 import Spinner from '$lib/components/ui/Spinner.svelte';
-import { createI18n, getCurrentLanguage } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
+import { getCurrentLanguage } from '$lib/i18n/get-current-language.js';
 import type { AppPasswordCreateResponse, AppPasswordResponse } from '$shared';
 
 const appPasswordsApi = getAppContext().api.appPasswords;

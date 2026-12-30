@@ -10,12 +10,10 @@ import KeyboardHintBadge from '$lib/components/KeyboardHintBadge.svelte';
 import { CHIP_CLASSES } from '$lib/components/ui/chip-classes.js';
 import { FOCUS_RING } from '$lib/components/ui/focus-ring.js';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
-import { createI18n } from '$lib/i18n/i18n.js';
-import {
-  collectiveTypeI18nKey,
-  getTypeBadgeColor,
-  getTypeIconComponent,
-} from '$lib/utils/collective-types';
+import { createI18n } from '$lib/i18n/create-i18n.js';
+import { collectiveTypeI18nKey } from '$lib/utils/collective-type-i18n-key.js';
+import { getTypeBadgeColor } from '$lib/utils/get-type-badge-color.js';
+import { getTypeIconComponent } from '$lib/utils/get-type-icon-component.js';
 import { getKeyboardHint } from '$lib/utils/keyboard-hint.js';
 import type { CollectiveListItemResponse } from '$shared';
 

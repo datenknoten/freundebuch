@@ -8,12 +8,9 @@ import type { Logger } from 'pino';
 import { closeOldestSessionIfFull } from './close-oldest-session.js';
 import { createMcpServer } from './server.js';
 import type { Session } from './session.js';
-import {
-  type BearerAuthContext,
-  getPublicBaseUrl,
-  verifyBearerToken,
-} from './utils/bearer-auth.js';
+import { type BearerAuthContext, verifyBearerToken } from './utils/bearer-auth.js';
 import { getClientIp } from './utils/client-ip.js';
+import { getPublicBaseUrl } from './utils/get-public-base-url.js';
 import type { Services } from './utils/service-factory.js';
 
 // Brute-force / rate limiting is handled at the infrastructure layer — see
@@ -236,7 +233,7 @@ async function readBody(req: IncomingMessage, maxBytes: number) {
   });
 }
 
-type SessionIdHeader = { ok: true; sessionId: string | undefined } | { ok: false };
+type SessionIdHeader = { ok: true; sessionId?: string } | { ok: false };
 
 /**
  * Extract mcp-session-id from headers. Rejects duplicate headers.

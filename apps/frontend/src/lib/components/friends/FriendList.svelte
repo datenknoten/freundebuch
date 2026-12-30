@@ -16,7 +16,7 @@ import Button from '$lib/components/ui/Button.svelte';
 import EmptyState from '$lib/components/ui/EmptyState.svelte';
 import SearchInput from '$lib/components/ui/SearchInput.svelte';
 import Spinner from '$lib/components/ui/Spinner.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 
 const i18n = createI18n();
 
@@ -91,7 +91,7 @@ let hasActiveFilters = $derived(
   Object.values(activeFilters).some((arr) => arr !== undefined && arr.length > 0),
 );
 let isFilterMode = $derived(hasActiveFilters === true && isSearchMode === false);
-let showNoResults = $derived(
+let shouldShowNoResults = $derived(
   (isSearchMode === true || isFilterMode === true) &&
     isSearching === false &&
     searchResults.length === 0,
@@ -600,7 +600,7 @@ function openFirstResult() {
     <div class="flex justify-center py-12">
       <Spinner size="lg" label={$i18n.t('common.loadingResults')} />
     </div>
-  {:else if (isSearchMode || isFilterMode) && showNoResults}
+  {:else if (isSearchMode || isFilterMode) && shouldShowNoResults}
     <EmptyState
       icon={FaceSmile}
       title={$i18n.t('friendList.noFriendsFound')}

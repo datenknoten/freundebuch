@@ -46,7 +46,3 @@ export function createAuthMiddleware(options: AuthMiddlewareOptions) {
     return next();
   };
 }
-
-export function getAuthUser(c: Context<AppContext>) {
-  return c.get('user');
-}

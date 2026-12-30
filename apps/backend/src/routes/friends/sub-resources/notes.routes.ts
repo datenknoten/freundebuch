@@ -1,6 +1,6 @@
 import { type FriendNoteInput, FriendNoteInputSchema } from '@freundebuch/shared/index.js';
 import { Hono } from 'hono';
-import { getAuthUser } from '../../../middleware/auth.js';
+import { getAuthUser } from '../../../middleware/get-auth-user.js';
 import type {
   FriendNoteData,
   FriendNotesService,

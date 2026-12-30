@@ -6,7 +6,7 @@ import { Readable } from 'node:stream';
 import { ValidationError } from '@datenknoten/kit';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { ResourceNotFoundError } from '../errors/resource-not-found.error.js';
-import { getAuthUser } from '../middleware/auth.js';
+import { getAuthUser } from '../middleware/get-auth-user.js';
 import type { FriendsService } from '../services/friends/friends.service.js';
 import type { PhotoService } from '../services/photo.service.js';
 import type { AppContext } from '../types/context.js';

@@ -18,7 +18,7 @@ import NavBar from '$lib/components/NavBar.svelte';
 import SessionExpiredModal from '$lib/components/SessionExpiredModal.svelte';
 import Fab from '$lib/components/ui/Fab.svelte';
 import { createAppContext } from '$lib/create-app-context.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import KeyboardShortcuts from '$lib/shortcuts/KeyboardShortcuts.svelte';
 import type { LayoutData } from './$types';
 
@@ -57,7 +57,7 @@ onMount(initializeApp);
 // (circles page, circle picker, etc.). We defer the preload off the critical
 // path so it doesn't compete with the current page's initial data requests
 // (e.g. the dashboard's consolidated request).
-let circlesPreloaded = false;
+let hasPreloadedCircles = false;
 function preloadIfStillAuthenticated() {
   // Re-check auth: the user may have logged out (or the session may have
   // expired) between scheduling and this callback firing, in which case we
@@ -73,10 +73,10 @@ function syncCirclesPreload() {
   }
 
   if ($isAuthenticated === true) {
-    if (circlesPreloaded === true) {
+    if (hasPreloadedCircles === true) {
       return;
     }
-    circlesPreloaded = true;
+    hasPreloadedCircles = true;
     if (typeof requestIdleCallback === 'function') {
       requestIdleCallback(preloadIfStillAuthenticated);
     } else {
@@ -85,7 +85,7 @@ function syncCirclesPreload() {
   } else {
     // On logout/session loss, drop the previous user's cached circles and
     // re-arm the preload so a subsequent login fetches a fresh set.
-    circlesPreloaded = false;
+    hasPreloadedCircles = false;
     circles.clear();
   }
 }
@@ -138,7 +138,7 @@ $effect(redirectToOnboarding);
 // FAB with a contextual "add detail" entry). The onboarding-exempt routes hide
 // it too: every create target is behind the onboarding guard, so the FAB would
 // only bounce the user straight back.
-const showFab = $derived(
+const shouldShowFab = $derived(
   $isAuthenticated === true &&
     isOnboardingExempt($page.url.pathname) === false &&
     $page.url.pathname.endsWith('/new') === false &&
@@ -146,7 +146,7 @@ const showFab = $derived(
     $page.url.pathname.match(/^\/collectives\/[^/]+$/) === null,
 );
 
-let createMenuOpen = $state(false);
+let isCreateMenuOpen = $state(false);
 
 // Close the create menu on any navigation (incl. browser back/forward and
 // query-param-only updates) so the bottom-sheet overlay can never linger on a
@@ -155,13 +155,13 @@ let lastHref = $page.url.href;
 function closeCreateMenuOnNavigation() {
   if ($page.url.href !== lastHref) {
     lastHref = $page.url.href;
-    createMenuOpen = false;
+    isCreateMenuOpen = false;
   }
 }
 $effect(closeCreateMenuOnNavigation);
 
 function handleCreateSelect(choice: FabCreateChoice) {
-  createMenuOpen = false;
+  isCreateMenuOpen = false;
   navigateForCreateChoice(choice);
 }
 </script>
@@ -177,14 +177,14 @@ function handleCreateSelect(choice: FabCreateChoice) {
 	<Footer />
 
 	<!-- Floating Action Button for mobile: tap = create menu -->
-	{#if showFab}
-		<Fab onclick={() => (createMenuOpen = true)} label={$i18n.t('common.createNew')}>
+	{#if shouldShowFab}
+		<Fab onclick={() => (isCreateMenuOpen = true)} label={$i18n.t('common.createNew')}>
 			<Plus class="w-6 h-6" strokeWidth="2" />
 		</Fab>
 	{/if}
 
-	{#if showFab && createMenuOpen}
-		<FabCreateMenu onSelect={handleCreateSelect} onClose={() => (createMenuOpen = false)} />
+	{#if shouldShowFab && isCreateMenuOpen}
+		<FabCreateMenu onSelect={handleCreateSelect} onClose={() => (isCreateMenuOpen = false)} />
 	{/if}
 
 	<!-- Session-expired re-login prompt: shown when an API call returns 401 for a

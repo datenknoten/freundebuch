@@ -2,7 +2,7 @@
 import { getAppContext } from '$lib/app-context.js';
 import FormInput from '$lib/components/ui/FormInput.svelte';
 import PageShell from '$lib/components/ui/PageShell.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 
 const currentUser = getAppContext().stores.auth.currentUser;
 

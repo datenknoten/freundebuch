@@ -4,7 +4,7 @@ import MagnifyingGlass from 'svelte-heros-v2/MagnifyingGlass.svelte';
 import { getAppContext } from '$lib/app-context.js';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import { type CountryInfoResponse, listCountries } from '$shared';
 
 const currentLanguage = getAppContext().stores.locale.currentLanguage;
@@ -25,7 +25,7 @@ let { value, disabled = false, onSelect }: Props = $props();
 const countries = $derived(listCountries($currentLanguage));
 
 let query = $state('');
-let showDropdown = $state(false);
+let shouldShowDropdown = $state(false);
 let highlightedIndex = $state(-1);
 let inputElement = $state<HTMLInputElement | undefined>(undefined);
 
@@ -51,21 +51,21 @@ const selectedName = $derived.by(findSelectedName);
 
 function selectCountry(country: CountryInfoResponse, viaKeyboard: boolean = false) {
   query = '';
-  showDropdown = false;
+  shouldShowDropdown = false;
   highlightedIndex = -1;
   onSelect?.(country.code, viaKeyboard);
 }
 
 function handleInput() {
-  showDropdown = true;
+  shouldShowDropdown = true;
   highlightedIndex = -1;
 }
 
 function handleKeydown(e: KeyboardEvent) {
-  if (showDropdown === false) {
+  if (shouldShowDropdown === false) {
     if (e.key === 'ArrowDown' || e.key === 'Enter') {
       e.preventDefault();
-      showDropdown = true;
+      shouldShowDropdown = true;
     }
     return;
   }
@@ -95,12 +95,12 @@ function handleKeydown(e: KeyboardEvent) {
       break;
     }
     case 'Escape':
-      showDropdown = false;
+      shouldShowDropdown = false;
       highlightedIndex = -1;
       query = '';
       break;
     case 'Tab':
-      showDropdown = false;
+      shouldShowDropdown = false;
       highlightedIndex = -1;
       query = '';
       break;
@@ -108,7 +108,7 @@ function handleKeydown(e: KeyboardEvent) {
 }
 
 function resetDropdown() {
-  showDropdown = false;
+  shouldShowDropdown = false;
   highlightedIndex = -1;
   query = '';
 }
@@ -118,7 +118,7 @@ function handleBlur() {
 }
 
 function handleFocus() {
-  showDropdown = true;
+  shouldShowDropdown = true;
 }
 
 function focusInput() {
@@ -130,7 +130,7 @@ function activateInput() {
     return;
   }
   query = '';
-  showDropdown = true;
+  shouldShowDropdown = true;
   requestAnimationFrame(focusInput);
 }
 
@@ -146,7 +146,7 @@ function handleButtonKeydown(e: KeyboardEvent) {
   <label for="country-input" class={FORM_CLASSES.label}>{$i18n.t('countrySelect.label')}</label>
 
   <div class="relative">
-    {#if value && !showDropdown}
+    {#if value && !shouldShowDropdown}
       <!-- Show selected value as a focusable button -->
       <button
         type="button"
@@ -180,7 +180,7 @@ function handleButtonKeydown(e: KeyboardEvent) {
           class="{FORM_CLASSES.inputSm} pr-10"
           autocomplete="off"
           role="combobox"
-          aria-expanded={showDropdown}
+          aria-expanded={shouldShowDropdown}
           aria-controls="country-select-listbox"
           aria-haspopup="listbox"
           aria-autocomplete="list"
@@ -191,7 +191,7 @@ function handleButtonKeydown(e: KeyboardEvent) {
     {/if}
   </div>
 
-  {#if showDropdown}
+  {#if shouldShowDropdown}
     <ul
       id="country-select-listbox"
       class="absolute z-(--z-popover) w-full mt-1 {SURFACE_CLASSES.listbox}"

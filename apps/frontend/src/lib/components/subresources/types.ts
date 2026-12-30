@@ -7,7 +7,7 @@
  * (address geocoding refetch, circle being add-only) — so
  * `SubresourceSection.svelte` can drive all of them with one implementation.
  *
- * Descriptors are written through {@link defineDescriptor}, which type-checks
+ * Descriptors are written through `defineDescriptor`, which type-checks
  * each one against its own item and input types — a phone descriptor's form
  * has to hand `getData()` back as a `PhoneInput`, and its rows arrive as
  * `Phone`. The section works with the erased `SubresourceDescriptor`, because
@@ -15,7 +15,6 @@
  * single place that erasure happens.
  */
 import type { Component } from 'svelte';
-import type { AddressResponse } from '$shared';
 
 /** Translation function (`$i18n.t`), passed in so descriptors stay UI-framework agnostic. */
 export type Translate = (key: string, params?: Record<string, unknown>) => string;
@@ -59,36 +58,6 @@ export interface FormPropsContext<TItem extends SubresourceItem = SubresourceIte
   isLoading: boolean;
 }
 
-/** `initialData` + `disabled`, the props every simple edit form takes. */
-export function editFormProps<TItem extends SubresourceItem>({
-  editingData,
-  isLoading,
-}: FormPropsContext<TItem>) {
-  return { initialData: editingData ?? undefined, disabled: isLoading };
-}
-
-/** The same, plus the "first entry is primary" default. */
-export function primaryAwareFormProps<TItem extends SubresourceItem>(ctx: FormPropsContext<TItem>) {
-  return {
-    ...editFormProps(ctx),
-    defaultPrimary: ctx.editingId === null && ctx.itemCount === 0,
-  };
-}
-
-/**
- * An address has no single naming field, so the delete dialog falls back
- * through street, city and finally a generic phrase.
- */
-export function addressDeleteName(address: AddressResponse, t: Translate) {
-  if (address.streetLine1 !== undefined && address.streetLine1.length > 0) {
-    return address.streetLine1;
-  }
-  if (address.city !== undefined && address.city.length > 0) {
-    return address.city;
-  }
-  return t('subresources.address.thisAddress');
-}
-
 /** One entry in the "add detail" dropdown / bottom sheet. */
 export interface AddDetailOption {
   key: string;
@@ -101,22 +70,6 @@ export interface AddDetailOption {
   shortcut?: string;
   /** `data-shortcut-label` key; defaults to `labelKey`. */
   shortcutLabel?: string;
-}
-
-/** Build a menu entry from a descriptor, which already knows icon and event. */
-export function addDetailOption(
-  descriptor: SubresourceDescriptor,
-  labelKey: string,
-  shortcut?: string,
-) {
-  return {
-    key: descriptor.key,
-    icon: descriptor.icon,
-    labelKey,
-    event: descriptor.shortcutEvent,
-    shortcut: shortcut ?? descriptor.addShortcut,
-    shortcutLabel: descriptor.addShortcutLabel,
-  };
 }
 
 /**
@@ -220,15 +173,3 @@ export type SubresourceDescriptor = SubresourceDescriptorBase<
     | FormDrivenArm<SubresourceItem, unknown, SubresourceFormComponent>
     | AddComponentArm<Component<Record<string, unknown>>>
   );
-
-/**
- * Register a descriptor. The argument is checked against the concrete item and
- * input types; the result is the erased shape the section renders, because the
- * section cannot know which type it is driving. This is the only place the two
- * views are bridged.
- */
-export function defineDescriptor<TItem extends SubresourceItem, TInput>(
-  descriptor: AuthoredDescriptor<TItem, TInput>,
-) {
-  return descriptor as unknown as SubresourceDescriptor;
-}

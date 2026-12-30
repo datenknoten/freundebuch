@@ -2,7 +2,7 @@
 import ViewColumns from 'svelte-heros-v2/ViewColumns.svelte';
 import Button from '$lib/components/ui/Button.svelte';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import { COLUMN_DEFINITIONS, type ColumnId, DEFAULT_COLUMNS, REQUIRED_COLUMNS } from '$shared';
 
 const i18n = createI18n();

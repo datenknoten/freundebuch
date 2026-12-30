@@ -2,7 +2,7 @@ import { ValidationError } from '@datenknoten/kit';
 import { EncounterListQuerySchema, parseEncounterListQuery } from '@freundebuch/shared/index.js';
 import { type } from 'arktype';
 import { Hono } from 'hono';
-import { getAuthUser } from '../../../middleware/auth.js';
+import { getAuthUser } from '../../../middleware/get-auth-user.js';
 import type { EncountersService } from '../../../services/encounters.service.js';
 import type { AppContext } from '../../../types/context.js';
 import { requireUuidParam } from '../../../utils/require-uuid-param.js';

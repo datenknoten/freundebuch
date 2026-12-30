@@ -3,7 +3,7 @@ import DocumentText from 'svelte-heros-v2/DocumentText.svelte';
 import MapPin from 'svelte-heros-v2/MapPin.svelte';
 import Plus from 'svelte-heros-v2/Plus.svelte';
 import { goto } from '$app/navigation';
-import { openWithKeyboard } from '$lib/actions/auto-focus';
+import { openWithKeyboard } from '$lib/actions/open-with-keyboard.js';
 import { getAppContext } from '$lib/app-context.js';
 import MemberSection from '$lib/components/collectives/MemberSection.svelte';
 import FabCreateMenu, {
@@ -20,12 +20,10 @@ import Fab from '$lib/components/ui/Fab.svelte';
 import { HEADING_CLASSES } from '$lib/components/ui/heading-classes.js';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
 import MarkdownView from '$lib/editor/MarkdownView.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
-import {
-  collectiveTypeI18nKey,
-  getTypeBadgeColor,
-  getTypeIconComponent,
-} from '$lib/utils/collective-types';
+import { createI18n } from '$lib/i18n/create-i18n.js';
+import { collectiveTypeI18nKey } from '$lib/utils/collective-type-i18n-key.js';
+import { getTypeBadgeColor } from '$lib/utils/get-type-badge-color.js';
+import { getTypeIconComponent } from '$lib/utils/get-type-icon-component.js';
 import { type CollectiveResponse, countryDisplayName } from '$shared';
 import { createCollectiveDescriptors } from './subresource-descriptors.js';
 
@@ -51,11 +49,11 @@ interface Props {
 let { collective, onEdit }: Props = $props();
 
 // Collective deletion (ConfirmDialog owns the in-flight and error state)
-let showDeleteConfirm = $state(false);
+let shouldShowDeleteConfirm = $state(false);
 
 // Mobile FAB / add-detail state
-let showFabCreateMenu = $state(false);
-let showMobileAddModal = $state(false);
+let shouldShowFabCreateMenu = $state(false);
+let shouldShowMobileAddModal = $state(false);
 
 // Open a sub-resource's add modal. Each SubresourceSection (and MemberSection)
 // listens for its own window event, so dispatching it works even when the
@@ -131,7 +129,7 @@ let typeBadgeColor = $derived(getTypeBadgeColor(collective.type.name));
       >
         {$i18n.t('common.edit')}
       </Button>
-      <Button variant="dangerOutline" onclick={() => (showDeleteConfirm = true)}>
+      <Button variant="dangerOutline" onclick={() => (shouldShowDeleteConfirm = true)}>
         {$i18n.t('common.delete')}
       </Button>
     </div>
@@ -177,48 +175,48 @@ let typeBadgeColor = $derived(getTypeBadgeColor(collective.type.name));
 </div>
 
 <!-- Delete collective confirmation -->
-{#if showDeleteConfirm}
+{#if shouldShowDeleteConfirm}
   <ConfirmDialog
     title={$i18n.t('collectives.detail.deleteConfirmTitle')}
     description={$i18n.t('collectives.detail.deleteConfirmMessage')}
     itemPreview={collective.name}
     onConfirm={handleDelete}
-    onClose={() => (showDeleteConfirm = false)}
+    onClose={() => (shouldShowDeleteConfirm = false)}
   />
 {/if}
 
 <!-- Mobile FAB: tap = merged create menu (with a contextual "add detail" entry) -->
-<Fab onclick={() => (showFabCreateMenu = true)} label={$i18n.t('common.createNew')}>
+<Fab onclick={() => (shouldShowFabCreateMenu = true)} label={$i18n.t('common.createNew')}>
   <Plus class="w-6 h-6" strokeWidth="2" />
 </Fab>
 
 <!-- Mobile create menu with a contextual "add detail" entry for this collective. -->
-{#if showFabCreateMenu}
+{#if shouldShowFabCreateMenu}
   <FabCreateMenu
     onSelect={(choice: FabCreateChoice) => {
-      showFabCreateMenu = false;
+      shouldShowFabCreateMenu = false;
       navigateForCreateChoice(choice);
     }}
     onAddDetail={() => {
-      showFabCreateMenu = false;
-      showMobileAddModal = true;
+      shouldShowFabCreateMenu = false;
+      shouldShowMobileAddModal = true;
     }}
-    onClose={() => (showFabCreateMenu = false)}
+    onClose={() => (shouldShowFabCreateMenu = false)}
   />
 {/if}
 
 <!-- Mobile add detail modal -->
-{#if showMobileAddModal}
+{#if shouldShowMobileAddModal}
   <AddDetailSheet
     options={collectiveAddDetailOptions}
     onSelect={(shortcutEvent) => {
       // Close this picker and mount the edit form in one synchronous flush,
       // inside the tap, so the form's auto-focused field claims the keyboard.
       openWithKeyboard(() => {
-        showMobileAddModal = false;
+        shouldShowMobileAddModal = false;
         dispatchAddEvent(shortcutEvent);
       });
     }}
-    onClose={() => (showMobileAddModal = false)}
+    onClose={() => (shouldShowMobileAddModal = false)}
   />
 {/if}

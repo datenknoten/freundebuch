@@ -22,7 +22,7 @@ interface Props {
   /** Popover/menu triggers. */
   'aria-expanded'?: boolean;
   'aria-haspopup'?: 'menu' | 'listbox' | 'dialog' | 'true';
-  'aria-current'?: 'page' | 'true' | undefined;
+  'aria-current'?: 'page' | 'true';
   /** Toggle buttons (segmented controls, filter pills). */
   'aria-pressed'?: boolean;
   class?: string;
@@ -52,12 +52,12 @@ const classes = $derived(
   `${buttonClasses(variant, size)}${block === true ? ' w-full' : ''}${className.length > 0 ? ` ${className}` : ''}`,
 );
 const spinnerSize = $derived(size === 'lg' ? 'md' : 'sm');
-const inert = $derived(disabled === true || loading === true);
+const isInert = $derived(disabled === true || loading === true);
 
 // A disabled `<button>` swallows clicks by itself, but an `<a href>` does not:
 // the link variant has to refuse the navigation and the handler explicitly.
 function handleClick(event: MouseEvent) {
-  if (inert === true) {
+  if (isInert === true) {
     event.preventDefault();
     return;
   }
@@ -70,7 +70,7 @@ function handleClick(event: MouseEvent) {
     bind:this={element}
     {href}
     class={classes}
-    aria-disabled={inert ? 'true' : undefined}
+    aria-disabled={isInert ? 'true' : undefined}
     aria-busy={loading ? 'true' : undefined}
     onclick={handleClick}
     {...rest}
@@ -84,7 +84,7 @@ function handleClick(event: MouseEvent) {
     {type}
     {form}
     class={classes}
-    disabled={inert}
+    disabled={isInert}
     aria-busy={loading ? 'true' : undefined}
     onclick={handleClick}
     {...rest}

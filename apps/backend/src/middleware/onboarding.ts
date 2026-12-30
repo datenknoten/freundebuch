@@ -3,7 +3,7 @@ import { AuthenticationError } from '../errors/authentication.error.js';
 import { OnboardingRequiredError } from '../errors/onboarding-required.error.js';
 import type { UsersService } from '../services/users.service.js';
 import type { AppContext } from '../types/context.js';
-import { getAuthUser } from './auth.js';
+import { getAuthUser } from './get-auth-user.js';
 
 export interface OnboardingMiddlewareOptions {
   usersService: UsersService;

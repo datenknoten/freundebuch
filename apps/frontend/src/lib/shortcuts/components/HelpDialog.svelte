@@ -2,7 +2,7 @@
 import type { Snippet } from 'svelte';
 import { CODE_CLASSES } from '$lib/components/ui/code-classes.js';
 import Modal from '$lib/components/ui/Modal.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import {
   COLLECTIVE_DETAIL_ACTIONS,
   CREATION_SHORTCUTS,

@@ -1,4 +1,3 @@
-import { type } from 'arktype';
 import { LRUCache } from 'lru-cache';
 import type pg from 'pg';
 import type { Logger } from 'pino';
@@ -11,40 +10,7 @@ import {
   upsertAddressCacheEntry,
 } from '../models/queries/address-cache.queries.js';
 
-const StreetSchema = type({
-  name: 'string',
-  'type?': 'string',
-});
-
-const StreetArraySchema = type(StreetSchema, '[]');
-
-const HouseNumberSchema = type({
-  number: 'string',
-  'street?': 'string',
-});
-
-const HouseNumberArraySchema = type(HouseNumberSchema, '[]');
-
-export type StreetCached = typeof StreetSchema.infer;
-export type HouseNumberCached = typeof HouseNumberSchema.infer;
-
 type Validator<T> = (data: unknown) => T | undefined;
-
-function validateStreets(data: unknown) {
-  try {
-    return StreetArraySchema.assert(data);
-  } catch {
-    return undefined;
-  }
-}
-
-function validateHouseNumbers(data: unknown) {
-  try {
-    return HouseNumberArraySchema.assert(data);
-  } catch {
-    return undefined;
-  }
-}
 
 export interface AddressCacheOptions<T> {
   /** Time-to-live in hours for cache entries */
@@ -207,31 +173,4 @@ export class AddressCache<T extends object> {
   public get size() {
     return this.memoryCache.size;
   }
-}
-
-const CACHE_CONFIG = {
-  streets: { ttlHours: 24, maxSize: 1000 },
-  houseNumbers: { ttlHours: 24, maxSize: 2000 },
-};
-
-export function createStreetsCache(
-  dependencies: Pick<AddressCacheOptions<unknown>, 'db' | 'logger'>,
-) {
-  return new AddressCache<StreetCached[]>({
-    ...CACHE_CONFIG.streets,
-    validator: validateStreets,
-    db: dependencies.db,
-    logger: dependencies.logger.child({ module: 'address-cache' }),
-  });
-}
-
-export function createHouseNumbersCache(
-  dependencies: Pick<AddressCacheOptions<unknown>, 'db' | 'logger'>,
-) {
-  return new AddressCache<HouseNumberCached[]>({
-    ...CACHE_CONFIG.houseNumbers,
-    validator: validateHouseNumbers,
-    db: dependencies.db,
-    logger: dependencies.logger.child({ module: 'address-cache' }),
-  });
 }

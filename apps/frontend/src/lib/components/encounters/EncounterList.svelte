@@ -14,9 +14,9 @@ import EmptyState from '$lib/components/ui/EmptyState.svelte';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
 import SearchInput from '$lib/components/ui/SearchInput.svelte';
 import Spinner from '$lib/components/ui/Spinner.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import { ENCOUNTER_TYPES, type EncounterType } from '$shared';
-import { encounterTypeLabel } from './encounter-display.js';
+import { encounterTypeLabel } from './encounter-type-label.js';
 
 const visibleEncounterIds = getAppContext().stores.keyboardModes.encounters.visibleItems;
 

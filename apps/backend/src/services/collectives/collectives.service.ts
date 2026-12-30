@@ -11,7 +11,8 @@ import type {
 import type { Pool } from 'pg';
 import { CollectiveCreationError } from '../../errors/collective-creation.error.js';
 import { CollectiveNotFoundError } from '../../errors/collective-not-found.error.js';
-import { mapMember, mapRole } from '../../models/mappers/collectives.mappers.js';
+import { mapRole } from '../../models/mappers/collective-role.mappers.js';
+import { mapMember } from '../../models/mappers/collectives.mappers.js';
 import {
   countCollectivesByUserId,
   createCollective,

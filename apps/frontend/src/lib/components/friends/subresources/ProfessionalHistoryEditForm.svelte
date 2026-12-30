@@ -5,7 +5,7 @@ import FormCheckbox from '$lib/components/ui/FormCheckbox.svelte';
 import FormInput from '$lib/components/ui/FormInput.svelte';
 import FormTextarea from '$lib/components/ui/FormTextarea.svelte';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import type { ProfessionalHistoryResponse } from '$shared';
 
 const i18n = createI18n();

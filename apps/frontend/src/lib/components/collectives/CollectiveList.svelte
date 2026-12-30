@@ -16,7 +16,7 @@ import EmptyState from '$lib/components/ui/EmptyState.svelte';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
 import SearchInput from '$lib/components/ui/SearchInput.svelte';
 import Spinner from '$lib/components/ui/Spinner.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 
 const visibleCollectiveIds = getAppContext().stores.keyboardModes.collectives.visibleItems;
 

@@ -9,7 +9,7 @@ import FormInput from '$lib/components/ui/FormInput.svelte';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
 import { HEADING_CLASSES } from '$lib/components/ui/heading-classes.js';
 import Modal from '$lib/components/ui/Modal.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import { CIRCLE_COLORS, type CircleResponse } from '$shared';
 
 const i18n = createI18n();
@@ -34,7 +34,7 @@ let formParentId = $state<string | null>(null);
 let formError = $state('');
 let nameError = $state<string | undefined>(undefined);
 let isSubmitting = $state(false);
-let showUnsavedWarning = $state(false);
+let shouldShowUnsavedWarning = $state(false);
 
 // Track which circle we initialized for (to detect when circle prop changes)
 let initializedForCircleId = $state<string | null | undefined>(undefined);
@@ -151,25 +151,25 @@ function handleClose() {
   }
 
   if (isDirty() === true) {
-    showUnsavedWarning = true;
+    shouldShowUnsavedWarning = true;
   } else {
     onClose();
   }
 }
 
 function confirmClose() {
-  showUnsavedWarning = false;
+  shouldShowUnsavedWarning = false;
   onClose();
 }
 
 function cancelClose() {
-  showUnsavedWarning = false;
+  shouldShowUnsavedWarning = false;
 }
 
 // Escape, the backdrop and the header X all land here: while the unsaved-changes
 // question is up they answer it with "keep editing" instead of asking again.
 function handleDismiss() {
-  if (showUnsavedWarning === true) {
+  if (shouldShowUnsavedWarning === true) {
     cancelClose();
     return;
   }
@@ -200,9 +200,9 @@ function handleDismiss() {
   size="md"
   closable={!isSubmitting}
   onClose={handleDismiss}
-  footer={showUnsavedWarning ? warningFooter : formFooter}
+  footer={shouldShowUnsavedWarning ? warningFooter : formFooter}
 >
-  {#if showUnsavedWarning}
+  {#if shouldShowUnsavedWarning}
     <div class="text-center">
       <ExclamationTriangle class="w-12 h-12 mx-auto text-amber-500 mb-4" strokeWidth="2" />
       <h3 class="{HEADING_CLASSES.sub} mb-2">

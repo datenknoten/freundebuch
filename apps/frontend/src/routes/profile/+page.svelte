@@ -10,7 +10,8 @@ import User from 'svelte-heros-v2/User.svelte';
 import { getAppContext } from '$lib/app-context.js';
 import ProfileCard from '$lib/components/ProfileCard.svelte';
 import PageShell from '$lib/components/ui/PageShell.svelte';
-import { createI18n, LANGUAGE_NAMES } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
+import { LANGUAGE_NAMES } from '$lib/i18n/i18n.js';
 
 const { api, authClient, logger, stores } = getAppContext();
 const birthdayFormat = stores.auth.birthdayFormat;

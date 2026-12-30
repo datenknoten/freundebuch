@@ -1,6 +1,6 @@
 <script lang="ts">
 import CircleChip from '$lib/components/circles/CircleChip.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import type { CircleSummaryResponse } from '$shared';
 
 const i18n = createI18n();
@@ -21,9 +21,9 @@ let { circles, size = 'sm', maxVisible = 3, removable = false, onremove }: Props
 
 let visibleCircles = $derived(circles.slice(0, maxVisible));
 let hiddenCount = $derived(Math.max(0, circles.length - maxVisible));
-let showingAll = $state<boolean>(false);
+let isShowingAll = $state<boolean>(false);
 
-let displayCircles = $derived(showingAll === true ? circles : visibleCircles);
+let displayCircles = $derived(isShowingAll === true ? circles : visibleCircles);
 </script>
 
 {#if circles.length > 0}
@@ -37,19 +37,19 @@ let displayCircles = $derived(showingAll === true ? circles : visibleCircles);
       />
     {/each}
 
-    {#if hiddenCount > 0 && !showingAll}
+    {#if hiddenCount > 0 && !isShowingAll}
       <button
         type="button"
         class="inline-flex items-center px-2 py-0.5 text-xs font-medium text-gray-600 bg-gray-100 rounded-full hover:bg-gray-200 transition-colors"
-        onclick={() => (showingAll = true)}
+        onclick={() => (isShowingAll = true)}
       >
         {$i18n.t('common.showMore', { count: hiddenCount })}
       </button>
-    {:else if showingAll && hiddenCount > 0}
+    {:else if isShowingAll && hiddenCount > 0}
       <button
         type="button"
         class="inline-flex items-center px-2 py-0.5 text-xs font-medium text-gray-600 bg-gray-100 rounded-full hover:bg-gray-200 transition-colors"
-        onclick={() => (showingAll = false)}
+        onclick={() => (isShowingAll = false)}
       >
         {$i18n.t('common.showLess')}
       </button>

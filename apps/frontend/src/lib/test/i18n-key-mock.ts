@@ -1,4 +1,4 @@
-// Stand-in for `$lib/i18n/i18n.js` via `vi.mock('$lib/i18n/i18n.js', () => import('$lib/test/i18n-key-mock.js'))`:
+// Stand-in for `$lib/i18n/create-i18n.js` via `vi.mock('$lib/i18n/create-i18n.js', () => import('$lib/test/i18n-key-mock.js'))`:
 // `t` returns the key, so rendered labels are stable.
 interface KeyTranslator {
   t: (key: string) => string;

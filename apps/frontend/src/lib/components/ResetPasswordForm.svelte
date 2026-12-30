@@ -4,7 +4,7 @@ import { getAppContext } from '$lib/app-context.js';
 import AlertBanner from '$lib/components/AlertBanner.svelte';
 import Button from '$lib/components/ui/Button.svelte';
 import FormInput from '$lib/components/ui/FormInput.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 
 const authClient = getAppContext().authClient;
 const i18n = createI18n();
@@ -20,7 +20,7 @@ let password = $state('');
 let confirmPassword = $state('');
 let isLoading = $state(false);
 let error = $state('');
-let success = $state(false);
+let isSuccess = $state(false);
 
 function redirectToLogin() {
   void goto('/auth/login');
@@ -55,7 +55,7 @@ async function handleSubmit(e: SubmitEvent) {
       return;
     }
 
-    success = true;
+    isSuccess = true;
     isLoading = false;
 
     setTimeout(redirectToLogin, 2000);
@@ -71,7 +71,7 @@ async function handleSubmit(e: SubmitEvent) {
 		<AlertBanner variant="error">{error}</AlertBanner>
 	{/if}
 
-	{#if success}
+	{#if isSuccess}
 		<AlertBanner variant="success">
 			<p class="font-semibold mb-2">{$i18n.t('auth.resetPassword.successTitle')}</p>
 			<p>{$i18n.t('auth.resetPassword.successBody')}</p>

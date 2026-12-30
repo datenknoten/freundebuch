@@ -8,7 +8,7 @@ import NotificationChannelForm from '$lib/components/NotificationChannelForm.sve
 import Button from '$lib/components/ui/Button.svelte';
 import EmptyState from '$lib/components/ui/EmptyState.svelte';
 import Spinner from '$lib/components/ui/Spinner.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import type {
   NotificationChannelCreateInput,
   NotificationChannelResponse,
@@ -19,7 +19,7 @@ const notificationChannels = getAppContext().stores.notificationChannels;
 
 const i18n = createI18n();
 
-let showForm = $state(false);
+let shouldShowForm = $state(false);
 let editingChannel = $state<NotificationChannelResponse | undefined>(undefined);
 let formError = $state('');
 let isSubmitting = $state(false);
@@ -33,17 +33,17 @@ onMount(loadChannels);
 function handleAddChannel() {
   editingChannel = undefined;
   formError = '';
-  showForm = true;
+  shouldShowForm = true;
 }
 
 function handleEditChannel(channel: NotificationChannelResponse) {
   editingChannel = channel;
   formError = '';
-  showForm = true;
+  shouldShowForm = true;
 }
 
 function handleCancelForm() {
-  showForm = false;
+  shouldShowForm = false;
   editingChannel = undefined;
   formError = '';
 }
@@ -62,7 +62,7 @@ async function handleSubmitForm(
     } else {
       await notificationChannels.createChannel(input as NotificationChannelCreateInput);
     }
-    showForm = false;
+    shouldShowForm = false;
     editingChannel = undefined;
   } catch (err) {
     formError =
@@ -94,7 +94,7 @@ async function handleDelete(channelId: string) {
     <AlertBanner variant="error">{$notificationChannels.error}</AlertBanner>
   {/if}
 
-  {#if showForm}
+  {#if shouldShowForm}
     <div class="bg-gray-50 rounded-lg p-4">
       {#if formError.length > 0}
         <div class="mb-4">
@@ -118,7 +118,7 @@ async function handleDelete(channelId: string) {
     <div class="flex justify-center py-12">
       <Spinner size="lg" label={$i18n.t('common.loading')} />
     </div>
-  {:else if $notificationChannels.channels.length === 0 && !showForm}
+  {:else if $notificationChannels.channels.length === 0 && !shouldShowForm}
     <EmptyState
       icon={Bell}
       title={$i18n.t('profile.messagingReminders.noChannels')}

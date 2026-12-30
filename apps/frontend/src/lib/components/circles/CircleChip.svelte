@@ -2,7 +2,7 @@
 import XMark from 'svelte-heros-v2/XMark.svelte';
 import { getAppContext } from '$lib/app-context.js';
 import { CHIP_CLASSES } from '$lib/components/ui/chip-classes.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import { DEFAULT_CIRCLE_COLOR } from '$lib/utils/circle-colors';
 import type { CircleResponse, CircleSummaryResponse } from '$shared';
 

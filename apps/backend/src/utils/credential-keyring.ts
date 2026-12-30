@@ -17,9 +17,9 @@ export interface CredentialKeyring {
   /** HKDF(BETTER_AUTH_SECRET): reads enc:v1/enc:v2; writes when no primary exists. */
   legacy: Buffer;
   /** From CREDENTIALS_ENCRYPTION_KEY; all writes use it when present. */
-  primary: CredentialKey | undefined;
+  primary?: CredentialKey;
   /** From CREDENTIALS_ENCRYPTION_KEY_PREVIOUS; read-only, for rotation. */
-  previous: CredentialKey | undefined;
+  previous?: CredentialKey;
 }
 
 /** The key id is a short hash of the derived key: stable, and not the key itself. */

@@ -15,7 +15,8 @@ async function mockSvelte(importOriginal: () => Promise<typeof Svelte>) {
   return { ...actual, flushSync: spiedFlushSync };
 }
 
-import { autoFocus, openWithKeyboard } from './auto-focus.js';
+import { autoFocus } from './auto-focus.js';
+import { openWithKeyboard } from './open-with-keyboard.js';
 
 beforeEach(() => {
   vi.clearAllMocks();

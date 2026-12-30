@@ -3,7 +3,7 @@ import { getAppContext } from '$lib/app-context.js';
 import AlertBanner from '$lib/components/AlertBanner.svelte';
 import Button from '$lib/components/ui/Button.svelte';
 import FormInput from '$lib/components/ui/FormInput.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 
 const authClient = getAppContext().authClient;
 const i18n = createI18n();
@@ -11,13 +11,13 @@ const i18n = createI18n();
 let email = $state('');
 let isLoading = $state(false);
 let error = $state('');
-let success = $state(false);
+let isSuccess = $state(false);
 
 async function handleSubmit(e: SubmitEvent) {
   e.preventDefault();
   error = '';
   isLoading = true;
-  success = false;
+  isSuccess = false;
 
   try {
     const result = await authClient.requestPasswordReset({
@@ -31,7 +31,7 @@ async function handleSubmit(e: SubmitEvent) {
       return;
     }
 
-    success = true;
+    isSuccess = true;
     isLoading = false;
   } catch (err) {
     error = err instanceof Error ? err.message : $i18n.t('auth.forgotPassword.error.generic');
@@ -45,14 +45,14 @@ async function handleSubmit(e: SubmitEvent) {
 		<AlertBanner variant="error">{error}</AlertBanner>
 	{/if}
 
-	{#if success}
+	{#if isSuccess}
 		<AlertBanner variant="success">
 			<p class="font-semibold mb-2">{$i18n.t('auth.forgotPassword.successTitle')}</p>
 			<p>{$i18n.t('auth.forgotPassword.successBody')}</p>
 		</AlertBanner>
 	{/if}
 
-	{#if !success}
+	{#if !isSuccess}
 		<FormInput
 			id="email"
 			type="email"

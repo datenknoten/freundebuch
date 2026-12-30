@@ -2,7 +2,7 @@
 import type { Snippet } from 'svelte';
 import PencilSquare from 'svelte-heros-v2/PencilSquare.svelte';
 import Trash from 'svelte-heros-v2/Trash.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 
 const i18n = createI18n();
 
@@ -26,7 +26,7 @@ let startY = $state(0);
 let swipeOffset = $state(0);
 let isSwiping = $state(false);
 let isHorizontalSwipe = $state<boolean | null>(null);
-let hapticTriggered = $state(false);
+let hasTriggeredHaptic = $state(false);
 
 function handleTouchStart(e: TouchEvent) {
   if (disabled === true) {
@@ -40,7 +40,7 @@ function handleTouchStart(e: TouchEvent) {
   startY = touch.clientY;
   isSwiping = true;
   isHorizontalSwipe = null;
-  hapticTriggered = false;
+  hasTriggeredHaptic = false;
 }
 
 function handleTouchMove(e: TouchEvent) {
@@ -76,11 +76,11 @@ function handleTouchMove(e: TouchEvent) {
   swipeOffset = deltaX * RESISTANCE;
 
   // Trigger haptic feedback at threshold crossing
-  if (Math.abs(swipeOffset) >= MIN_SWIPE && hapticTriggered === false) {
+  if (Math.abs(swipeOffset) >= MIN_SWIPE && hasTriggeredHaptic === false) {
     if (typeof navigator.vibrate === 'function') {
       navigator.vibrate(10);
     }
-    hapticTriggered = true;
+    hasTriggeredHaptic = true;
   }
 }
 
@@ -112,8 +112,8 @@ function handleTouchCancel() {
 }
 
 // Calculate action visibility based on swipe offset
-let showDeleteAction = $derived(swipeOffset < -MIN_SWIPE);
-let showEditAction = $derived(swipeOffset > MIN_SWIPE);
+let shouldShowDeleteAction = $derived(swipeOffset < -MIN_SWIPE);
+let shouldShowEditAction = $derived(swipeOffset > MIN_SWIPE);
 let deleteScale = $derived(Math.min(1, Math.abs(swipeOffset) / FULL_SWIPE));
 let editScale = $derived(Math.min(1, swipeOffset / FULL_SWIPE));
 </script>
@@ -123,8 +123,8 @@ let editScale = $derived(Math.min(1, swipeOffset / FULL_SWIPE));
   <div
     class="absolute inset-y-0 right-0 w-24 bg-red-500 flex items-center justify-center
            transition-opacity duration-150"
-    class:opacity-100={showDeleteAction}
-    class:opacity-0={!showDeleteAction}
+    class:opacity-100={shouldShowDeleteAction}
+    class:opacity-0={!shouldShowDeleteAction}
     style="transform: scale({0.8 + deleteScale * 0.2})"
   >
     <div class="text-white flex flex-col items-center gap-1">
@@ -137,8 +137,8 @@ let editScale = $derived(Math.min(1, swipeOffset / FULL_SWIPE));
   <div
     class="absolute inset-y-0 left-0 w-24 bg-forest flex items-center justify-center
            transition-opacity duration-150"
-    class:opacity-100={showEditAction}
-    class:opacity-0={!showEditAction}
+    class:opacity-100={shouldShowEditAction}
+    class:opacity-0={!shouldShowEditAction}
     style="transform: scale({0.8 + editScale * 0.2})"
   >
     <div class="text-white flex flex-col items-center gap-1">

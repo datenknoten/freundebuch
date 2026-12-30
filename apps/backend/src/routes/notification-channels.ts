@@ -12,7 +12,7 @@ import {
 } from '@freundebuch/shared/index.js';
 import { type } from 'arktype';
 import { Hono, type MiddlewareHandler } from 'hono';
-import { getAuthUser } from '../middleware/auth.js';
+import { getAuthUser } from '../middleware/get-auth-user.js';
 import type { NotificationChannelsService } from '../services/notification-channels.service.js';
 import type { AppContext } from '../types/context.js';
 import { parseBody } from '../utils/parse-body.js';

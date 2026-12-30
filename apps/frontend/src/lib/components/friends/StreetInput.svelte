@@ -5,7 +5,7 @@ import PencilSquare from 'svelte-heros-v2/PencilSquare.svelte';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
 import Spinner from '$lib/components/ui/Spinner.svelte';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import type { StreetInfoResponse } from '$shared';
 
 const i18n = createI18n();
@@ -36,10 +36,10 @@ let {
 
 // Initialize query with value if we have one (for editing existing addresses)
 let query = $state((() => value ?? '')());
-let showDropdown = $state(false);
+let shouldShowDropdown = $state(false);
 let highlightedIndex = $state(-1);
 let inputElement = $state<HTMLInputElement | undefined>(undefined);
-let manualEntry = $state(false);
+let isManualEntry = $state(false);
 
 function filterStreets() {
   const q = query.toLowerCase().trim();
@@ -53,19 +53,19 @@ const filteredStreets = $derived.by(filterStreets);
 
 function selectStreet(street: StreetInfoResponse) {
   query = '';
-  showDropdown = false;
+  shouldShowDropdown = false;
   highlightedIndex = -1;
-  manualEntry = false;
+  isManualEntry = false;
   onSelect?.(street.name, false);
 }
 
 function handleInput() {
-  showDropdown = true;
+  shouldShowDropdown = true;
   highlightedIndex = -1;
 }
 
 function handleKeydown(e: KeyboardEvent) {
-  if (freeTextMode === true || manualEntry === true) {
+  if (freeTextMode === true || isManualEntry === true) {
     // In free text mode, just update the value on Enter
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -74,10 +74,10 @@ function handleKeydown(e: KeyboardEvent) {
     return;
   }
 
-  if (showDropdown === false) {
+  if (shouldShowDropdown === false) {
     if (e.key === 'ArrowDown' || e.key === 'Enter') {
       e.preventDefault();
-      showDropdown = true;
+      shouldShowDropdown = true;
     }
     return;
   }
@@ -100,8 +100,8 @@ function handleKeydown(e: KeyboardEvent) {
       const topMatch = list[0];
       if (highlightedIndex === list.length) {
         // "Enter manually" option selected
-        manualEntry = true;
-        showDropdown = false;
+        isManualEntry = true;
+        shouldShowDropdown = false;
       } else if (highlighted !== undefined) {
         selectStreet(highlighted);
       } else if (query.trim() !== '' && topMatch !== undefined) {
@@ -112,22 +112,22 @@ function handleKeydown(e: KeyboardEvent) {
       break;
     }
     case 'Escape':
-      showDropdown = false;
+      shouldShowDropdown = false;
       highlightedIndex = -1;
       query = '';
       break;
     case 'Tab':
-      showDropdown = false;
+      shouldShowDropdown = false;
       highlightedIndex = -1;
       break;
   }
 }
 
 function closeAndCommit() {
-  showDropdown = false;
+  shouldShowDropdown = false;
   highlightedIndex = -1;
   // If in manual entry mode and user blurred, commit the value
-  if ((manualEntry === true || freeTextMode === true) && query !== '') {
+  if ((isManualEntry === true || freeTextMode === true) && query !== '') {
     onSelect?.(query, true);
   }
 }
@@ -137,8 +137,8 @@ function handleBlur() {
 }
 
 function handleFocus() {
-  if (freeTextMode === false && manualEntry === false && streets.length > 0) {
-    showDropdown = true;
+  if (freeTextMode === false && isManualEntry === false && streets.length > 0) {
+    shouldShowDropdown = true;
   }
 }
 
@@ -151,9 +151,9 @@ function activateInput() {
     return;
   }
   query = '';
-  manualEntry = false;
+  isManualEntry = false;
   if (freeTextMode === false && streets.length > 0) {
-    showDropdown = true;
+    shouldShowDropdown = true;
   }
   requestAnimationFrame(focusInput);
 }
@@ -166,8 +166,8 @@ function handleButtonKeydown(e: KeyboardEvent) {
 }
 
 function enableManualEntry() {
-  manualEntry = true;
-  showDropdown = false;
+  isManualEntry = true;
+  shouldShowDropdown = false;
   query = '';
   requestAnimationFrame(focusInput);
 }
@@ -177,7 +177,7 @@ function enableManualEntry() {
   <label for="street-input" class={FORM_CLASSES.label}>{$i18n.t('address.street')}</label>
 
   <div class="relative">
-    {#if value && !showDropdown && !manualEntry && streets.length > 0 && !freeTextMode}
+    {#if value && !shouldShowDropdown && !isManualEntry && streets.length > 0 && !freeTextMode}
       <!-- Show selected value as a focusable button (only when we have street data) -->
       <button
         type="button"
@@ -208,28 +208,28 @@ function enableManualEntry() {
           onkeydown={handleKeydown}
           onblur={handleBlur}
           onfocus={handleFocus}
-          placeholder={freeTextMode || manualEntry
+          placeholder={freeTextMode || isManualEntry
             ? $i18n.t('address.streetManualPlaceholder')
             : $i18n.t('address.streetPlaceholder')}
           {disabled}
           class="{FORM_CLASSES.inputSm} pr-10"
           autocomplete="off"
-          role={freeTextMode || manualEntry ? 'textbox' : 'combobox'}
-          aria-expanded={showDropdown}
-          aria-haspopup={freeTextMode || manualEntry ? 'false' : 'listbox'}
-          aria-autocomplete={freeTextMode || manualEntry ? 'none' : 'list'}
+          role={freeTextMode || isManualEntry ? 'textbox' : 'combobox'}
+          aria-expanded={shouldShowDropdown}
+          aria-haspopup={freeTextMode || isManualEntry ? 'false' : 'listbox'}
+          aria-autocomplete={freeTextMode || isManualEntry ? 'none' : 'list'}
         />
 
         {#if isLoading}
           <Spinner size="sm" class="absolute right-3 top-1/2 -translate-y-1/2" />
-        {:else if !freeTextMode && !manualEntry}
+        {:else if !freeTextMode && !isManualEntry}
           <MagnifyingGlass class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" strokeWidth="2" />
         {/if}
       </div>
     {/if}
   </div>
 
-  {#if showDropdown && !isLoading && !freeTextMode && !manualEntry}
+  {#if shouldShowDropdown && !isLoading && !freeTextMode && !isManualEntry}
     <ul
       class="absolute z-(--z-popover) w-full mt-1 {SURFACE_CLASSES.listbox}"
       role="listbox"

@@ -6,7 +6,7 @@ import FriendAvatar from '$lib/components/friends/FriendAvatar.svelte';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
 import Spinner from '$lib/components/ui/Spinner.svelte';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import type { FriendSearchResultResponse } from '$shared';
 
 const i18n = createI18n();
@@ -31,7 +31,7 @@ let {
 let query = $state('');
 let results = $state<FriendSearchResultResponse[]>([]);
 let isSearching = $state(false);
-let showDropdown = $state(false);
+let shouldShowDropdown = $state(false);
 let highlightedIndex = $state(-1);
 let inputElement: HTMLInputElement;
 let debounceTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -53,7 +53,7 @@ function handleInput() {
 
   if (query.trim() === '') {
     results = [];
-    showDropdown = false;
+    shouldShowDropdown = false;
     return;
   }
 
@@ -63,18 +63,18 @@ function handleInput() {
 async function performSearch() {
   if (query.trim() === '') {
     results = [];
-    showDropdown = false;
+    shouldShowDropdown = false;
     return;
   }
 
   isSearching = true;
   try {
     results = await friends.searchFriends({ query, limit });
-    showDropdown = filteredResults.length > 0;
+    shouldShowDropdown = filteredResults.length > 0;
     highlightedIndex = -1;
   } catch {
     results = [];
-    showDropdown = false;
+    shouldShowDropdown = false;
   } finally {
     isSearching = false;
   }
@@ -85,7 +85,7 @@ function addFriend(friend: FriendSearchResultResponse) {
   onChange?.(newSelection);
   query = '';
   results = [];
-  showDropdown = false;
+  shouldShowDropdown = false;
   highlightedIndex = -1;
   inputElement?.focus();
 }
@@ -96,7 +96,7 @@ function removeFriend(friendId: string) {
 }
 
 function handleKeydown(e: KeyboardEvent) {
-  if (showDropdown === false) {
+  if (shouldShowDropdown === false) {
     return;
   }
 
@@ -123,14 +123,14 @@ function handleKeydown(e: KeyboardEvent) {
       break;
     }
     case 'Escape':
-      showDropdown = false;
+      shouldShowDropdown = false;
       highlightedIndex = -1;
       break;
   }
 }
 
 function hideDropdown() {
-  showDropdown = false;
+  shouldShowDropdown = false;
   highlightedIndex = -1;
 }
 
@@ -140,7 +140,7 @@ function handleBlur() {
 
 function handleFocus() {
   if (filteredResults.length > 0) {
-    showDropdown = true;
+    shouldShowDropdown = true;
   }
 }
 </script>
@@ -187,7 +187,7 @@ function handleFocus() {
         class="{FORM_CLASSES.inputSm} pr-10"
         autocomplete="off"
         role="combobox"
-        aria-expanded={showDropdown}
+        aria-expanded={shouldShowDropdown}
         aria-controls="friend-multi-select-listbox"
         aria-haspopup="listbox"
         aria-autocomplete="list"
@@ -202,7 +202,7 @@ function handleFocus() {
       {/if}
     </div>
 
-    {#if showDropdown}
+    {#if shouldShowDropdown}
       <ul
         id="friend-multi-select-listbox"
         class="absolute z-(--z-popover) w-full mt-1 {SURFACE_CLASSES.listbox}"

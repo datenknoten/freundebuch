@@ -4,7 +4,7 @@ import {
   type AppPasswordResponse,
 } from '@freundebuch/shared/index.js';
 import { Hono, type MiddlewareHandler } from 'hono';
-import { getAuthUser } from '../middleware/auth.js';
+import { getAuthUser } from '../middleware/get-auth-user.js';
 import type { AppPasswordsService } from '../services/app-passwords.service.js';
 import type { AppContext } from '../types/context.js';
 import { parseBody } from '../utils/parse-body.js';

@@ -3,7 +3,8 @@ import {
   PaginationQuerySchema,
   parsePaginationQuery,
 } from '../pagination/pagination-query.js';
-import { parseSortQuery, type SortOptions, sortQueryFields } from '../sorting/sort-query.js';
+import { parseSortQuery, type SortOptions } from '../sorting/sort-query.js';
+import { sortQueryFields } from '../sorting/sort-query-fields.js';
 import { DEFAULT_FRIEND_PAGE_SIZE } from './default-friend-page-size.js';
 import { type SearchSortBy, SearchSortBySchema, searchSortOrderFor } from './search-sort-by.js';
 

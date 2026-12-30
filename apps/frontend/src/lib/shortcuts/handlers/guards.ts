@@ -1,20 +1,12 @@
 import { get } from 'svelte/store';
 import type { ShortcutStores } from '../types.js';
+import { isInputElement } from './is-input-element.js';
 
 export interface GuardOptions {
   toggleHelp: () => void;
   clearPending: () => void;
   isHelpOpen: boolean;
   stores: ShortcutStores;
-}
-
-export function isInputElement(target: HTMLElement) {
-  return (
-    target.tagName === 'INPUT' ||
-    target.tagName === 'TEXTAREA' ||
-    target.tagName === 'SELECT' ||
-    target.isContentEditable === true
-  );
 }
 
 /** Handles the keys that work everywhere; `suppress: true` means no other shortcut may run. */

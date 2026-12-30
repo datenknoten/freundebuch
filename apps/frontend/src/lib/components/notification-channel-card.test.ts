@@ -5,7 +5,7 @@ import { renderWithContext } from '$lib/test/render-with-context.js';
 import type { NotificationChannelResponse } from '$shared';
 
 // i18n returns the key so assertions can target stable label keys.
-vi.mock('$lib/i18n/i18n.js', () => import('$lib/test/i18n-key-mock.js'));
+vi.mock('$lib/i18n/create-i18n.js', () => import('$lib/test/i18n-key-mock.js'));
 
 const A_TELEGRAM_CHANNEL: NotificationChannelResponse = {
   externalId: 'chan-1',

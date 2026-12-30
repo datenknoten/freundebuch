@@ -5,7 +5,7 @@ import AddressMapModal from '$lib/components/friends/subresources/AddressMapModa
 import SubresourceRow from '$lib/components/friends/subresources/SubresourceRow.svelte';
 import Button from '$lib/components/ui/Button.svelte';
 import { CHIP_CLASSES } from '$lib/components/ui/chip-classes.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import { type AddressResponse, type AddressType, countryDisplayName } from '$shared';
 
 const currentLanguage = getAppContext().stores.locale.currentLanguage;
@@ -20,7 +20,7 @@ interface Props {
 let { address, onEdit, onDelete, isDeleting = false }: Props = $props();
 
 const i18n = createI18n();
-let showMap = $state(false);
+let shouldShowMap = $state(false);
 
 const hasCoordinates = $derived(address.latitude != null && address.longitude != null);
 
@@ -91,19 +91,19 @@ const addressLines = $derived(formatAddress(address, $currentLanguage));
         variant="secondary"
         size="xs"
         class="mt-3"
-        onclick={() => (showMap = true)}
+        onclick={() => (shouldShowMap = true)}
         aria-haspopup="dialog"
       >
         <MapPin class="w-3.5 h-3.5" strokeWidth="2" />
         {$i18n.t('subresources.address.showMap')}
       </Button>
     {/if}
-    {#if showMap && address.latitude != null && address.longitude != null}
+    {#if shouldShowMap && address.latitude != null && address.longitude != null}
       <AddressMapModal
         latitude={address.latitude}
         longitude={address.longitude}
         addressLabel={formatAddressLabel(address, $currentLanguage)}
-        onClose={() => (showMap = false)}
+        onClose={() => (shouldShowMap = false)}
       />
     {/if}
   </div>

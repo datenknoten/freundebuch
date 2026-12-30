@@ -8,7 +8,7 @@ import FriendAvatar from '$lib/components/friends/FriendAvatar.svelte';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
 import Spinner from '$lib/components/ui/Spinner.svelte';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import type { FriendSearchResultResponse } from '$shared';
 
 const i18n = createI18n();
@@ -57,10 +57,10 @@ let {
 let query = $state('');
 let results = $state<FriendSearchResultResponse[]>([]);
 let suggestions = $state<FriendSearchResultResponse[]>([]);
-let suggestionsLoaded = $state(false);
+let hasLoadedSuggestions = $state(false);
 let isSearching = $state(false);
 let isLoadingSuggestions = $state(false);
-let showDropdown = $state(false);
+let shouldShowDropdown = $state(false);
 let highlightedIndex = $state(-1);
 let inputElement = $state<HTMLInputElement | undefined>(undefined);
 let debounceTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -97,7 +97,7 @@ function findNextSelectableIndex(current: number, direction: 1 | -1) {
 
 // Load an initial list of friends to show before the user types anything.
 async function loadSuggestions() {
-  if (suggestionsLoaded === true || isLoadingSuggestions === true) {
+  if (hasLoadedSuggestions === true || isLoadingSuggestions === true) {
     return;
   }
 
@@ -115,7 +115,7 @@ async function loadSuggestions() {
         displayName: f.displayName,
         photoThumbnailUrl: f.photoThumbnailUrl,
       }));
-    suggestionsLoaded = true;
+    hasLoadedSuggestions = true;
   } catch {
     suggestions = [];
   } finally {
@@ -131,7 +131,7 @@ function handleInput() {
     clearTimeout(debounceTimeout);
   }
 
-  showDropdown = true;
+  shouldShowDropdown = true;
 
   if (query.trim() === '') {
     results = [];
@@ -151,7 +151,7 @@ async function performSearch() {
   isSearching = true;
   try {
     results = await friends.searchFriends({ query, excludeFriendId, limit });
-    showDropdown = true;
+    shouldShowDropdown = true;
     highlightedIndex = findNextSelectableIndex(-1, 1);
   } catch {
     results = [];
@@ -166,7 +166,7 @@ function selectFriend(friend: FriendSearchResultResponse, viaKeyboard = false) {
   }
   query = '';
   results = [];
-  showDropdown = false;
+  shouldShowDropdown = false;
   highlightedIndex = -1;
   onSelect?.(friend, viaKeyboard);
 }
@@ -191,7 +191,7 @@ function activateInput() {
     return;
   }
   query = '';
-  showDropdown = true;
+  shouldShowDropdown = true;
   void loadSuggestions();
   requestAnimationFrame(focusInput);
 }
@@ -204,11 +204,11 @@ function handleButtonKeydown(e: KeyboardEvent) {
 }
 
 function handleKeydown(e: KeyboardEvent) {
-  if (showDropdown === false) {
+  if (shouldShowDropdown === false) {
     // Match the relationship-type / postal-code dropdowns: open on ArrowDown/Enter.
     if (e.key === 'ArrowDown' || e.key === 'Enter') {
       e.preventDefault();
-      showDropdown = true;
+      shouldShowDropdown = true;
       if (query.trim() === '') {
         void loadSuggestions();
       }
@@ -234,18 +234,18 @@ function handleKeydown(e: KeyboardEvent) {
       break;
     }
     case 'Escape':
-      showDropdown = false;
+      shouldShowDropdown = false;
       highlightedIndex = -1;
       break;
     case 'Tab':
-      showDropdown = false;
+      shouldShowDropdown = false;
       highlightedIndex = -1;
       break;
   }
 }
 
 function hideDropdown() {
-  showDropdown = false;
+  shouldShowDropdown = false;
   highlightedIndex = -1;
 }
 
@@ -255,7 +255,7 @@ function handleBlur() {
 }
 
 function handleFocus() {
-  showDropdown = true;
+  shouldShowDropdown = true;
   if (query.trim() === '') {
     void loadSuggestions();
   }
@@ -264,7 +264,7 @@ function handleFocus() {
 
 <div class="relative">
   <div class="relative">
-    {#if selected && !showDropdown}
+    {#if selected && !shouldShowDropdown}
       <!-- Selected friend shown inline (click to change, like the relationship-type dropdown) -->
       <div class="flex items-center gap-2">
         <button
@@ -314,7 +314,7 @@ function handleFocus() {
         class="{FORM_CLASSES.inputSm} pr-10"
         autocomplete="off"
         role="combobox"
-        aria-expanded={showDropdown}
+        aria-expanded={shouldShowDropdown}
         aria-controls="{id}-listbox"
         aria-haspopup="listbox"
         aria-autocomplete="list"
@@ -328,7 +328,7 @@ function handleFocus() {
     {/if}
   </div>
 
-  {#if showDropdown}
+  {#if shouldShowDropdown}
     <ul
       id="{id}-listbox"
       class="absolute z-(--z-popover) w-full mt-1 {SURFACE_CLASSES.listbox}"

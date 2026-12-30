@@ -1,5 +1,5 @@
 <script lang="ts">
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 
 interface Props {
   size?: 'sm' | 'md' | 'lg';

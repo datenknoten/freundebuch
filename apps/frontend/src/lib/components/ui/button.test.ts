@@ -4,7 +4,7 @@ import Button from '$lib/components/ui/Button.svelte';
 import { fireEvent, render, screen } from '$lib/test/render.js';
 
 // i18n returns the key so the spinner's sr-only label is stable.
-vi.mock('$lib/i18n/i18n.js', () => import('$lib/test/i18n-key-mock.js'));
+vi.mock('$lib/i18n/create-i18n.js', () => import('$lib/test/i18n-key-mock.js'));
 
 function label(text: string) {
   return createRawSnippet(function renderLabel() {

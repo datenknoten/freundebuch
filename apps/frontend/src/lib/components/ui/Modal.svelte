@@ -2,7 +2,7 @@
 import type { Snippet } from 'svelte';
 import XMark from 'svelte-heros-v2/XMark.svelte';
 import { getAppContext } from '$lib/app-context.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import { FOCUS_RING } from './focus-ring.js';
 import { HEADING_CLASSES } from './heading-classes.js';
 import { SURFACE_CLASSES } from './surface-classes.js';

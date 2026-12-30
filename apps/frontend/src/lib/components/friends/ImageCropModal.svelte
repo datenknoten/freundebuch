@@ -4,7 +4,7 @@ import { getAppContext } from '$lib/app-context.js';
 import Button from '$lib/components/ui/Button.svelte';
 import Modal from '$lib/components/ui/Modal.svelte';
 import { InvariantError } from '$lib/errors/invariant.error.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 
 const i18n = createI18n();
 const logger = getAppContext().logger;

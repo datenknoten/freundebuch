@@ -11,7 +11,7 @@ import FormCheckbox from '$lib/components/ui/FormCheckbox.svelte';
 import FormSelect from '$lib/components/ui/FormSelect.svelte';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
 import Spinner from '$lib/components/ui/Spinner.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import type {
   CollectiveListItemResponse,
   CollectiveRoleResponse,
@@ -39,7 +39,7 @@ let isLoadingData = $state(true);
 
 let selectedCollectiveId = $state('');
 let selectedRoleId = $state('');
-let skipAutoRelationships = $state(false);
+let shouldSkipAutoRelationships = $state(false);
 let preview = $state<RelationshipPreviewResponse | null>(null);
 let isLoadingPreview = $state(false);
 let isSubmitting = $state(false);
@@ -159,7 +159,7 @@ async function handleSubmit() {
     await api.collectiveMembers.addMember(selectedCollectiveId, {
       friendId,
       roleId: selectedRoleId,
-      shouldSkipAutoRelationships: skipAutoRelationships,
+      shouldSkipAutoRelationships,
     });
     onSuccess();
     onClose();
@@ -175,17 +175,17 @@ async function handleSubmit() {
 
 function handleCollectiveSelect(collectiveId: string) {
   selectedCollectiveId = collectiveId;
-  skipAutoRelationships = false;
+  shouldSkipAutoRelationships = false;
 }
 
 function handleCollectiveClear() {
   selectedCollectiveId = '';
-  skipAutoRelationships = false;
+  shouldSkipAutoRelationships = false;
 }
 
 function selectRole(roleId: string) {
   selectedRoleId = roleId;
-  skipAutoRelationships = false;
+  shouldSkipAutoRelationships = false;
 }
 
 let roleOptions = $derived(rolesForSelected.map((role) => ({ value: role.id, label: role.label })));
@@ -263,7 +263,7 @@ let roleOptions = $derived(rolesForSelected.map((role) => ({ value: role.id, lab
                 <FormCheckbox
                   id="skip-auto-relationships"
                   label={$i18n.t('collectives.addMember.skipRelationships')}
-                  bind:checked={skipAutoRelationships}
+                  bind:checked={shouldSkipAutoRelationships}
                   disabled={isSubmitting}
                 />
               </div>

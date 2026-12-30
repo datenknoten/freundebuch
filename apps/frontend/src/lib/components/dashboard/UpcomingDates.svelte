@@ -7,7 +7,7 @@ import { CHIP_CLASSES } from '$lib/components/ui/chip-classes.js';
 import EmptyState from '$lib/components/ui/EmptyState.svelte';
 import { HEADING_CLASSES } from '$lib/components/ui/heading-classes.js';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import type { DateType, UpcomingDateResponse } from '$shared';
 
 const i18n = createI18n();

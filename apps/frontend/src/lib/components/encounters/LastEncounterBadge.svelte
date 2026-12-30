@@ -3,7 +3,7 @@ import { onMount } from 'svelte';
 import Calendar from 'svelte-heros-v2/Calendar.svelte';
 import Plus from 'svelte-heros-v2/Plus.svelte';
 import { getAppContext } from '$lib/app-context.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import type { LastEncounterSummaryResponse } from '$shared';
 import { encounterDisplayTitle } from './encounter-display.js';
 

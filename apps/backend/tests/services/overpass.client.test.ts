@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ExternalServiceError } from '../../src/errors/external-service.error.js';
 import { OverpassApiError } from '../../src/errors/overpass-api.error.js';
 import { OverpassClient } from '../../src/services/external/overpass.client.js';
-import { createHouseNumbersCache, createStreetsCache } from '../../src/utils/cache.js';
+import { createHouseNumbersCache } from '../../src/utils/create-house-numbers-cache.js';
+import { createStreetsCache } from '../../src/utils/create-streets-cache.js';
 
 const SILENT_LOGGER = pino({ level: 'silent' });
 const PRIMARY_URL = 'https://overpass.primary.example/api/interpreter';

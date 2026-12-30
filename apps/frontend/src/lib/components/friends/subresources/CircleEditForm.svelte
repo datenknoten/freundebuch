@@ -5,7 +5,7 @@ import CircleChip from '$lib/components/circles/CircleChip.svelte';
 import { createDirtyTracker } from '$lib/components/ui/dirty-tracker.svelte.js';
 import FormSelect from '$lib/components/ui/FormSelect.svelte';
 import Spinner from '$lib/components/ui/Spinner.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import type { CircleResponse, CircleSummaryResponse } from '$shared';
 
 const i18n = createI18n();

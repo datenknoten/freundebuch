@@ -5,7 +5,7 @@ import AlertBanner from '$lib/components/AlertBanner.svelte';
 import TabNav from '$lib/components/TabNav.svelte';
 import Button from '$lib/components/ui/Button.svelte';
 import { CODE_CLASSES } from '$lib/components/ui/code-classes.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import { TRANSIENT_FEEDBACK_MS } from '$lib/utils/timing.js';
 
 const currentUser = getAppContext().stores.auth.currentUser;
@@ -27,7 +27,7 @@ const carddavUrl = $derived(
 type CardDavTab = 'ios' | 'macos' | 'thunderbird';
 
 let activeTab = $state<CardDavTab>('ios');
-let copied = $state(false);
+let hasCopied = $state(false);
 
 const tabs = $derived([
   { id: 'ios' as const, label: $i18n.t('profile.carddav.ios') },
@@ -36,11 +36,11 @@ const tabs = $derived([
 ]);
 
 function clearCopied() {
-  copied = false;
+  hasCopied = false;
 }
 
 function flagCopied() {
-  copied = true;
+  hasCopied = true;
   setTimeout(clearCopied, TRANSIENT_FEEDBACK_MS);
 }
 
@@ -68,7 +68,7 @@ async function copyUrl() {
         {carddavUrl}
       </code>
       <Button size="sm" onclick={copyUrl} class="shrink-0">
-        {copied ? $i18n.t('profile.carddav.copied') : $i18n.t('profile.carddav.copy')}
+        {hasCopied ? $i18n.t('profile.carddav.copied') : $i18n.t('profile.carddav.copy')}
       </Button>
     </div>
     <p class="text-xs mt-2">

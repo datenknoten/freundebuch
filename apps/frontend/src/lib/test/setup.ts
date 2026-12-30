@@ -50,14 +50,14 @@ if (element !== undefined && typeof element.animate !== 'function') {
     options?: number | KeyframeAnimationOptions,
   ) {
     const duration = typeof options === 'number' ? options : Number(options?.duration ?? 0);
-    let cancelled = false;
+    let isCancelled = false;
     const animation = {
       effect: null,
       currentTime: 0,
       playState: 'running',
       onfinish: null as (() => void) | null,
       cancel() {
-        cancelled = true;
+        isCancelled = true;
         animation.playState = 'idle';
       },
     };
@@ -65,7 +65,7 @@ if (element !== undefined && typeof element.animate !== 'function') {
     queueMicrotask(finish);
 
     function finish() {
-      if (cancelled === true) {
+      if (isCancelled === true) {
         return;
       }
       animation.currentTime = duration;

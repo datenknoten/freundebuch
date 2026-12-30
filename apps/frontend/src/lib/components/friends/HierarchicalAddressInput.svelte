@@ -7,7 +7,7 @@ import HouseNumberInput from '$lib/components/friends/HouseNumberInput.svelte';
 import PostalCodeInput from '$lib/components/friends/PostalCodeInput.svelte';
 import StreetInput from '$lib/components/friends/StreetInput.svelte';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import {
   type AddressType,
   type CityInfoResponse,
@@ -90,8 +90,8 @@ let isLoadingStreets = $state(false);
 let isLoadingHouseNumbers = $state(false);
 
 // Free text fallback states
-let streetFreeText = $state(false);
-let houseNumberFreeText = $state(false);
+let isStreetFreeText = $state(false);
+let isHouseNumberFreeText = $state(false);
 
 // Debounce timers
 let postalCodeDebounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -177,7 +177,7 @@ function scheduleStreetLoad() {
 
 async function loadStreets() {
   streetAbortController = new AbortController();
-  streetFreeText = false;
+  isStreetFreeText = false;
   try {
     streets = await addressLookupApi.listStreets({
       countryCode: selectedCountryCode,
@@ -185,7 +185,7 @@ async function loadStreets() {
       postalCode,
     });
     if (streets.length === 0) {
-      streetFreeText = true;
+      isStreetFreeText = true;
     }
   } catch (error) {
     if (error instanceof Error && error.name === 'AbortError') {
@@ -193,7 +193,7 @@ async function loadStreets() {
     }
     logger.error({ err: error }, 'Failed to load streets');
     streets = [];
-    streetFreeText = true;
+    isStreetFreeText = true;
   } finally {
     isLoadingStreets = false;
   }
@@ -218,12 +218,12 @@ function scheduleHouseNumberLoad() {
     postalCode === '' ||
     selectedCity === '' ||
     selectedStreet === '' ||
-    streetFreeText === true
+    isStreetFreeText === true
   ) {
     houseNumbers = [];
     isLoadingHouseNumbers = false;
-    if (streetFreeText === true) {
-      houseNumberFreeText = true;
+    if (isStreetFreeText === true) {
+      isHouseNumberFreeText = true;
     }
     return;
   }
@@ -234,7 +234,7 @@ function scheduleHouseNumberLoad() {
 
 async function loadHouseNumbers() {
   houseNumberAbortController = new AbortController();
-  houseNumberFreeText = false;
+  isHouseNumberFreeText = false;
   try {
     houseNumbers = await addressLookupApi.listHouseNumbers({
       countryCode: selectedCountryCode,
@@ -243,7 +243,7 @@ async function loadHouseNumbers() {
       street: selectedStreet,
     });
     if (houseNumbers.length === 0) {
-      houseNumberFreeText = true;
+      isHouseNumberFreeText = true;
     }
   } catch (error) {
     if (error instanceof Error && error.name === 'AbortError') {
@@ -251,7 +251,7 @@ async function loadHouseNumbers() {
     }
     logger.error({ err: error }, 'Failed to load house numbers');
     houseNumbers = [];
-    houseNumberFreeText = true;
+    isHouseNumberFreeText = true;
   } finally {
     isLoadingHouseNumbers = false;
   }
@@ -284,8 +284,8 @@ function handleCountryChange(code: string, viaKeyboard: boolean = false) {
   cities = [];
   streets = [];
   houseNumbers = [];
-  streetFreeText = false;
-  houseNumberFreeText = false;
+  isStreetFreeText = false;
+  isHouseNumberFreeText = false;
   emitChange();
 
   // Focus postal code if selected via keyboard
@@ -364,7 +364,7 @@ function handleCitySelect(city: CityInfoResponse) {
 
 function handleStreetSelect(street: string, isFreeText: boolean) {
   selectedStreet = street;
-  streetFreeText = isFreeText;
+  isStreetFreeText = isFreeText;
   // Cancel pending house number loads when street changes
   cancelHouseNumberLoad();
 
@@ -377,7 +377,7 @@ function handleStreetSelect(street: string, isFreeText: boolean) {
   ) {
     scheduleHouseNumberLoad();
   } else {
-    houseNumberFreeText = true;
+    isHouseNumberFreeText = true;
   }
 
   emitChange();
@@ -439,7 +439,7 @@ function emitChange() {
     {streets}
     value={selectedStreet}
     isLoading={isLoadingStreets}
-    freeTextMode={streetFreeText || streets.length === 0}
+    freeTextMode={isStreetFreeText || streets.length === 0}
     {disabled}
     onSelect={handleStreetSelect}
   />
@@ -449,7 +449,7 @@ function emitChange() {
     {houseNumbers}
     bind:value={houseNumber}
     isLoading={isLoadingHouseNumbers}
-    freeTextMode={houseNumberFreeText || houseNumbers.length === 0}
+    freeTextMode={isHouseNumberFreeText || houseNumbers.length === 0}
     {disabled}
     onSelect={handleHouseNumberSelect}
   />

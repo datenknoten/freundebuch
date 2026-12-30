@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createCollectiveDescriptors } from '$lib/components/collectives/subresource-descriptors.js';
-import {
-  createCollectiveDescriptor,
-  createFriendAddDetailOptions,
-  createFriendDescriptors,
-} from '$lib/components/friends/subresource-descriptors.js';
+import { createCollectiveDescriptor } from '$lib/components/friends/create-collective-descriptor.js';
+import { createFriendAddDetailOptions } from '$lib/components/friends/create-friend-add-detail-options.js';
+import { createFriendDescriptors } from '$lib/components/friends/subresource-descriptors.js';
 import type { AddDetailOption, SubresourceDescriptor } from '$lib/components/subresources/types.js';
 import en from '$lib/i18n/locales/en.json';
 import { createTestAppContext } from '$lib/test/test-app-context.js';

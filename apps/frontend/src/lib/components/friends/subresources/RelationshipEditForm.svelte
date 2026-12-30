@@ -9,7 +9,7 @@ import FormTextarea from '$lib/components/ui/FormTextarea.svelte';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
 import Spinner from '$lib/components/ui/Spinner.svelte';
 import { InvariantError } from '$lib/errors/invariant.error.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import type {
   FriendSearchResultResponse,
   RelationshipTypeId,

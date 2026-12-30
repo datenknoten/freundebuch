@@ -1,6 +1,6 @@
 import type { Type } from 'arktype';
 import { type Context, Hono } from 'hono';
-import { getAuthUser } from '../../middleware/auth.js';
+import { getAuthUser } from '../../middleware/get-auth-user.js';
 import type { AppContext } from '../../types/context.js';
 import { parseBody } from '../../utils/parse-body.js';
 import { parseRawObject } from '../../utils/parse-raw-object.js';

@@ -2,7 +2,7 @@
 import TestMessageButton from '$lib/components/TestMessageButton.svelte';
 import Button from '$lib/components/ui/Button.svelte';
 import ConfirmDialog from '$lib/components/ui/ConfirmDialog.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import type { NotificationChannelResponse } from '$shared';
 
 const i18n = createI18n();
@@ -40,7 +40,7 @@ function computeCredentialSummary() {
 
 const credentialSummary = $derived.by(computeCredentialSummary);
 
-let confirmingDelete = $state(false);
+let isConfirmingDelete = $state(false);
 
 function handleToggle() {
   ontoggle(channel.externalId, channel.isEnabled === false);
@@ -83,18 +83,18 @@ function handleDelete() {
       {$i18n.t('common.edit')}
     </Button>
 
-    <Button variant="dangerOutline" size="sm" onclick={() => (confirmingDelete = true)}>
+    <Button variant="dangerOutline" size="sm" onclick={() => (isConfirmingDelete = true)}>
       {$i18n.t('common.delete')}
     </Button>
   </div>
 </div>
 
-{#if confirmingDelete}
+{#if isConfirmingDelete}
   <ConfirmDialog
     title={$i18n.t('profile.messagingReminders.delete.title')}
     description={$i18n.t('profile.messagingReminders.delete.description')}
     itemPreview={platformLabel}
     onConfirm={handleDelete}
-    onClose={() => (confirmingDelete = false)}
+    onClose={() => (isConfirmingDelete = false)}
   />
 {/if}

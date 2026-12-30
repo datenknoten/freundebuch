@@ -8,9 +8,11 @@ import {
 import type { McpServer } from '@modelcontextprotocol/server';
 import { type } from 'arktype';
 import type { Services } from '../utils/service-factory.js';
-import { toAgentFriend, toAgentSearchResult } from './agent-output.js';
+import { toAgentFriend } from './agent-output.js';
+import { textResult } from './text-result.js';
+import { toAgentSearchResult } from './to-agent-search-result.js';
 import { READ_ONLY_TOOL } from './tool-annotations.js';
-import { jsonResult, textResult } from './tool-result.js';
+import { jsonResult } from './tool-result.js';
 import { toolScope } from './tool-scope.js';
 import { UuidSchema } from './uuid-schema.js';
 

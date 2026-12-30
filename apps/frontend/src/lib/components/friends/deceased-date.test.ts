@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { aFriend } from '$lib/test/fixtures.js';
 import { useLanguage } from '$lib/test/locale.js';
-import {
-  formatDeceasedDate,
-  isDeceasedDateInFuture,
-  toDeceasedFormFields,
-  toDeceasedInput,
-} from './deceased-date.js';
+import { formatDeceasedDate } from './deceased-date.js';
+import { isDeceasedDateInFuture } from './is-deceased-date-in-future.js';
+import { toDeceasedFormFields } from './to-deceased-form-fields.js';
+import { toDeceasedInput } from './to-deceased-input.js';
 
 describe('toDeceasedFormFields / toDeceasedInput', () => {
   it('round-trips a saved month-precision date', () => {

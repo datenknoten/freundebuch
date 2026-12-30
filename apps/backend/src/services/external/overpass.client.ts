@@ -1,7 +1,9 @@
 import { type } from 'arktype';
 import type { Logger } from 'pino';
 import { OverpassApiError } from '../../errors/overpass-api.error.js';
-import type { AddressCache, HouseNumberCached, StreetCached } from '../../utils/cache.js';
+import type { AddressCache } from '../../utils/cache.js';
+import type { HouseNumberCached } from '../../utils/create-house-numbers-cache.js';
+import type { StreetCached } from '../../utils/create-streets-cache.js';
 import { parseForeignResponse } from '../../utils/parse-foreign-response.js';
 
 export type Street = StreetCached;

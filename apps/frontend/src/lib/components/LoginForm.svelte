@@ -6,7 +6,7 @@ import AlertBanner from '$lib/components/AlertBanner.svelte';
 import Button from '$lib/components/ui/Button.svelte';
 import FormInput from '$lib/components/ui/FormInput.svelte';
 import { OAuthLinkExpiredError } from '$lib/errors/oauth-link-expired.error.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import { buildSignedOAuthQuery } from '$lib/oauth/build-signed-oauth-query.js';
 import { isInvalidOAuthSignature } from '$lib/oauth/is-invalid-oauth-signature.js';
 

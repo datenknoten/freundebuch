@@ -48,7 +48,7 @@ function parseDsn(value: string) {
 export interface SentryTunnelRoutesOptions {
   rateLimitMiddleware: MiddlewareHandler<AppContext>;
   /** The frontend's public DSN; the only project the tunnel forwards to. */
-  tunnelDsn: string | undefined;
+  tunnelDsn?: string;
 }
 
 export function createSentryTunnelRoutes(options: SentryTunnelRoutesOptions) {

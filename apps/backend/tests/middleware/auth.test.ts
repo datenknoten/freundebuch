@@ -7,7 +7,8 @@ import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import pino from 'pino';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Auth } from '../../src/lib/auth.js';
-import { createAuthMiddleware, getAuthUser } from '../../src/middleware/auth.js';
+import { createAuthMiddleware } from '../../src/middleware/auth.js';
+import { getAuthUser } from '../../src/middleware/get-auth-user.js';
 import type { AppContext } from '../../src/types/context.js';
 
 // Untyped: the fixtures carry the full Better Auth session, wider than AuthSession.

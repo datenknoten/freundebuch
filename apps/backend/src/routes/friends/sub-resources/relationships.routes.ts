@@ -6,7 +6,7 @@ import {
   RelationshipUpdateInputSchema,
 } from '@freundebuch/shared/index.js';
 import { Hono } from 'hono';
-import { getAuthUser } from '../../../middleware/auth.js';
+import { getAuthUser } from '../../../middleware/get-auth-user.js';
 import type { FriendsService } from '../../../services/friends/friends.service.js';
 import type { RelationshipUpdateData } from '../../../services/friends/relationship.service.js';
 import type { AppContext } from '../../../types/context.js';

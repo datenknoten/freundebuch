@@ -20,7 +20,7 @@ export class AddressLookupService {
   private readonly logger: Logger;
   private readonly overpassClient: OverpassClient;
   private readonly nominatimClient: NominatimClient;
-  private readonly postgisClient: PostGISAddressClient | undefined;
+  private readonly postgisClient?: PostGISAddressClient;
   private readonly isPostgisDachOnly: boolean;
 
   constructor(options: AddressLookupServiceOptions) {

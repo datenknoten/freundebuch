@@ -18,7 +18,7 @@ import { CODE_CLASSES } from '$lib/components/ui/code-classes.js';
 import EmptyState from '$lib/components/ui/EmptyState.svelte';
 import Spinner from '$lib/components/ui/Spinner.svelte';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import { findMatchSourceBadge } from '$lib/utils/match-source.js';
 import type { ArrayFacetField, FacetFilters } from '$shared';
 
@@ -154,11 +154,13 @@ function handleDeleteRecentSearch(e: MouseEvent, query: string) {
 }
 
 // Determine what to show in the list
-let showResults = $derived(searchState.query.trim().length >= 2 && searchState.results.length > 0);
-let showRecentSearches = $derived(
+let shouldShowResults = $derived(
+  searchState.query.trim().length >= 2 && searchState.results.length > 0,
+);
+let shouldShowRecentSearches = $derived(
   searchState.query.trim().length < 2 && searchState.recentSearches.length > 0,
 );
-let showEmptyState = $derived(
+let shouldShowEmptyState = $derived(
   searchState.query.trim().length >= 2 &&
     searchState.isSearching === false &&
     searchState.results.length === 0,
@@ -216,7 +218,7 @@ onMount(addGlobalKeydown);
         class="w-full pl-12 pr-4 py-4 text-lg font-body text-gray-900 placeholder-gray-400 focus-visible:outline-none"
         autocomplete="off"
         role="combobox"
-        aria-expanded={showResults || showRecentSearches}
+        aria-expanded={shouldShowResults || shouldShowRecentSearches}
         aria-controls="global-search-listbox"
         aria-haspopup="listbox"
         aria-autocomplete="list"
@@ -231,7 +233,7 @@ onMount(addGlobalKeydown);
 
     {#if $isSearchOpen}
       <!-- Facet filters bar (shown when query has results or filters are active) -->
-      {#if (showResults || showFilters) && searchState.query.trim().length >= 2}
+      {#if (shouldShowResults || showFilters) && searchState.query.trim().length >= 2}
         <div class="border-b border-gray-200 px-4 py-2 flex flex-wrap items-center gap-2">
           <FacetDropdown
             facets={facets}
@@ -249,7 +251,7 @@ onMount(addGlobalKeydown);
 
       <!-- Results area -->
       <div class="max-h-[60vh] overflow-y-auto">
-        {#if showRecentSearches}
+        {#if shouldShowRecentSearches}
           <!-- Recent searches -->
           <div class="p-2">
             <div class="px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider flex items-center justify-between">
@@ -288,7 +290,7 @@ onMount(addGlobalKeydown);
               {/each}
             </ul>
           </div>
-        {:else if showResults}
+        {:else if shouldShowResults}
           <!-- Search results -->
           <ul id="global-search-listbox" role="listbox" class="p-2">
             {#each searchState.results as friend, index}
@@ -345,7 +347,7 @@ onMount(addGlobalKeydown);
               </li>
             {/each}
           </ul>
-        {:else if showEmptyState}
+        {:else if shouldShowEmptyState}
           <!-- No results -->
           <EmptyState
             icon={FaceSmile}

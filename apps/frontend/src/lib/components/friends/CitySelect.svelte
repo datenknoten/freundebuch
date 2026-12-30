@@ -1,7 +1,7 @@
 <script lang="ts">
 import ChevronDown from 'svelte-heros-v2/ChevronDown.svelte';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import type { CityInfoResponse } from '$shared';
 
 const i18n = createI18n();

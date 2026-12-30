@@ -1,6 +1,6 @@
 <script lang="ts">
 import SubresourceRow from '$lib/components/friends/subresources/SubresourceRow.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import type { DateType, FriendDateResponse } from '$shared';
 
 interface Props {

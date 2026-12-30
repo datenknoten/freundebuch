@@ -67,7 +67,7 @@ export class CirclesStore {
   private readonly circlesApi: CirclesApi;
   private readonly logger: Logger;
   // Shared by concurrent callers so they all await the same result instead of stale or empty data.
-  private inFlight: Promise<CircleResponse[]> | undefined;
+  private inFlight?: Promise<CircleResponse[]>;
 
   public constructor(options: CirclesStoreOptions) {
     this.circlesApi = options.circlesApi;

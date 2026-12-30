@@ -3,7 +3,7 @@ import { page } from '$app/stores';
 import ResetPasswordForm from '$lib/components/ResetPasswordForm.svelte';
 import Button from '$lib/components/ui/Button.svelte';
 import PageShell from '$lib/components/ui/PageShell.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 
 const i18n = createI18n();
 

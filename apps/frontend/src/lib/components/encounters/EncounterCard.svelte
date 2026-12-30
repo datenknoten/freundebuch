@@ -7,10 +7,11 @@ import EncounterTypeIcon from '$lib/components/encounters/EncounterTypeIcon.svel
 import FriendAvatar from '$lib/components/friends/FriendAvatar.svelte';
 import KeyboardHintBadge from '$lib/components/KeyboardHintBadge.svelte';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import { getKeyboardHint } from '$lib/utils/keyboard-hint.js';
 import type { EncounterListItemResponse } from '$shared';
-import { encounterDisplayTitle, encounterTypeLabel } from './encounter-display.js';
+import { encounterDisplayTitle } from './encounter-display.js';
+import { encounterTypeLabel } from './encounter-type-label.js';
 
 const keyboardModes = getAppContext().stores.keyboardModes;
 const isOpenEncounterModeActive = keyboardModes.encounters.isActive;

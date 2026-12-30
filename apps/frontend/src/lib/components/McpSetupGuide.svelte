@@ -5,7 +5,7 @@ import AlertBanner from '$lib/components/AlertBanner.svelte';
 import TabNav from '$lib/components/TabNav.svelte';
 import Button from '$lib/components/ui/Button.svelte';
 import { CODE_CLASSES } from '$lib/components/ui/code-classes.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import { TRANSIENT_FEEDBACK_MS } from '$lib/utils/timing.js';
 
 const currentUser = getAppContext().stores.auth.currentUser;
@@ -21,7 +21,7 @@ const mcpUrl = $derived(`${typeof window !== 'undefined' ? window.location.origi
 type McpTab = 'claude-ai' | 'claude-desktop' | 'claude-code' | 'other';
 
 let activeTab = $state<McpTab>('claude-ai');
-let copied = $state(false);
+let hasCopied = $state(false);
 
 const tabs = $derived([
   { id: 'claude-ai' as const, label: $i18n.t('profile.mcp.tabs.claudeAi') },
@@ -31,11 +31,11 @@ const tabs = $derived([
 ]);
 
 function clearCopied() {
-  copied = false;
+  hasCopied = false;
 }
 
 function flagCopied() {
-  copied = true;
+  hasCopied = true;
   setTimeout(clearCopied, TRANSIENT_FEEDBACK_MS);
 }
 
@@ -81,7 +81,7 @@ const claudeDesktopConfig = $derived(
         {mcpUrl}
       </code>
       <Button size="sm" onclick={copyUrl} class="shrink-0">
-        {copied ? $i18n.t('profile.mcp.copied') : $i18n.t('profile.mcp.copy')}
+        {hasCopied ? $i18n.t('profile.mcp.copied') : $i18n.t('profile.mcp.copy')}
       </Button>
     </div>
     <p class="text-xs mt-2">

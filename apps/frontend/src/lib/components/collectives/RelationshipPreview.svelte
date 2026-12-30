@@ -1,7 +1,7 @@
 <script lang="ts">
 import ArrowRight from 'svelte-heros-v2/ArrowRight.svelte';
 import FriendAvatar from '$lib/components/friends/FriendAvatar.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import type { RelationshipPreviewResponse } from '$shared';
 
 const i18n = createI18n();

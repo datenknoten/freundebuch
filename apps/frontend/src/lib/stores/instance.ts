@@ -48,7 +48,7 @@ export class InstanceStore {
   public readonly sentryEnabled: Readable<boolean | undefined>;
   private readonly logger: Logger;
   private readonly state: Writable<ProbeState>;
-  private info: Promise<InstanceInfo> | undefined;
+  private info?: Promise<InstanceInfo>;
 
   public constructor(options: InstanceStoreOptions) {
     this.logger = options.logger;

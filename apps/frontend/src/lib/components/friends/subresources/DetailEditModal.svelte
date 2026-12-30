@@ -4,7 +4,7 @@ import ExclamationTriangle from 'svelte-heros-v2/ExclamationTriangle.svelte';
 import AlertBanner from '$lib/components/AlertBanner.svelte';
 import Button from '$lib/components/ui/Button.svelte';
 import Modal from '$lib/components/ui/Modal.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 
 const i18n = createI18n();
 
@@ -49,32 +49,32 @@ let {
 const uid = $props.id();
 const formId = `detail-edit-form-${uid}`;
 
-let showUnsavedWarning = $state(false);
+let shouldShowUnsavedWarning = $state(false);
 
 function handleClose() {
   if (isLoading === true) {
     return;
   }
   if (isDirty === true) {
-    showUnsavedWarning = true;
+    shouldShowUnsavedWarning = true;
     return;
   }
   onClose();
 }
 
 function discardChanges() {
-  showUnsavedWarning = false;
+  shouldShowUnsavedWarning = false;
   onClose();
 }
 
 function keepEditing() {
-  showUnsavedWarning = false;
+  shouldShowUnsavedWarning = false;
 }
 
 // Escape, the backdrop and the header X all land here: while the question is
 // up they answer it with "keep editing" instead of asking it again.
 function handleDismiss() {
-  if (showUnsavedWarning === true) {
+  if (shouldShowUnsavedWarning === true) {
     keepEditing();
     return;
   }
@@ -88,7 +88,7 @@ function handleSubmit(e: Event) {
 </script>
 
 {#snippet modalFooter()}
-  {#if showUnsavedWarning}
+  {#if shouldShowUnsavedWarning}
     <Button variant="secondary" class="flex-1" onclick={keepEditing}>
       {$i18n.t('subresources.common.keepEditing')}
     </Button>
@@ -114,14 +114,14 @@ function handleSubmit(e: Event) {
 {/snippet}
 
 <Modal
-  title={showUnsavedWarning ? $i18n.t('subresources.common.unsavedChangesTitle') : title}
+  title={shouldShowUnsavedWarning ? $i18n.t('subresources.common.unsavedChangesTitle') : title}
   {subtitle}
   size="md"
   closable={!isLoading}
   onClose={handleDismiss}
-  footer={footerActions === null && !showUnsavedWarning ? undefined : modalFooter}
+  footer={footerActions === null && !shouldShowUnsavedWarning ? undefined : modalFooter}
 >
-  {#if showUnsavedWarning}
+  {#if shouldShowUnsavedWarning}
     <div class="text-center">
       <ExclamationTriangle class="w-12 h-12 mx-auto text-amber-500 mb-4" strokeWidth="2" />
       <p class="text-gray-600 font-body">{$i18n.t('subresources.common.unsavedChanges')}</p>
@@ -131,7 +131,7 @@ function handleSubmit(e: Event) {
   <!-- Hidden rather than unmounted: the edit form owns the user's in-progress
        values and the section's `bind:this`, both of which a remount would
        throw away — which is the opposite of "keep editing". -->
-  <div class:hidden={showUnsavedWarning}>
+  <div class:hidden={shouldShowUnsavedWarning}>
     {#if asForm}
       <form id={formId} onsubmit={handleSubmit} class="space-y-4">
         {@render children()}

@@ -5,7 +5,7 @@ import MagnifyingGlass from 'svelte-heros-v2/MagnifyingGlass.svelte';
 import { CHIP_CLASSES } from '$lib/components/ui/chip-classes.js';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import {
   RELATIONSHIP_CATEGORIES,
   RELATIONSHIP_CATEGORY_STYLE,
@@ -35,7 +35,7 @@ interface Props {
 let { relationshipTypes, value, disabled = false, autofocus = false, onSelect }: Props = $props();
 
 let query = $state('');
-let showDropdown = $state(false);
+let shouldShowDropdown = $state(false);
 let highlightedIndex = $state(-1);
 let inputElement = $state<HTMLInputElement | undefined>(undefined);
 
@@ -94,21 +94,21 @@ onMount(setupActivation);
 
 function selectType(type: RelationshipTypeResponse & { category: string }, viaKeyboard = false) {
   query = '';
-  showDropdown = false;
+  shouldShowDropdown = false;
   highlightedIndex = -1;
   onSelect?.(type.id as RelationshipTypeId, viaKeyboard);
 }
 
 function handleInput() {
-  showDropdown = true;
+  shouldShowDropdown = true;
   highlightedIndex = -1;
 }
 
 function handleKeydown(e: KeyboardEvent) {
-  if (showDropdown === false) {
+  if (shouldShowDropdown === false) {
     if (e.key === 'ArrowDown' || e.key === 'Enter') {
       e.preventDefault();
-      showDropdown = true;
+      shouldShowDropdown = true;
     }
     return;
   }
@@ -138,12 +138,12 @@ function handleKeydown(e: KeyboardEvent) {
       break;
     }
     case 'Escape':
-      showDropdown = false;
+      shouldShowDropdown = false;
       highlightedIndex = -1;
       query = '';
       break;
     case 'Tab':
-      showDropdown = false;
+      shouldShowDropdown = false;
       highlightedIndex = -1;
       query = '';
       break;
@@ -151,7 +151,7 @@ function handleKeydown(e: KeyboardEvent) {
 }
 
 function resetDropdown() {
-  showDropdown = false;
+  shouldShowDropdown = false;
   highlightedIndex = -1;
   query = '';
 }
@@ -161,7 +161,7 @@ function handleBlur() {
 }
 
 function handleFocus() {
-  showDropdown = true;
+  shouldShowDropdown = true;
 }
 
 function activateInput() {
@@ -169,7 +169,7 @@ function activateInput() {
     return;
   }
   query = '';
-  showDropdown = true;
+  shouldShowDropdown = true;
   // Use requestAnimationFrame to ensure the input is rendered before focusing
   requestAnimationFrame(focusInput);
 }
@@ -185,7 +185,7 @@ function handleButtonKeydown(e: KeyboardEvent) {
 
 <div class="relative" bind:this={containerElement}>
   <div class="relative">
-    {#if value && !showDropdown}
+    {#if value && !shouldShowDropdown}
       <!-- Show selected value as a focusable button -->
       <button
         type="button"
@@ -224,7 +224,7 @@ function handleButtonKeydown(e: KeyboardEvent) {
         class="{FORM_CLASSES.inputSm} pr-10"
         autocomplete="off"
         role="combobox"
-        aria-expanded={showDropdown}
+        aria-expanded={shouldShowDropdown}
         aria-controls="relationship-type-listbox"
         aria-haspopup="listbox"
         aria-autocomplete="list"
@@ -234,7 +234,7 @@ function handleButtonKeydown(e: KeyboardEvent) {
     {/if}
   </div>
 
-  {#if showDropdown}
+  {#if shouldShowDropdown}
     <ul
       id="relationship-type-listbox"
       class="absolute z-(--z-popover) w-full mt-1 {SURFACE_CLASSES.listbox}"

@@ -3,7 +3,7 @@ import MagnifyingGlass from 'svelte-heros-v2/MagnifyingGlass.svelte';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
 import Spinner from '$lib/components/ui/Spinner.svelte';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import type { PostalCodeInfoResponse } from '$shared';
 
 const i18n = createI18n();
@@ -33,29 +33,29 @@ let {
 }: Props = $props();
 
 let inputElement: HTMLInputElement;
-let showDropdown = $state(false);
+let shouldShowDropdown = $state(false);
 let highlightedIndex = $state(-1);
 
 function handleInput(e: Event) {
   const target = e.target as HTMLInputElement;
   value = target.value;
-  showDropdown = true;
+  shouldShowDropdown = true;
   highlightedIndex = -1;
   onChange?.(target.value);
 }
 
 function selectSuggestion(suggestion: PostalCodeInfoResponse) {
   value = suggestion.postalCode;
-  showDropdown = false;
+  shouldShowDropdown = false;
   highlightedIndex = -1;
   onSuggestionSelect?.(suggestion.postalCode, suggestion.city);
 }
 
 function handleKeydown(e: KeyboardEvent) {
-  if (showDropdown === false || suggestions.length === 0) {
+  if (shouldShowDropdown === false || suggestions.length === 0) {
     if (e.key === 'ArrowDown' && suggestions.length > 0) {
       e.preventDefault();
-      showDropdown = true;
+      shouldShowDropdown = true;
     }
     return;
   }
@@ -78,11 +78,11 @@ function handleKeydown(e: KeyboardEvent) {
       break;
     }
     case 'Escape':
-      showDropdown = false;
+      shouldShowDropdown = false;
       highlightedIndex = -1;
       break;
     case 'Tab':
-      showDropdown = false;
+      shouldShowDropdown = false;
       highlightedIndex = -1;
       break;
   }
@@ -90,12 +90,12 @@ function handleKeydown(e: KeyboardEvent) {
 
 function handleFocus() {
   if (suggestions.length > 0) {
-    showDropdown = true;
+    shouldShowDropdown = true;
   }
 }
 
 function closeDropdown() {
-  showDropdown = false;
+  shouldShowDropdown = false;
   highlightedIndex = -1;
 }
 
@@ -127,7 +127,7 @@ export function focus() {
       class="{FORM_CLASSES.inputSm} pr-10"
       autocomplete="off"
       role="combobox"
-      aria-expanded={showDropdown}
+      aria-expanded={shouldShowDropdown}
       aria-haspopup="listbox"
       aria-autocomplete="list"
     />
@@ -139,7 +139,7 @@ export function focus() {
     {/if}
   </div>
 
-  {#if showDropdown && !isLoading && suggestions.length > 0}
+  {#if shouldShowDropdown && !isLoading && suggestions.length > 0}
     <ul
       class="absolute z-(--z-popover) w-full mt-1 {SURFACE_CLASSES.listbox}"
       role="listbox"

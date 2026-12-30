@@ -86,12 +86,12 @@ export class SearchStore {
   private readonly state = writable(INITIAL_STATE);
   private readonly friendSearchApi: FriendSearchApi;
   private readonly logger: Logger;
-  private searchTimer: ReturnType<typeof setTimeout> | undefined;
-  private facetsTimer: ReturnType<typeof setTimeout> | undefined;
+  private searchTimer?: ReturnType<typeof setTimeout>;
+  private facetsTimer?: ReturnType<typeof setTimeout>;
   // The modal keeps its input mounted (hidden) while closed and registers it here, so `open`
   // can focus it synchronously: iOS raises the on-screen keyboard only for a focus() that
   // runs inside the user's tap.
-  private inputElement: HTMLInputElement | undefined;
+  private inputElement?: HTMLInputElement;
 
   public constructor(options: SearchStoreOptions) {
     this.friendSearchApi = options.friendSearchApi;

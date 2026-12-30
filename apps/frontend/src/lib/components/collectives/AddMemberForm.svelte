@@ -8,7 +8,7 @@ import FormCheckbox from '$lib/components/ui/FormCheckbox.svelte';
 import FormSelect from '$lib/components/ui/FormSelect.svelte';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
 import Spinner from '$lib/components/ui/Spinner.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import type {
   CollectiveRoleResponse,
   FriendSearchResultResponse,
@@ -24,7 +24,11 @@ interface Props {
   roles: CollectiveRoleResponse[];
   /** Contact IDs of friends already in this collective (to mark them in results) */
   existingMemberContactIds?: string[];
-  onAdd: (contactId: string, roleId: string, skipAutoRelationships?: boolean) => Promise<void>;
+  onAdd: (
+    contactId: string,
+    roleId: string,
+    shouldSkipAutoRelationships?: boolean,
+  ) => Promise<void>;
   onCancel: () => void;
 }
 
@@ -47,7 +51,7 @@ let roleOptions = $derived(
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map((role) => ({ value: role.id, label: role.label })),
 );
-let skipAutoRelationships = $state(false);
+let shouldSkipAutoRelationships = $state(false);
 let preview = $state<RelationshipPreviewResponse | null>(null);
 
 let isLoadingPreview = $state(false);
@@ -134,7 +138,7 @@ async function handleSubmit(e: Event) {
   isSubmitting = true;
 
   try {
-    await onAdd(selectedFriend.id, selectedRoleId, skipAutoRelationships);
+    await onAdd(selectedFriend.id, selectedRoleId, shouldSkipAutoRelationships);
   } catch (err) {
     error =
       err instanceof Error && err.message.length > 0
@@ -212,7 +216,7 @@ async function handleSubmit(e: Event) {
             <FormCheckbox
               id="skip-relationships"
               label={$i18n.t('collectives.addMember.skipRelationships')}
-              bind:checked={skipAutoRelationships}
+              bind:checked={shouldSkipAutoRelationships}
             />
           </div>
         {/if}

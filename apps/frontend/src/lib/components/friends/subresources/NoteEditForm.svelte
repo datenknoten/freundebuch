@@ -8,7 +8,7 @@ import { createDirtyTracker } from '$lib/components/ui/dirty-tracker.svelte.js';
 import FormSelect from '$lib/components/ui/FormSelect.svelte';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
 import MarkdownField from '$lib/editor/MarkdownField.svelte';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import type { FriendNoteResponse, FriendSearchResultResponse } from '$shared';
 import { noteExcerpt } from './note-excerpt.js';
 

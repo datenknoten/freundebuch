@@ -1,12 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '$lib/api/api-error.js';
-import {
-  createCollectiveDescriptor,
-  createFriendAddDetailOptions,
-  createFriendDescriptors,
-  hasProfileUrl,
-  hasSafeUrl,
-} from '$lib/components/friends/subresource-descriptors.js';
+import { createCollectiveDescriptor } from '$lib/components/friends/create-collective-descriptor.js';
+import { createFriendAddDetailOptions } from '$lib/components/friends/create-friend-add-detail-options.js';
+import { hasProfileUrl } from '$lib/components/friends/has-profile-url.js';
+import { hasSafeUrl } from '$lib/components/friends/has-safe-url.js';
+import { createFriendDescriptors } from '$lib/components/friends/subresource-descriptors.js';
 import { aUrl } from '$lib/test/fixtures.js';
 import { createTestAppContext } from '$lib/test/test-app-context.js';
 import type { SocialProfileResponse } from '$shared';

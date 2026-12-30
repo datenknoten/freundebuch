@@ -14,7 +14,7 @@ import ConfirmDialog from '$lib/components/ui/ConfirmDialog.svelte';
 import { FORM_CLASSES } from '$lib/components/ui/form-classes.js';
 import { HEADING_CLASSES } from '$lib/components/ui/heading-classes.js';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 import { getKeyboardHint } from '$lib/utils/keyboard-hint.js';
 import {
   RELATIONSHIP_CATEGORIES,

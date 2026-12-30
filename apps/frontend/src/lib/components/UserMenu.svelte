@@ -10,7 +10,7 @@ import { getAppContext } from '$lib/app-context.js';
 import UserAvatar from '$lib/components/UserAvatar.svelte';
 import { FOCUS_RING } from '$lib/components/ui/focus-ring.js';
 import { SURFACE_CLASSES } from '$lib/components/ui/surface-classes.js';
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 
 const logger = getAppContext().logger;
 const auth = getAppContext().stores.auth;
