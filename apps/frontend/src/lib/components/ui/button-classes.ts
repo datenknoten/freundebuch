@@ -12,7 +12,7 @@ const BUTTON_VARIANTS = {
   ghostAccent: 'text-forest hover:bg-forest/10',
   danger: 'bg-red-600 text-white hover:bg-red-700',
   dangerOutline: 'border border-red-300 text-red-600 hover:bg-red-50',
-  caution: 'bg-amber-600 text-white hover:bg-amber-700',
+  caution: 'bg-amber-600 text-gray-900 hover:bg-amber-500',
 } as const;
 
 const BUTTON_SIZES = {

@@ -35,7 +35,7 @@ const initials = $derived(getInitials(displayName));
   />
 {:else}
   <div
-    class="rounded-full bg-sage flex items-center justify-center text-white font-heading font-bold {sizeClasses[size]}"
+    class="rounded-full bg-sage flex items-center justify-center text-gray-900 font-heading font-bold {sizeClasses[size]}"
   >
     {initials}
   </div>
