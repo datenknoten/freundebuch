@@ -4,12 +4,17 @@ packages:
 onlyBuiltDependencies:
   - '@sveltejs/kit'
   - bcrypt
-  - cpu-features
   - esbuild
   - protobufjs
   - sharp
   - ssh2
   - '@sentry/cli'
+
+# ssh2's optional CPU detection compiles native code at install time and fails
+# where no compiler exists, such as the CI toolchain image. ssh2 works without
+# it, and only Testcontainers uses ssh2.
+ignoredOptionalDependencies:
+  - cpu-features
 
 # The house packages of datenknoten/conventions. aube refuses a package name
 # younger than 30 days in a non-interactive install (ERR_AUBE_NEW_PACKAGE_NAME).
