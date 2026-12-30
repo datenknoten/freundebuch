@@ -157,6 +157,6 @@ Coverage is reported per merge request rather than enforced per workspace: CI ru
 
 It is **report-only** today — files below threshold are marked but the build still passes. The gate becomes blocking once the frontend baseline clears 80%. See [ADR 0002](./decisions/0002-pr-coverage-via-danger.md).
 
-Both workspaces produce a report: both clover reports are produced by the `checks` job and handed to `danger` as a job artifact.
+Both workspaces produce a report: both clover reports are produced by the `gate` job and handed to `danger` as a job artifact.
 
 Frontend tests share the helpers in `apps/frontend/src/lib/test/` (render helpers, store harness, fetch mock, fixtures) — see [apps/frontend/AGENTS.md](../apps/frontend/AGENTS.md).

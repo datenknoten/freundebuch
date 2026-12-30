@@ -106,12 +106,12 @@ Anything rendered through `toLocaleDateString` and friends depends on the machin
 
 There are two i18n strategies, and the assertion decides which:
 
-- **Wiring, roles, structure** → mock `$lib/i18n/i18n.js` so `t` echoes the
+- **Wiring, roles, structure** → mock `$lib/i18n/create-i18n.js` so `t` echoes the
   key. Assertions then target stable key paths rather than copy, and no test
   breaks when a sentence is reworded:
 
 ```ts
-vi.mock('$lib/i18n/i18n.js', () => ({
+vi.mock('$lib/i18n/create-i18n.js', () => ({
   createI18n: () => ({
     subscribe: (run: (v: { t: (k: string) => string }) => void) => {
       run({ t: (k: string) => k });
@@ -135,7 +135,7 @@ Coverage is reported per MR at an 80% threshold — see [docs/development.md](..
 ### Using Translations
 ```svelte
 <script>
-import { createI18n } from '$lib/i18n/i18n.js';
+import { createI18n } from '$lib/i18n/create-i18n.js';
 const i18n = createI18n();
 </script>
 

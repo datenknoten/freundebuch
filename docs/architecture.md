@@ -128,14 +128,15 @@ The MCP server speaks the [Model Context Protocol](https://modelcontextprotocol.
 
 ## Deployment
 
-Multi-container Docker setup with multi-arch builds (amd64 + arm64). Images published to the GitLab container registry. Automated via semantic-release on merge to `main` (GitLab CI).
+One multi-arch image (amd64 + arm64) in the GitLab container registry, plus a separate PostgreSQL container; see [decisions/0008](./decisions/0008-one-image-from-the-house-components.md). Automated via semantic-release on merge to `main` (GitLab CI).
 
-**Services:**
+**Processes in the image, under supervisord:**
+- nginx (serves the built frontend and proxies to the other processes)
 - Backend (Node.js)
-- Frontend (static build served by nginx)
-- SabreDAV (PHP-FPM)
 - MCP server (Node.js)
-- Nginx (reverse proxy)
+- SabreDAV (PHP-FPM)
+
+**Separate container:**
 - PostgreSQL with PostGIS
 
 Nginx also exposes the OAuth discovery metadata at the origin root, since MCP clients probe `/.well-known/*` there. Set `BETTER_AUTH_URL` to the deployment's public HTTPS origin — backend and MCP server must agree on it, or OAuth discovery breaks.

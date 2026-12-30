@@ -56,7 +56,7 @@ aube pgtyped                  # Generate types from SQL
 # Development
 aube dev                      # Run all dev servers
 aube check                    # Lint + format
-aube test                     # Run all tests
+aube test                     # Run the unit tests across workspaces
 
 # Docker
 mise run docker:up            # Start database

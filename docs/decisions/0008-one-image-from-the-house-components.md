@@ -28,7 +28,8 @@ held every process, the maintainer deploys one instance (ADR 0004), and local
 jobs for six images would keep exactly the YAML that the components replace.
 
 * `registry.gitlab.com/datenknoten/freundebuch:<version>` and `:latest` are the
-  only published tags.
+  only release tags. `:main` is the unreleased build of the last `main` commit
+  and the build cache.
 * `docker-compose.prod.yml` runs one `app` service with a read-only root
   filesystem.
 * The OSM import has no published image; compose builds it from the repository.
@@ -37,7 +38,8 @@ jobs for six images would keep exactly the YAML that the components replace.
 
 This supersedes the image part of
 [ADR 0005](./0005-host-repository-and-ci-on-gitlab.md): image names, series
-tags, cosign signatures, SBOMs and the tag pipeline.
+tags, cosign signatures, SBOMs and the tag pipeline, and the frontend tarball
+of the GitLab release.
 
 ### Consequences
 

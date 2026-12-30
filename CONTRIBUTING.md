@@ -94,7 +94,7 @@ Keep branch names descriptive and short. Prefix with the commit type (`feat/`, `
 ```bash
 aube check          # Biome lint + format
 aube type-check     # TypeScript
-aube test           # All tests
+aube test           # Unit tests; CI also runs test:integration and test:php
 ```
 
 ### 4. Open a Merge Request
@@ -234,7 +234,7 @@ aube pgtyped
 ```bash
 aube test               # Unit tests of every workspace (frontend with coverage)
 aube test:unit          # Unit tests only (Vitest)
-aube test:integration   # Integration tests only (Vitest + testcontainers)
+aube test:integration   # All backend and MCP tests, integration included (needs Docker)
 aube test:e2e           # End-to-end tests (Playwright)
 aube test:php           # PHP tests (PHPUnit)
 ```

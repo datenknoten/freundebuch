@@ -74,7 +74,7 @@ RUN apt-get update && \
     # Ensure PHP-FPM directory exists
     mkdir -p /run/php
 
-# mise provides node + aube (see header for why it is not the mise base image).
+# mise provides node + aube at the versions of mise.toml.
 COPY --from=mise /usr/local/bin/mise /usr/local/bin/mise
 
 # ============================================
@@ -194,11 +194,10 @@ WORKDIR /app
 COPY docker/php-fpm-pool.conf /etc/php/8.4/fpm/pool.d/zz-logging.conf
 
 # The pool config sends worker errors to stderr, but FPM's own master log is
-# set in the [global] section and defaults to /var/log/php8.4-fpm.log. /var/log
-# is root-owned 0755 and supervisord runs php-fpm as www-data, so FPM could not
-# create the file and died at startup with "failed to open error_log" before
-# serving a single DAV request. Point it at stderr too, which is where
-# supervisord already forwards this program's output.
+# set in the [global] section and defaults to /var/log/php8.4-fpm.log. The root
+# filesystem of docker-compose.prod.yml is read-only, so FPM would die at
+# startup with "failed to open error_log". Point it at stderr too, which is
+# where supervisord forwards this program's output.
 RUN sed -i 's#^error_log = .*#error_log = /proc/self/fd/2#' /etc/php/8.4/fpm/php-fpm.conf
 
 # Copy workspace configuration for production dependencies
@@ -216,9 +215,9 @@ COPY packages/shared/package.json ./packages/shared/
 #
 # --disable-global-virtual-store is required, not an optimisation: by default
 # aube symlinks node_modules into the shared store under ~/.cache/aube, i.e.
-# /root/.cache here, and /root is 0700. supervisord runs backend, mcp-server
-# and php-fpm as `node`, which therefore cannot traverse into the store and
-# every import fails with ERR_MODULE_NOT_FOUND at startup. The flag
+# /root/.cache here, and /root is 0700. supervisord runs backend and mcp-server
+# as `node`, which therefore cannot traverse into the store and every import
+# fails with ERR_MODULE_NOT_FOUND at startup. The flag
 # materialises the packages inside /app/node_modules/.aube instead, which the
 # chown below hands to `node` along with the rest of /app.
 RUN mise install node github:aubepkg/aube
