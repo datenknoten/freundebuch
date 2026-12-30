@@ -15,7 +15,7 @@ let { variant, title, children }: Props = $props();
 const variantClasses = {
   error: 'bg-red-50 border-red-200 border-l-red-500 text-red-800',
   success: 'bg-green-50 border-green-200 border-l-green-500 text-green-800',
-  warning: 'bg-yellow-50 border-yellow-200 border-l-yellow-500 text-yellow-800',
+  warning: 'bg-amber-50 border-amber-200 border-l-amber-600 text-amber-800',
   info: 'bg-blue-50 border-blue-200 border-l-blue-500 text-blue-800',
 };
 </script>

@@ -73,7 +73,7 @@ function getDateColor(dateStr: string) {
   if (diffDays < 30) {
     return 'text-green-600 bg-green-50 border-green-200';
   } else if (diffDays < 90) {
-    return 'text-yellow-600 bg-yellow-50 border-yellow-200';
+    return 'text-amber-700 bg-amber-50 border-amber-200';
   } else if (diffDays < 180) {
     return 'text-orange-600 bg-orange-50 border-orange-200';
   } else {

@@ -99,7 +99,7 @@ const claudeDesktopConfig = $derived(
         </p>
         <a
           href="/profile/app-passwords"
-          class="underline hover:text-yellow-900 mt-1 inline-block"
+          class="underline hover:text-amber-900 mt-1 inline-block"
         >
           {$i18n.t('profile.mcp.manageAppPasswords')}
         </a>

@@ -42,7 +42,7 @@ describe('AlertBanner', () => {
       });
 
       const status = screen.getByRole('status');
-      expect(status.className).toContain('border-l-yellow-500');
+      expect(status.className).toContain('border-l-amber-600');
       const title = status.querySelector('p');
       expect(title?.textContent).toBe('App password required');
       expect(title?.className).toContain('font-semibold');
