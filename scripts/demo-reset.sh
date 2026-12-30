@@ -17,7 +17,7 @@ SERVICES=("app")
 cd "${COMPOSE_DIR}"
 
 echo "[INFO] Wiping demo stack including volumes..."
-docker compose -f "${COMPOSE_FILE}" down --volumes
+docker compose -f "${COMPOSE_FILE}" down --volumes --remove-orphans
 
 echo "[INFO] Running database migrations..."
 # `compose run` starts the postgres dependency and waits for it to be healthy.
