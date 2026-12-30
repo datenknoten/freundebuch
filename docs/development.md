@@ -58,11 +58,11 @@ aube dev                    # Run all workspace dev scripts concurrently
 aube build                  # Build all workspaces
 
 # Testing
-aube test                   # Run all tests across workspaces
+aube test                   # Run the unit tests across workspaces
 aube test:unit              # Run unit tests (Vitest)
 aube test:integration       # Run integration tests (Vitest)
 aube test:e2e               # Run E2E tests (Playwright)
-aube --filter @freundebuch/frontend run test:coverage   # Unit tests with coverage
+aube --filter @freundebuch/backend run test:integration # All backend tests with coverage
 
 # Code Quality
 aube check                  # Run Biome check (lint + format, auto-fixes)

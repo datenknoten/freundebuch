@@ -8,11 +8,11 @@
   "scripts": {
     "dev": "aube --parallel --stream run dev",
     "build": "aube --filter @freundebuch/shared run build && aube --filter '!@freundebuch/shared' --recursive run build",
-    "test": "aube --filter @freundebuch/shared run build && aube --recursive run test && aube run test:php",
+    "test": "aube --filter @freundebuch/shared run build && aube --recursive run test",
     "test:php": "cd apps/sabredav && ./vendor/bin/phpunit",
     "test:php:unit": "cd apps/sabredav && ./vendor/bin/phpunit --testsuite Unit",
     "test:unit": "aube --recursive run test:unit",
-    "test:integration": "aube --recursive run test:integration",
+    "test:integration": "aube run --recursive --if-present test:integration",
     "test:e2e": "aube --recursive run test:e2e",
     "test:watch": "aube --parallel --recursive run test:watch",
     "lint": "biome lint .",

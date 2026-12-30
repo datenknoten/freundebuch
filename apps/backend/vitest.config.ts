@@ -33,7 +33,7 @@ export default defineConfig({
     silent: 'passed-only',
     exclude: ['node_modules', 'dist', '.git', '.cache'],
     coverage: {
-      // Requires @vitest/coverage-v8 (installed on first `aube test:coverage`).
+      // Requires @vitest/coverage-v8 (a pinned devDependency).
       provider: 'v8',
       // `clover` feeds the PR coverage report (danger-plugin-coverage); the
       // others are for local inspection.

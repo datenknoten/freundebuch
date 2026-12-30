@@ -231,7 +231,7 @@ aube pgtyped
 ### Testing
 
 ```bash
-aube test               # Everything (unit + integration + PHP)
+aube test               # Unit tests of every workspace (frontend with coverage)
 aube test:unit          # Unit tests only (Vitest)
 aube test:integration   # Integration tests only (Vitest + testcontainers)
 aube test:e2e           # End-to-end tests (Playwright)

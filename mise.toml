@@ -103,4 +103,4 @@ description = "Run the same checks CI runs (lint, types, tests, build)"
 # `aube run check:ci`, not `check`: `check` is `biome check --write`, which
 # fixes and exits 0, so it can never fail this task. And `aube run` is
 # explicit because bare `aube check` is aube's dependency-tree verifier.
-run = "aube run check:ci && aube type-check && aube test && aube build"
+run = "aube run check:ci && aube type-check && aube test && aube test:integration && aube test:php && aube build"
