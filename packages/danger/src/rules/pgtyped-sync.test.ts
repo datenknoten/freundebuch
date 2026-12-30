@@ -5,6 +5,7 @@ import { pgtypedSync } from './pgtyped-sync';
 vi.mock('node:fs', () => ({ existsSync: vi.fn() }));
 
 const fail = vi.fn();
+const warn = vi.fn();
 const SQL = 'apps/backend/src/models/queries/friends.sql';
 const QUERIES = 'apps/backend/src/models/queries/friends.queries.ts';
 
@@ -19,6 +20,7 @@ describe('pgtypedSync', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubGlobal('fail', fail);
+    vi.stubGlobal('warn', warn);
   });
 
   afterEach(() => {
@@ -26,18 +28,20 @@ describe('pgtypedSync', () => {
     vi.restoreAllMocks();
   });
 
-  it('fails a changed .sql without its generated file', () => {
+  it('warns about a changed .sql without its generated file, which may be right', () => {
     runWith([SQL]);
 
-    expect(fail).toHaveBeenCalledWith(
-      '`friends.sql` changed but `friends.queries.ts` did not; run `aube pgtyped` against a migrated database and commit the output.',
+    expect(warn).toHaveBeenCalledWith(
+      '`friends.sql` changed but `friends.queries.ts` did not; run `aube pgtyped` against a migrated database and commit the output. No new output? Then ignore this.',
     );
+    expect(fail).not.toHaveBeenCalled();
   });
 
   it('passes when both change', () => {
     runWith([SQL, QUERIES]);
 
     expect(fail).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
   });
 
   it('fails a deleted .sql whose generated file stays', () => {
