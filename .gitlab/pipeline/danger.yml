@@ -1,0 +1,24 @@
+# The danger review of a merge request: commit rules, file names, pins, the CLA
+# and the coverage comment. Included by /.gitlab-ci.yml.
+
+danger:
+  # The review stage follows the gate, whose artifacts hold the clover reports.
+  stage: review
+  # Token-holding job: never restore a cache that another pipeline wrote.
+  cache: []
+  rules:
+    # Only pipelines in this project: a fork MR pipeline that runs in the fork has no
+    # project CI variables (no DANGER_GITLAB_API_TOKEN), and the fork controls its CI
+    # config, so its CLA check would prove nothing. For a fork MR a maintainer runs the
+    # pipeline in the parent project (the "Run pipeline" button on the MR) before merging.
+    # That pipeline runs the CI config and the Danger rules from the fork's branch with this
+    # project's variables, so review changes to .gitlab-ci.yml, .gitlab/pipeline/,
+    # dangerfile.ts, packages/danger/ and cla/signatures.yml before you start it.
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_PROJECT_PATH == "datenknoten/freundebuch"
+  variables:
+    # Danger diffs against the target branch.
+    GIT_DEPTH: "0"
+  before_script:
+    - !reference [.toolchain, before_script]
+  script:
+    - npx danger ci

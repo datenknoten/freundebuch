@@ -1,0 +1,41 @@
+# The database checks: the drift of the generated queries and the round trip
+# of every migration. Both need a plain Postgres service, which the gate does
+# not have. Included by /.gitlab-ci.yml.
+
+# Plain Postgres for the jobs that run the migrations directly (no
+# Testcontainers). The runner waits for the TCP port of the service before the
+# job starts, and the toolchain installs before anything touches the database.
+.postgres:
+  services:
+    # The publisher has no tag with a PostgreSQL minor version, so the digest
+    # pins it.
+    - name: imresamu/postgis:18-3.6.1-trixie@sha256:b5766ee720aca09c61b9a868abefbf273348a4b90ad4cf146b4f8c9ac85d48e4
+      alias: postgres
+  variables:
+    POSTGRES_USER: test
+    POSTGRES_PASSWORD: test
+    POSTGRES_DB: test
+    DATABASE_URL: postgresql://test:test@postgres:5432/test
+
+# The committed .queries.ts files must match the schema the migrations produce.
+pgtyped-drift:
+  extends: .postgres
+  stage: gate
+  before_script:
+    - !reference [.toolchain, before_script]
+  script:
+    - aube --filter @freundebuch/backend run migrate
+    - aube --filter @freundebuch/backend run pgtyped
+    - git diff --exit-code -- apps/backend/src/models/queries
+
+# Every migration must survive a full down/up round trip.
+migrations:
+  extends: .postgres
+  stage: gate
+  before_script:
+    - !reference [.toolchain, before_script]
+  script:
+    - aube --filter @freundebuch/backend run migrate
+    - count=$(ls database/migrations/*.ts | wc -l)
+    - aube --filter @freundebuch/backend run migrate:down "$count"
+    - aube --filter @freundebuch/backend run migrate

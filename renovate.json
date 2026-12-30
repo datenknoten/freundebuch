@@ -34,10 +34,16 @@
   },
   "packageRules": [
     {
-      "description": "One MR for everything without a major bump: an MR pipeline here runs the whole test suite plus docker-smoke, so a fan-out of MRs is paid per service",
+      "description": "One MR for everything without a major bump: an MR pipeline here runs the whole test suite plus docker-smoke, so a fan-out of MRs is paid per MR",
       "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
       "groupName": "all non-major dependencies",
       "groupSlug": "all-minor-patch"
+    },
+    {
+      "description": "The house packages and components of datenknoten/conventions share one version; update them together",
+      "matchPackageNames": ["@datenknoten/**", "datenknoten/conventions"],
+      "groupName": "datenknoten conventions",
+      "groupSlug": "datenknoten-conventions"
     },
     {
       "description": "Pin Docker base images by digest, so a re-pushed tag cannot change what CI builds",

@@ -106,20 +106,21 @@ aube test           # All tests
 
 ### 5. CI Checks
 
-Every merge request runs these GitLab CI jobs automatically:
+The pipeline includes the CI components of
+[datenknoten/conventions](https://gitlab.com/datenknoten/conventions) and adds
+the files under `.gitlab/pipeline/`. Every merge request runs:
 
 | Job | What It Verifies |
 |-----|------------------|
-| `checks` | Biome, TypeScript, build, and all JS tests with coverage |
+| `gate` | commitlint, Biome, hadolint, TypeScript, `aube audit`, unit and integration tests with coverage |
 | `php` | PHPUnit suite for `apps/sabredav` |
 | `pgtyped-drift` | Committed `*.queries.ts` still match the migrated schema |
 | `migrations` | Every migration survives a down/up round trip |
-| `composer-audit` | PHP advisories (report-only) |
-| `dependency-audit` | Lockfile advisories via osv-scanner (report-only); [`osv-scanner.toml`](osv-scanner.toml) lists the ignored advisories with a reason and an expiry date |
+| `composer-audit` | PHP advisories |
 | `danger` | Coverage tables, commit conventions, file naming, CLA signatures (MR only) |
-| `docker-smoke` | Production images build and start (MR only) |
+| `docker-smoke` | The production image builds and starts with `docker-compose.prod.yml` (MR only) |
 
-All blocking checks must pass before merging.
+All jobs must pass before merging.
 
 ### 6. Review & Merge
 

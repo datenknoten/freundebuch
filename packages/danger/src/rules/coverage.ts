@@ -3,7 +3,7 @@ import reportCoverage from 'danger-plugin-coverage';
 /**
  * Danger runs from the repo root and clover stores absolute file paths, so the plugin's
  * `path.relative(cwd, ...)` matching lines up with Danger's repo-relative changed-file list.
- * The `checks` job hands both reports to `danger` as artifacts, so a missing report means that
+ * The `gate` job hands both reports to `danger` as artifacts, so a missing report means that
  * job failed or was skipped — worth a warning rather than silence.
  */
 const CLOVER_REPORTS = [

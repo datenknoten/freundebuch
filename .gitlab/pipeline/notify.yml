@@ -1,0 +1,20 @@
+# The chat notification when a pipeline on the default branch fails. Included
+# by /.gitlab-ci.yml.
+
+# Only runs when a webhook is configured: without $DEPLOYMENT_NOTIFICATION the
+# post below goes to an empty URL and fails, adding a second red job to every
+# red pipeline.
+notify-failure:
+  stage: notify
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $DEPLOYMENT_NOTIFICATION
+      when: on_failure
+  image: alpine:3.22.6@sha256:5291449c3df73caf6ed85e649dec1b9e818b39a5d8c871e97afc13e9cd5e8fa8
+  # The job needs no Node, so it reads no cache.
+  cache: []
+  script:
+    # busybox wget posts without an unpinned package install.
+    - |
+      wget -qO- --header 'Content-Type: application/json' \
+        --post-data "{\"text\": \"❌ **Release pipeline failed**\n\n**Repository:** ${CI_PROJECT_PATH}\n**Pipeline:** ${CI_PIPELINE_URL}\"}" \
+        "$DEPLOYMENT_NOTIFICATION"

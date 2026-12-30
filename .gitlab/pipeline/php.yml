@@ -1,0 +1,43 @@
+# The checks of apps/sabredav: its phpunit suites and the audit of its
+# composer.lock. Both need PHP, which the gate image does not have. Included
+# by /.gitlab-ci.yml.
+
+# The Integration suite does not self-skip: IntegrationTestCase::skipOrFail turns
+# a missing database into a failure when CI=true, deliberately, because a silent
+# skip would leave the PHP SQL unguarded against schema drift. So it needs a real
+# Postgres — and its runMigrations() shells out to tsx from apps/backend, so it
+# needs the node toolchain too. Hence the toolchain image with PHP on top rather
+# than a php image.
+php:
+  stage: gate
+  services:
+    # Pinned by digest for the same reason as in database.yml.
+    - name: imresamu/postgis:18-3.6.1-trixie@sha256:b5766ee720aca09c61b9a868abefbf273348a4b90ad4cf146b4f8c9ac85d48e4
+      alias: postgres
+  variables:
+    POSTGRES_USER: test
+    POSTGRES_PASSWORD: test
+    # Not "test": the JS suites drop and recreate a database of that exact name
+    # as their clone template, which would delete what this suite migrates into.
+    POSTGRES_DB: sabredav
+    TEST_DATABASE_URL: postgresql://test:test@postgres:5432/sabredav
+  before_script:
+    # The toolchain base (Debian trixie) ships PHP 8.4 in its archive.
+    # apps/sabredav/vendor is committed, so composer never runs here; these are
+    # the extensions phpunit and the suite need. The versions are the trixie
+    # candidates; a Debian point release removes them from the archive, and the
+    # job then fails here until the pins move.
+    - apt-get update
+    - apt-get install -y --no-install-recommends php8.4-cli=8.4.29-1~deb13u1 php8.4-pgsql=8.4.29-1~deb13u1 php8.4-curl=8.4.29-1~deb13u1 php8.4-mbstring=8.4.29-1~deb13u1 php8.4-xml=8.4.29-1~deb13u1
+    - !reference [.toolchain, before_script]
+  script:
+    - cd apps/sabredav
+    - ./vendor/bin/phpunit
+
+composer-audit:
+  stage: gate
+  image: composer:2.10.3@sha256:2cf275428757e5435a667bfc0d038b14520ca02be2b1b70d44a05c8c19e2de48
+  # The composer image needs no Node, so it reads no cache.
+  cache: []
+  script:
+    - cd apps/sabredav && composer audit --no-interaction

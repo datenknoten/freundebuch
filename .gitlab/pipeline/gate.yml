@@ -1,0 +1,21 @@
+# The project settings of the gate and container jobs of the conventions
+# components: the coverage artifacts and the runner size. Included by
+# /.gitlab-ci.yml.
+
+gate:
+  # The integration suites start PostGIS containers and hash passwords; the
+  # small default runner takes several times as long.
+  tags: [saas-linux-medium-amd64]
+  timeout: 1h
+  artifacts:
+    # The danger job of the review stage reads both clover reports for its
+    # coverage comment.
+    paths:
+      - apps/frontend/coverage/clover.xml
+      - apps/backend/coverage/clover.xml
+    expire_in: 1 week
+
+container:
+  # The arm64 half of the image builds under QEMU and compiles native modules.
+  tags: [saas-linux-medium-amd64]
+  timeout: 2h

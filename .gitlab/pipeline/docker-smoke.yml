@@ -1,0 +1,32 @@
+# The smoke test of the production image on merge requests. The container job
+# of the components builds the image only on the default branch; this job
+# starts it earlier with docker-compose.prod.yml, read-only root included.
+# Included by /.gitlab-ci.yml.
+
+docker-smoke:
+  extends: .docker
+  stage: gate
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  # The image build compiles every workspace and the native modules; the
+  # small default runner takes several times as long.
+  tags: [saas-linux-medium-amd64]
+  variables:
+    # The values docker-compose.prod.yml requires; VERSION selects the image
+    # that the script builds.
+    VERSION: ci
+    PUBLIC_HOST: localhost
+    WEBAUTHN_RP_ID: localhost
+    POSTGRES_PASSWORD: ci
+    BETTER_AUTH_SECRET: smoke-$CI_PIPELINE_ID-$CI_COMMIT_SHA
+  script:
+    # The previous main image is the layer cache, as in the container job.
+    - docker build --target production --build-arg VERSION=ci --tag registry.gitlab.com/datenknoten/freundebuch:ci --cache-from "$CI_REGISTRY_IMAGE:main" .
+    # --wait succeeds only when the healthcheck reaches /health/ready.
+    - docker compose -f docker-compose.prod.yml up -d --wait app
+    - test "$(docker compose -f docker-compose.prod.yml exec -T app curl -s -o /dev/null -w '%{http_code}' http://localhost/health/ready)" = 200
+    - test "$(docker compose -f docker-compose.prod.yml exec -T app curl -s -o /dev/null -w '%{http_code}' http://localhost/mcp)" = 401
+    - test "$(docker compose -f docker-compose.prod.yml exec -T app curl -s -o /dev/null -w '%{http_code}' http://localhost/carddav/)" = 401
+  after_script:
+    - docker compose -f docker-compose.prod.yml logs
+    - docker compose -f docker-compose.prod.yml down -v
