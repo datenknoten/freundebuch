@@ -4,7 +4,6 @@ import {
   type CircleReorderInputSchema,
   CircleResponseSchema,
   CircleSummaryResponseSchema,
-  MessageResponseSchema,
   type SetFriendCirclesInputSchema,
   SuccessResponseSchema,
 } from '$shared';
@@ -119,7 +118,7 @@ export class CirclesApi {
 
   public async removeFriendFromCircle(friendId: string, circleId: string) {
     await this.client.request(
-      MessageResponseSchema,
+      SuccessResponseSchema,
       `/api/friends/${friendId}/circles/${circleId}`,
       { method: 'DELETE' },
     );

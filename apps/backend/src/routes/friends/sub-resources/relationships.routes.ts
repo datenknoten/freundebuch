@@ -4,6 +4,7 @@ import {
   RelationshipCreateInputSchema,
   type RelationshipUpdateInput,
   RelationshipUpdateInputSchema,
+  type SuccessResponse,
 } from '@freundebuch/shared/index.js';
 import { Hono } from 'hono';
 import { getAuthUser } from '../../../middleware/get-auth-user.js';
@@ -84,7 +85,7 @@ export function createRelationshipsRoutes(options: RelationshipsRoutesOptions) {
 
     await options.friendsService.deleteRelationship(user.userId, friendId, relationshipId);
 
-    return c.json({ message: 'Relationship deleted successfully' });
+    return c.json({ success: true } satisfies SuccessResponse);
   });
 
   return app;

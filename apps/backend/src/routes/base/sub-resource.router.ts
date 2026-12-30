@@ -1,3 +1,4 @@
+import type { SuccessResponse } from '@freundebuch/shared/index.js';
 import type { Type } from 'arktype';
 import { type Context, Hono } from 'hono';
 import { getAuthUser } from '../../middleware/get-auth-user.js';
@@ -113,7 +114,7 @@ export function createSubResourceRouter<TSchema extends Type, TData, TOutput>(
 
     await config.service.delete(user.userId, ownerId, resourceId);
 
-    return c.json({ message: `${config.resourceLabel} deleted successfully` });
+    return c.json({ success: true } satisfies SuccessResponse);
   });
 
   return app;

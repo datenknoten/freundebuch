@@ -4,7 +4,6 @@ import {
   type DateType,
   EmailResponseSchema,
   FriendDateResponseSchema,
-  MessageResponseSchema,
   MetInfoResponseSchema,
   PhoneResponseSchema,
   type ProfessionalHistoryInputSchema,
@@ -16,6 +15,7 @@ import {
   type SocialPlatform,
   type SocialProfileInputSchema,
   SocialProfileResponseSchema,
+  SuccessResponseSchema,
   UrlResponseSchema,
 } from '$shared';
 import { type AddressData, mapAddressInput } from './address-data.js';
@@ -130,7 +130,7 @@ export class FriendDetailsApi {
   }
 
   public async deletePhone(friendId: string, phoneId: string) {
-    await this.client.request(MessageResponseSchema, `/api/friends/${friendId}/phones/${phoneId}`, {
+    await this.client.request(SuccessResponseSchema, `/api/friends/${friendId}/phones/${phoneId}`, {
       method: 'DELETE',
     });
   }
@@ -150,7 +150,7 @@ export class FriendDetailsApi {
   }
 
   public async deleteEmail(friendId: string, emailId: string) {
-    await this.client.request(MessageResponseSchema, `/api/friends/${friendId}/emails/${emailId}`, {
+    await this.client.request(SuccessResponseSchema, `/api/friends/${friendId}/emails/${emailId}`, {
       method: 'DELETE',
     });
   }
@@ -172,7 +172,7 @@ export class FriendDetailsApi {
 
   public async deleteAddress(friendId: string, addressId: string) {
     await this.client.request(
-      MessageResponseSchema,
+      SuccessResponseSchema,
       `/api/friends/${friendId}/addresses/${addressId}`,
       { method: 'DELETE' },
     );
@@ -193,7 +193,7 @@ export class FriendDetailsApi {
   }
 
   public async deleteUrl(friendId: string, urlId: string) {
-    await this.client.request(MessageResponseSchema, `/api/friends/${friendId}/urls/${urlId}`, {
+    await this.client.request(SuccessResponseSchema, `/api/friends/${friendId}/urls/${urlId}`, {
       method: 'DELETE',
     });
   }
@@ -214,7 +214,7 @@ export class FriendDetailsApi {
   }
 
   public async deleteDate(friendId: string, dateId: string) {
-    await this.client.request(MessageResponseSchema, `/api/friends/${friendId}/dates/${dateId}`, {
+    await this.client.request(SuccessResponseSchema, `/api/friends/${friendId}/dates/${dateId}`, {
       method: 'DELETE',
     });
   }
@@ -228,7 +228,7 @@ export class FriendDetailsApi {
   }
 
   public async deleteMetInfo(friendId: string) {
-    await this.client.request(MessageResponseSchema, `/api/friends/${friendId}/met-info`, {
+    await this.client.request(SuccessResponseSchema, `/api/friends/${friendId}/met-info`, {
       method: 'DELETE',
     });
   }
@@ -251,7 +251,7 @@ export class FriendDetailsApi {
 
   public async deleteSocialProfile(friendId: string, profileId: string) {
     await this.client.request(
-      MessageResponseSchema,
+      SuccessResponseSchema,
       `/api/friends/${friendId}/social-profiles/${profileId}`,
       { method: 'DELETE' },
     );
@@ -279,7 +279,7 @@ export class FriendDetailsApi {
 
   public async deleteProfessionalHistory(friendId: string, historyId: string) {
     await this.client.request(
-      MessageResponseSchema,
+      SuccessResponseSchema,
       `/api/friends/${friendId}/professional-history/${historyId}`,
       { method: 'DELETE' },
     );
@@ -307,7 +307,7 @@ export class FriendDetailsApi {
 
   public async deleteRelationship(friendId: string, relationshipId: string) {
     await this.client.request(
-      MessageResponseSchema,
+      SuccessResponseSchema,
       `/api/friends/${friendId}/relationships/${relationshipId}`,
       { method: 'DELETE' },
     );

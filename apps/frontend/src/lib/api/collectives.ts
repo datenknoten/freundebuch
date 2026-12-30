@@ -5,7 +5,6 @@ import {
   CollectiveResponseSchema,
   CollectiveTypeListResponseSchema,
   type CollectiveUpdateInputSchema,
-  MessageResponseSchema,
   SuccessResponseSchema,
 } from '$shared';
 import type { ApiClient } from './api-client.js';
@@ -109,17 +108,21 @@ export class CollectivesApi {
 
   public async addCollectiveToCircle(collectiveId: string, circleId: string) {
     await this.client.request(
-      MessageResponseSchema,
+      SuccessResponseSchema,
       `/api/collectives/${collectiveId}/circles/${circleId}`,
-      { method: 'POST' },
+      {
+        method: 'POST',
+      },
     );
   }
 
   public async removeCollectiveFromCircle(collectiveId: string, circleId: string) {
     await this.client.request(
-      MessageResponseSchema,
+      SuccessResponseSchema,
       `/api/collectives/${collectiveId}/circles/${circleId}`,
-      { method: 'DELETE' },
+      {
+        method: 'DELETE',
+      },
     );
   }
 }

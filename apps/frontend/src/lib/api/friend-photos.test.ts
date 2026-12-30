@@ -53,7 +53,7 @@ describe('FriendPhotosApi', () => {
 
   describe('deletePhoto', () => {
     it('resolves once the backend confirms the deletion', async () => {
-      fetchMock.mockResolvedValueOnce(jsonResponse({ message: 'Photo deleted successfully' }));
+      fetchMock.mockResolvedValueOnce(jsonResponse({ success: true }));
 
       await expect(createFriendPhotosApi().deletePhoto('f-1')).resolves.toBeUndefined();
     });

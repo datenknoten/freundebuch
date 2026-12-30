@@ -1,7 +1,7 @@
 import {
   type FriendNoteInputSchema,
   FriendNoteResponseSchema,
-  MessageResponseSchema,
+  SuccessResponseSchema,
 } from '$shared';
 import type { ApiClient } from './api-client.js';
 
@@ -59,7 +59,7 @@ export class FriendNotesApi {
   }
 
   public async deleteNote(friendId: string, noteId: string) {
-    await this.client.request(MessageResponseSchema, `/api/friends/${friendId}/notes/${noteId}`, {
+    await this.client.request(SuccessResponseSchema, `/api/friends/${friendId}/notes/${noteId}`, {
       method: 'DELETE',
     });
   }

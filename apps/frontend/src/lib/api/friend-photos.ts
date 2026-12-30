@@ -1,4 +1,4 @@
-import { MessageResponseSchema, PhotoUploadResponseSchema } from '$shared';
+import { PhotoUploadResponseSchema, SuccessResponseSchema } from '$shared';
 import type { ApiClient } from './api-client.js';
 
 export interface FriendPhotosApiOptions {
@@ -22,7 +22,7 @@ export class FriendPhotosApi {
   }
 
   public async deletePhoto(friendId: string) {
-    await this.client.request(MessageResponseSchema, `/api/friends/${friendId}/photo`, {
+    await this.client.request(SuccessResponseSchema, `/api/friends/${friendId}/photo`, {
       method: 'DELETE',
     });
   }

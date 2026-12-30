@@ -6,8 +6,8 @@ import {
   FriendResponseSchema,
   type FriendSortBy,
   type FriendUpdateInputSchema,
-  MessageResponseSchema,
   RelationshipTypesGroupedResponseSchema,
+  SuccessResponseSchema,
 } from '$shared';
 import type { ApiClient } from './api-client.js';
 import { type FriendCreateData, mapFriendCreateInput } from './friend-create-data.js';
@@ -107,7 +107,7 @@ export class FriendsApi {
 
   /** Soft-deletes the friend. */
   public async deleteFriend(friendId: string) {
-    await this.client.request(MessageResponseSchema, `/api/friends/${friendId}`, {
+    await this.client.request(SuccessResponseSchema, `/api/friends/${friendId}`, {
       method: 'DELETE',
     });
   }

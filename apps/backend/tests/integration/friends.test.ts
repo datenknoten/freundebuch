@@ -19,7 +19,7 @@ import {
   setupFriendsTestSuite,
 } from './friends.helpers.js';
 
-const MessageResponseSchema = type({ message: 'string' });
+const SuccessResponseSchema = type({ success: 'boolean' });
 
 function aPhoneInput(index: number) {
   return { phone_number: `+1212555${String(1000 + index).padStart(4, '0')}`, phone_type: 'mobile' };
@@ -518,10 +518,10 @@ describe('Friends API', () => {
       });
 
       const response = await app.fetch(request);
-      const body = parseWith(MessageResponseSchema, await response.json());
+      const body = parseWith(SuccessResponseSchema, await response.json());
 
       expect(response.status).toBe(200);
-      expect(body.message).toBe('Friend deleted successfully');
+      expect(body.success).toBe(true);
 
       const friend = await getTestFriend(pool, friendId);
       expect(friend?.deletedAt).not.toBeNull();
@@ -1190,10 +1190,10 @@ describe('Friends API', () => {
       });
 
       const response = await app.fetch(request);
-      const body = parseWith(MessageResponseSchema, await response.json());
+      const body = parseWith(SuccessResponseSchema, await response.json());
 
       expect(response.status).toBe(200);
-      expect(body.message).toBe('Photo deleted successfully');
+      expect(body.success).toBe(true);
     });
 
     it('rejects an unauthenticated delete with 401', async () => {

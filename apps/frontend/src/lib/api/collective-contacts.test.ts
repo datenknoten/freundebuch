@@ -91,7 +91,7 @@ describe('CollectiveContactsApi', () => {
 
   describe('deleteEmail', () => {
     it('resolves once the backend confirms the deletion', async () => {
-      fetchMock.mockResolvedValueOnce(jsonResponse({ message: 'Email deleted successfully' }));
+      fetchMock.mockResolvedValueOnce(jsonResponse({ success: true }));
 
       await expect(
         createCollectiveContactsApi().deleteEmail('c-1', 'e-1'),
@@ -99,7 +99,7 @@ describe('CollectiveContactsApi', () => {
     });
 
     it('throws ValidationError when the confirmation is malformed', async () => {
-      fetchMock.mockResolvedValueOnce(jsonResponse({ success: true }));
+      fetchMock.mockResolvedValueOnce(jsonResponse({ message: 'Email deleted' }));
 
       await expect(createCollectiveContactsApi().deleteEmail('c-1', 'e-1')).rejects.toBeInstanceOf(
         ValidationError,

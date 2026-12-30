@@ -121,7 +121,7 @@ describe('FriendsApi', () => {
 
   describe('deleteFriend', () => {
     it('resolves once the backend confirms the deletion', async () => {
-      fetchMock.mockResolvedValueOnce(jsonResponse({ message: 'Friend deleted successfully' }));
+      fetchMock.mockResolvedValueOnce(jsonResponse({ success: true }));
 
       await expect(createFriendsApi().deleteFriend('f-1')).resolves.toBeUndefined();
     });

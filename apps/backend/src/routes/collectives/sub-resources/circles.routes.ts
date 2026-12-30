@@ -1,3 +1,4 @@
+import type { SuccessResponse } from '@freundebuch/shared/index.js';
 import { Hono } from 'hono';
 import { getAuthUser } from '../../../middleware/get-auth-user.js';
 import type { CollectiveCircleService } from '../../../services/collectives/sub-resources/circle.service.js';
@@ -38,7 +39,7 @@ export function createCollectiveCirclesRoutes(options: CollectiveCirclesRoutesOp
 
     await collectiveCircleService.addToCircle(user.userId, collectiveId, circleId);
 
-    return c.json({ message: 'Collective added to circle successfully' }, 201);
+    return c.json({ success: true } satisfies SuccessResponse, 201);
   });
 
   app.delete('/:circleId', async (c) => {
@@ -48,7 +49,7 @@ export function createCollectiveCirclesRoutes(options: CollectiveCirclesRoutesOp
 
     await collectiveCircleService.removeFromCircle(user.userId, collectiveId, circleId);
 
-    return c.json({ message: 'Collective removed from circle successfully' });
+    return c.json({ success: true } satisfies SuccessResponse);
   });
 
   return app;

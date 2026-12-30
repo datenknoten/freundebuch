@@ -1,8 +1,8 @@
 import {
   AddressResponseSchema,
   EmailResponseSchema,
-  MessageResponseSchema,
   PhoneResponseSchema,
+  SuccessResponseSchema,
   UrlResponseSchema,
 } from '$shared';
 import { type AddressData, mapAddressInput } from './address-data.js';
@@ -50,7 +50,7 @@ export class CollectiveContactsApi {
 
   public async deletePhone(collectiveId: string, phoneId: string) {
     await this.client.request(
-      MessageResponseSchema,
+      SuccessResponseSchema,
       `/api/collectives/${collectiveId}/phones/${phoneId}`,
       { method: 'DELETE' },
     );
@@ -79,7 +79,7 @@ export class CollectiveContactsApi {
 
   public async deleteEmail(collectiveId: string, emailId: string) {
     await this.client.request(
-      MessageResponseSchema,
+      SuccessResponseSchema,
       `/api/collectives/${collectiveId}/emails/${emailId}`,
       { method: 'DELETE' },
     );
@@ -112,7 +112,7 @@ export class CollectiveContactsApi {
 
   public async deleteAddress(collectiveId: string, addressId: string) {
     await this.client.request(
-      MessageResponseSchema,
+      SuccessResponseSchema,
       `/api/collectives/${collectiveId}/addresses/${addressId}`,
       { method: 'DELETE' },
     );
@@ -144,7 +144,7 @@ export class CollectiveContactsApi {
 
   public async deleteUrl(collectiveId: string, urlId: string) {
     await this.client.request(
-      MessageResponseSchema,
+      SuccessResponseSchema,
       `/api/collectives/${collectiveId}/urls/${urlId}`,
       { method: 'DELETE' },
     );

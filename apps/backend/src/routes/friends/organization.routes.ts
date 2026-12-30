@@ -5,6 +5,7 @@ import {
   MAX_FILE_SIZE,
   PHOTO_VALIDATION_ERRORS,
   SetFriendCirclesInputSchema,
+  type SuccessResponse,
 } from '@freundebuch/shared/index.js';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -89,7 +90,7 @@ export function createOrganizationRoutes(options: OrganizationRoutesOptions) {
 
     await options.friendsService.updatePhoto(user.userId, friendId, null, null);
 
-    return c.json({ message: 'Photo deleted successfully' });
+    return c.json({ success: true } satisfies SuccessResponse);
   });
 
   //#endregion
@@ -137,7 +138,7 @@ export function createOrganizationRoutes(options: OrganizationRoutesOptions) {
 
     await options.circlesService.removeFriendFromCircle(user.userId, friendId, circleId);
 
-    return c.json({ message: 'Friend removed from circle successfully' });
+    return c.json({ success: true } satisfies SuccessResponse);
   });
 
   //#endregion
@@ -164,7 +165,7 @@ export function createOrganizationRoutes(options: OrganizationRoutesOptions) {
 
     await options.friendsService.archiveFriend(user.userId, friendId, validated.reason);
 
-    return c.json({ message: 'Friend archived successfully' });
+    return c.json({ success: true } satisfies SuccessResponse);
   });
 
   app.post('/:id/unarchive', async (c) => {
@@ -173,7 +174,7 @@ export function createOrganizationRoutes(options: OrganizationRoutesOptions) {
 
     await options.friendsService.unarchiveFriend(user.userId, friendId);
 
-    return c.json({ message: 'Friend unarchived successfully' });
+    return c.json({ success: true } satisfies SuccessResponse);
   });
 
   //#endregion

@@ -1,4 +1,4 @@
-import { MetInfoInputSchema } from '@freundebuch/shared/index.js';
+import { MetInfoInputSchema, type SuccessResponse } from '@freundebuch/shared/index.js';
 import { Hono } from 'hono';
 import { getAuthUser } from '../../../middleware/get-auth-user.js';
 import type { FriendsService } from '../../../services/friends/friends.service.js';
@@ -29,7 +29,7 @@ export function createMetInfoRoutes(options: MetInfoRoutesOptions) {
 
     await options.friendsService.deleteMetInfo(user.userId, friendId);
 
-    return c.json({ message: 'Met info deleted successfully' });
+    return c.json({ success: true } satisfies SuccessResponse);
   });
 
   return app;

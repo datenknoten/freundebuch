@@ -171,7 +171,6 @@ export * from './photo/photo-mime-type.js';
 export * from './photo/photo-upload-metadata.js';
 export * from './photo/photo-upload-response.js';
 export * from './photo/photo-validation-errors.js';
-export * from './responses/message-response.js';
 export * from './responses/success-response.js';
 export * from './sorting/sort-order.js';
 export * from './sorting/sort-query.js';

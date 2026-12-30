@@ -5,6 +5,7 @@ import {
   type FriendUpdateInput,
   FriendUpdateInputSchema,
   parseFriendListQuery,
+  type SuccessResponse,
 } from '@freundebuch/shared/index.js';
 import { type } from 'arktype';
 import { Hono } from 'hono';
@@ -121,7 +122,7 @@ export function createCoreRoutes(options: CoreRoutesOptions) {
 
     await options.friendsService.deleteFriend(user.userId, friendId);
 
-    return c.json({ message: 'Friend deleted successfully' });
+    return c.json({ success: true } satisfies SuccessResponse);
   });
 
   return app;
