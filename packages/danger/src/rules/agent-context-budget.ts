@@ -1,6 +1,5 @@
+import { execFileSync } from 'node:child_process';
 import { statSync } from 'node:fs';
-import { REPO_ROOT } from '../repo/repo-root';
-import { trackedFiles } from '../repo/tracked-files';
 
 /**
  * The measured size of all tracked AGENTS.md files, rounded up to a multiple of 256. It is 0
@@ -10,8 +9,14 @@ export const AGENT_CONTEXT_BUDGET_BYTES = 0;
 
 const AGENT_CONTEXT_FILE = /(^|\/)AGENTS\.md$|^\.omp\/RULES\.md$/;
 
-function sizeOf(path: string) {
-  return statSync(`${REPO_ROOT}${path}`).size;
+/**
+ * Relative to the working directory, like every rule. The helpers in `../repo` use
+ * `import.meta`, and Danger loads the rules as CommonJS.
+ */
+function trackedContextFiles() {
+  return execFileSync('git', ['ls-files', '--', ':(glob)**/AGENTS.md'], { encoding: 'utf-8' })
+    .split('\n')
+    .filter((path) => path !== '');
 }
 
 /**
@@ -24,8 +29,8 @@ export function agentContextBudget() {
     return;
   }
   let bytes = 0;
-  for (const path of trackedFiles(':(glob)**/AGENTS.md')) {
-    bytes += sizeOf(path);
+  for (const path of trackedContextFiles()) {
+    bytes += statSync(path).size;
   }
   if (bytes > AGENT_CONTEXT_BUDGET_BYTES) {
     fail(

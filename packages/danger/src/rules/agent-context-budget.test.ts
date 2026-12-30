@@ -3,15 +3,15 @@ import { AGENT_CONTEXT_BUDGET_BYTES, agentContextBudget } from './agent-context-
 
 const sizes = vi.hoisted(() => new Map<string, number>());
 
-vi.mock('../repo/tracked-files', function mockTrackedFiles() {
-  function trackedFiles() {
-    return [...sizes.keys()];
+vi.mock('node:child_process', function mockChildProcess() {
+  function execFileSync() {
+    return `${[...sizes.keys()].join('\n')}\n`;
   }
-  return { trackedFiles };
+  return { execFileSync };
 });
 vi.mock('node:fs', function mockFs() {
   function statSync(path: string) {
-    return { size: sizes.get(path.slice(path.indexOf('apps/'))) };
+    return { size: sizes.get(path) };
   }
   return { statSync };
 });
