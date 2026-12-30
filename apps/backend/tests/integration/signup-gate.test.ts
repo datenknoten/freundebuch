@@ -37,6 +37,6 @@ describe('sign-up gate with ALLOW_SIGNUP=false', () => {
     const second = await signUpUser('second@example.com');
     expect(second.status).toBe(403);
     expect(parseWith(ErrorResponseSchema, await second.json()).code).toBe('SIGNUP_DISABLED');
-    await expect(getUserByEmail(pool, 'second@example.com')).resolves.toBeNull();
+    await expect(getUserByEmail(pool, 'second@example.com')).resolves.toBeUndefined();
   });
 });

@@ -38,6 +38,8 @@ const LOG_LEVELS: Record<string, true> = {
 };
 const TEST_CALLS: Record<string, true> = { describe: true, it: true, test: true };
 const RUNES: Record<string, true> = { $state: true, $derived: true };
+/** SvelteKit fixes the names of these page options. */
+const PAGE_OPTIONS: Record<string, true> = { ssr: true, csr: true, prerender: true };
 const COMPARISONS = new Set([
   ts.SyntaxKind.EqualsEqualsEqualsToken,
   ts.SyntaxKind.ExclamationEqualsEqualsToken,
@@ -58,7 +60,7 @@ function scriptsOf(path: string, source: string) {
   }
   return [...source.matchAll(SVELTE_SCRIPT)].map(function toScript(match) {
     const code = match[1] ?? '';
-    const start = match.index + match[0].indexOf('>') + 1;
+    const start = match.index + match[0].length - '</script>'.length - code.length;
     return { code, lineOffset: source.slice(0, start).split('\n').length - 1 } satisfies Script;
   });
 }
@@ -264,7 +266,11 @@ function findTodoComments(file: ts.SourceFile) {
 function findInScript(path: string, code: string) {
   const file = ts.createSourceFile(path, code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
   const isTest = path.endsWith('.test.ts');
-  const isHelper = path.includes('/src/lib/test/') === true || /\/\+[^/]*$/.test(path) === true;
+  const isRouteFile = /\/\+[^/]*$/.test(path);
+  const isHelper =
+    isRouteFile === true ||
+    path.includes('/src/lib/test/') === true ||
+    /^(apps|packages)\/[^/]+\/tests\//.test(path) === true;
   const hasUnitRule = isTest === false && isHelper === false && path.endsWith('.svelte') === false;
   const imported = vitestImports(file);
   const exportedNames = new Set<string>();
@@ -279,7 +285,13 @@ function findInScript(path: string, code: string) {
   function visit(node: ts.Node) {
     if (isTest === false) {
       if (ts.isVariableDeclaration(node) === true) {
-        add(findUnnamedBoolean(node));
+        const isPageOption =
+          isRouteFile === true &&
+          ts.isIdentifier(node.name) === true &&
+          PAGE_OPTIONS[node.name.text] === true;
+        if (isPageOption === false) {
+          add(findUnnamedBoolean(node));
+        }
       }
       if (ts.isFunctionDeclaration(node) === true || ts.isMethodDeclaration(node) === true) {
         findings.push(...findNullLookups(node));

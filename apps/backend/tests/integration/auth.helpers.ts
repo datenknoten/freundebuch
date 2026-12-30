@@ -255,7 +255,7 @@ export async function getUserByEmail(pool: pg.Pool, email: string) {
   );
   const [row] = result.rows;
   if (row === undefined) {
-    return null;
+    return undefined;
   }
 
   return { externalId: row.id, email: row.email };

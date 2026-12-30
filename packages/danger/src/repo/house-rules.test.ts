@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { findHouseRuleViolations, type HouseRule } from './house-rules';
@@ -46,6 +46,12 @@ const CASES: Case[] = [
     good: 'const isMatch = a === b;\nconst value = a ?? b;\nconst label = x && y.name;',
   },
   {
+    rule: 'M5',
+    path: 'apps/frontend/src/routes/+layout.ts',
+    bad: 'let open = true;',
+    good: 'export const ssr = false;\nexport const prerender = true;',
+  },
+  {
     rule: 'M15',
     path: 'apps/backend/src/utils/lookup.ts',
     bad: 'export function findUser() { if (x === 1) { return null; } return x; }',
@@ -80,13 +86,28 @@ const CASES: Case[] = [
 ];
 
 function sourceFiles() {
-  const listed = execFileSync('git', ['ls-files', '--', 'apps/*/src/*', 'packages/*/src/*'], {
-    cwd: REPO_ROOT,
-    encoding: 'utf-8',
-  });
+  const listed = execFileSync(
+    'git',
+    [
+      'ls-files',
+      '--cached',
+      '--others',
+      '--exclude-standard',
+      '--',
+      'apps/*/src/*',
+      'apps/*/tests/*',
+      'packages/*/src/*',
+    ],
+    { cwd: REPO_ROOT, encoding: 'utf-8' },
+  );
   return listed
     .split('\n')
-    .filter((path) => /\.(ts|svelte)$/.test(path) === true && SKIPPED.test(path) === false);
+    .filter(
+      (path) =>
+        /\.(ts|svelte)$/.test(path) === true &&
+        SKIPPED.test(path) === false &&
+        existsSync(`${REPO_ROOT}${path}`) === true,
+    );
 }
 
 function violationsOfFile(path: string) {
@@ -109,6 +130,13 @@ describe('findHouseRuleViolations', () => {
     const source = '<p>x</p>\n<script lang="ts">\n  let open = true;\n</script>';
 
     expect(findHouseRuleViolations('apps/frontend/src/A.svelte', source)[0]?.line).toBe(3);
+  });
+
+  it('counts lines after a script tag with a > inside an attribute', () => {
+    const source =
+      '<script\n  lang="ts"\n  generics="T extends Record<string, unknown>"\n>\n  let open = true;\n</script>';
+
+    expect(findHouseRuleViolations('apps/frontend/src/A.svelte', source)[0]?.line).toBe(5);
   });
 });
 

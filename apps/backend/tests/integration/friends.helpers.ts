@@ -67,7 +67,7 @@ export async function getTestFriend(pool: pg.Pool, friendExternalId: string) {
 
   const [row] = result.rows;
   if (row === undefined) {
-    return null;
+    return undefined;
   }
 
   return { displayName: row.display_name, deletedAt: row.deleted_at };
