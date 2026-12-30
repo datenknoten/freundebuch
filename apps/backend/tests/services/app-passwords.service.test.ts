@@ -192,16 +192,9 @@ describe('AppPasswordsService', () => {
 
       const result = await service.createAppPassword(VALID_USER_ID, 'My iPhone');
 
-      // Password should be formatted with dashes
-      expect(result.password).toContain('-');
-      const parts = result.password.split('-');
-      expect(parts.length).toBeGreaterThan(1);
-
-      // Raw password (without dashes) should be around 32 characters (24 bytes base64url encoded)
-      // Base64url can produce slightly variable length depending on encoding
-      const rawPassword = result.password.replace(/-/g, '');
-      expect(rawPassword.length).toBeGreaterThanOrEqual(30);
-      expect(rawPassword.length).toBeLessThanOrEqual(34);
+      // 24 random bytes are 32 base64url characters: 8 chunks of 4. A chunk can
+      // hold a '-' of its own, so the check goes by position.
+      expect(result.password).toMatch(/^(?:[\w-]{4}-){7}[\w-]{4}$/);
     });
   });
 
