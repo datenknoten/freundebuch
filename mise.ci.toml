@@ -9,6 +9,6 @@
 [tools]
 # At least 24.15: semantic-release 25 and its plugins refuse an older Node.
 node = "24.24.0"
-"github:aubepkg/aube" = "2.7.2"
+"github:aubepkg/aube" = "2.14.0"
 # Dockerfile linter, run by the gate.
 hadolint = "2.15.1"

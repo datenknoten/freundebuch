@@ -1,12 +1,21 @@
 # The project settings of the gate and container jobs of the conventions
-# components: the coverage artifacts and the runner size. Included by
-# /.gitlab-ci.yml.
+# components: the coverage artifacts, the accepted advisories and the runner
+# size. Included by /.gitlab-ci.yml.
 
 gate:
   # The integration suites start PostGIS containers and hash passwords; the
   # small default runner takes several times as long.
   tags: [saas-linux-medium-amd64]
   timeout: 1h
+  variables:
+    # Accepted advisories; remove each id with the upgrade that fixes it.
+    # GHSA-3r8g-jcqq-3p5j (@sveltejs/kit, fixed only in 3.x): needs the
+    # experimental remote functions flag, which is off, and adapter-static
+    # ships no server code.
+    # GHSA-5gmw-xhrv-c9v3, GHSA-85c8-ppgw-ccpr (tinypool 1): comes with the
+    # pgtyped CLI (dev); an exploit needs a prototype pollution in the same
+    # process.
+    AUDIT_FLAGS: "--ignore GHSA-3r8g-jcqq-3p5j,GHSA-5gmw-xhrv-c9v3,GHSA-85c8-ppgw-ccpr"
   artifacts:
     # The danger job of the review stage reads both clover reports for its
     # coverage comment.

@@ -11,7 +11,7 @@
   "postUpgradeTasks": {
     "commands": [
       "git checkout {{{baseBranch}}} -- aube-lock.yaml",
-      "npx --yes @endevco/aube@2.7.2 install --lockfile-only --fix-lockfile"
+      "npx --yes @endevco/aube@2.14.0 install --lockfile-only --fix-lockfile"
     ],
     "fileFilters": ["aube-lock.yaml"],
     "executionMode": "branch"
@@ -20,7 +20,10 @@
     "enabled": true,
     "schedule": ["at any time"],
     "postUpgradeTasks": {
-      "commands": ["rm -f aube-lock.yaml", "npx --yes @endevco/aube@2.7.2 install --lockfile-only"],
+      "commands": [
+        "rm -f aube-lock.yaml",
+        "npx --yes @endevco/aube@2.14.0 install --lockfile-only"
+      ],
       "fileFilters": ["aube-lock.yaml"],
       "executionMode": "branch"
     }
