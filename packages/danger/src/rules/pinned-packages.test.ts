@@ -66,6 +66,25 @@ describe('pinnedPackages', () => {
       expect(fail.mock.calls[1]?.[0]).toContain('`vitest` in `devDependencies`');
     });
 
+    it.each(['1.x', 'latest', '^1.0.0'])('fails the version %s', (version) => {
+      const filePath = writePackageJson('one', JSON.stringify({ dependencies: { x: version } }));
+
+      runWith([filePath]);
+
+      expect(fail).toHaveBeenCalledOnce();
+    });
+
+    it('passes an exact prerelease', () => {
+      const filePath = writePackageJson(
+        'prerelease',
+        JSON.stringify({ dependencies: { x: '1.2.3-beta.1' } }),
+      );
+
+      runWith([filePath]);
+
+      expect(fail).not.toHaveBeenCalled();
+    });
+
     it('throws ValidationError when the file is not valid JSON', () => {
       const filePath = writePackageJson('broken', '{ "dependencies": ');
 
