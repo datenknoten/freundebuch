@@ -21,4 +21,5 @@ danger:
   before_script:
     - !reference [.toolchain, before_script]
   script:
-    - npx danger ci
+    # Without the flag, the job stays green when a rule fails or does not load.
+    - npx danger ci --failOnErrors
