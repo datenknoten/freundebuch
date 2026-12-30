@@ -1,0 +1,27 @@
+{
+  "name": "@freundebuch/agent-evals",
+  "private": true,
+  "description": "Measures with omp print mode what the agent-facing prose of this repository is worth",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "eval": "tsx src/main.ts",
+    "test": "vitest run",
+    "test:unit": "vitest run",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@datenknoten/kit": "2.0.0",
+    "arktype": "2.2.8",
+    "pino": "10.4.0",
+    "yargs": "18.2.0"
+  },
+  "devDependencies": {
+    "@datenknoten/tsconfig": "2.0.0",
+    "@types/node": "25.0.3",
+    "@types/yargs": "17.0.35",
+    "tsx": "4.21.0",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
+  }
+}

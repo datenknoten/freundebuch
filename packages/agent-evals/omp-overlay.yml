@@ -1,0 +1,18 @@
+# Loaded into every eval run with --config.
+
+# The user-level context file would be a second text variable.
+disabledExtensions:
+  - context-file:user:AGENTS.md
+
+# omp injects only the root AGENTS.md by default. This lists the nested ones with the
+# instruction to read them before changes there, so that deleting a workspace file changes
+# what the agent can see.
+includeWorkspaceTree: true
+
+# User settings that would add text or model requests to a run.
+advisor:
+  enabled: false
+memory:
+  backend: off
+autolearn:
+  enabled: false

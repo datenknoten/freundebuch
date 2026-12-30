@@ -1,0 +1,12 @@
+{
+  "extends": "@datenknoten/tsconfig/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  // The danger grader imports the rules of packages/danger, which use Danger's globals.
+  "include": [
+    "src/**/*.ts",
+    "../danger/src/globals.d.ts",
+    "../danger/src/danger-plugin-coverage.d.ts"
+  ]
+}
