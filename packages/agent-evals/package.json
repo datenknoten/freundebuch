@@ -5,6 +5,7 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
+    "build": "tsc --noEmit",
     "eval": "tsx src/main.ts",
     "test": "vitest run",
     "test:unit": "vitest run",
