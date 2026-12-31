@@ -1,3 +1,15 @@
+## [9.0.1](https://gitlab.com/datenknoten/freundebuch/-/compare/v9.0.0...v9.0.1) (2026-12-31)
+
+### Performance Improvements
+
+* **config:** Keep systemd out of the production image ([7316075](https://gitlab.com/datenknoten/freundebuch/-/commit/7316075c2743fe17abfab10bcc374d38b3737b03))
+* **config:** Set the /app owner in COPY, not with chown -R ([7af2370](https://gitlab.com/datenknoten/freundebuch/-/commit/7af2370bad863af358586963d077fde1373f7f52))
+* **deps:** Keep build tools out of the production dependencies ([9630f65](https://gitlab.com/datenknoten/freundebuch/-/commit/9630f655504c28aa272f555e4fe33cfb81e63226))
+
+### Code Refactoring
+
+* **config:** Build the production image on the mise image ([d309990](https://gitlab.com/datenknoten/freundebuch/-/commit/d309990a9734442b24b475ed90db058c4d4b2890))
+
 ## [9.0.0](https://gitlab.com/datenknoten/freundebuch/-/compare/v8.0.0...v9.0.0) (2026-12-31)
 
 ### ⚠ BREAKING CHANGES
