@@ -1,3 +1,32 @@
+## [9.0.0](https://gitlab.com/datenknoten/freundebuch/-/compare/v8.0.0...v9.0.0) (2026-12-31)
+
+### ⚠ BREAKING CHANGES
+
+* **all:** endpoints that answered { message } now answer { success: true }.
+
+### Features
+
+* **dx:** Add an eval harness that measures what the agent context is worth ([a9ae4f0](https://gitlab.com/datenknoten/freundebuch/-/commit/a9ae4f0fbce6281408630a0a1e55fca3c2ccdfa9))
+* **dx:** Limit the size of the agent context ([2bf1ef7](https://gitlab.com/datenknoten/freundebuch/-/commit/2bf1ef7a84535ea42cc5906ca78f4a0b4c9718c7))
+* **dx:** Review commit, lockfile, image and PgTyped rules in Danger ([6d5f74c](https://gitlab.com/datenknoten/freundebuch/-/commit/6d5f74c4d72b27439e43a8d8c0f1a4569431ebb9))
+
+### Bug Fixes
+
+* **database:** Check schema and query conventions and fix every violation ([8cf77d5](https://gitlab.com/datenknoten/freundebuch/-/commit/8cf77d5504545d3c747aa34c8e3e475958a0edb4))
+* **dx:** Give the eval workspace a build script ([6b5cc95](https://gitlab.com/datenknoten/freundebuch/-/commit/6b5cc951a5b201047136df81e9f34878b353f2ad))
+* **dx:** Grade the copy button as the friend page renders it ([09ab72b](https://gitlab.com/datenknoten/freundebuch/-/commit/09ab72be7bdf8c7b1bbc2cf2555b51b13fa18821))
+* **dx:** Let Danger load the agent context rule ([32aa1f6](https://gitlab.com/datenknoten/freundebuch/-/commit/32aa1f6f9355826f3b44c944b36c45005a7decc3))
+* **dx:** Only warn when a changed query leaves its types unchanged ([9d69cac](https://gitlab.com/datenknoten/freundebuch/-/commit/9d69cac37041f5bd483e7edf8d700b60494c98e8))
+* **dx:** Start the dev and watch scripts with aube run flags ([529844f](https://gitlab.com/datenknoten/freundebuch/-/commit/529844f0e505dad6ee2390d47095dc6621d60dfd))
+* **frontend:** Keep avatar initials and caution buttons readable ([8ca9c37](https://gitlab.com/datenknoten/freundebuch/-/commit/8ca9c37ad211db5f8eccd6590b956b742d37e712))
+* **frontend:** Use amber for warning colors ([25ee41e](https://gitlab.com/datenknoten/freundebuch/-/commit/25ee41ec3de867a653aa623b47a96c47e4a58fa1))
+
+### Code Refactoring
+
+* **all:** Answer every acknowledgement with { success: true } ([8ed63cd](https://gitlab.com/datenknoten/freundebuch/-/commit/8ed63cdf6419ee33e96ab34442248248b0f89e1b))
+* **all:** Check backend layering and error rules with Biome plugins ([b51d732](https://gitlab.com/datenknoten/freundebuch/-/commit/b51d732a9260150a3aeb97f828e74775aec83daa))
+* **frontend:** Check the frontend rules with tests and Biome, and fix violations ([5797fe4](https://gitlab.com/datenknoten/freundebuch/-/commit/5797fe4d2eaa9975d21c3260f5bbae6d0c59540b))
+
 ## [8.0.0](https://gitlab.com/datenknoten/freundebuch/-/compare/v7.0.1...v8.0.0) (2026-12-30)
 
 ### ⚠ BREAKING CHANGES
